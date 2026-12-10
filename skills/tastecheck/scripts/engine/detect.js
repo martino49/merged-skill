@@ -7264,17 +7264,30 @@ const rules = [
 // file:line finding shape - because by the time scanSource sees it, it is a
 // rule record: the matcher just moves from `match` to `find`.
 //
-// The module is optional: a skill folder copied without it scans as before,
-// while a module that exists but is broken raises.
+// The module is required, like list-rules.js treats it: a skill folder missing
+// it fails the scan instead of running without the ported rules, because a scan
+// that silently drops eight rules reads clean and is the worst outcome for a
+// gate. A module that is present but broken (a parse error, a bad export) fails
+// the same way, and every message names the module's path.
+const PORTS_MODULE = path.join(__dirname, "rules-impeccable.mjs");
 let portRulesCache;
 async function loadPortRules() {
   if (portRulesCache) return portRulesCache;
-  let ports = [];
+  if (!fs.existsSync(PORTS_MODULE)) {
+    throw new Error(
+      `Could not load ${PORTS_MODULE}: the impeccable ports module is required for the full rule set. `
+      + "Restore the file: without it the scan would run with the ported rules silently absent.",
+    );
+  }
+  let ports;
   try {
-    const url = require("url").pathToFileURL(path.join(__dirname, "rules-impeccable.mjs")).href;
-    ports = (await import(url)).impeccablePorts || [];
+    const url = require("url").pathToFileURL(PORTS_MODULE).href;
+    ports = (await import(url)).impeccablePorts;
   } catch (err) {
-    if (!err || (err.code !== "ERR_MODULE_NOT_FOUND" && err.code !== "MODULE_NOT_FOUND")) throw err;
+    throw new Error(`Could not load ${PORTS_MODULE}: ${err.message}`);
+  }
+  if (!Array.isArray(ports)) {
+    throw new Error(`${PORTS_MODULE} did not export an impeccablePorts array: the module is required for the full rule set.`);
   }
   portRulesCache = ports
     .filter((port) => typeof port.match === "function")

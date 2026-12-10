@@ -183,10 +183,11 @@ if (require.main === module) {
     });
   }
 
-  test('the forked scan is the oracle plus the ported rules, never minus', () => {
-    // The re-scope must not have dropped rows: every scoped row keeps its
-    // findings, and every finding the vendored engine reports is still reported
-    // by the fork (same record), so nothing was silently filtered away.
+  test('fixture rows never lost: the re-scope dropped no row', () => {
+    // The per-row parity assertions above are what prove "the oracle plus the
+    // ports, never minus"; this test guards the re-scope itself - that it did
+    // not quietly delete fixture rows (a re-scope that filters everything would
+    // still pass every parity assertion above, so the row count is pinned).
     const rows = baseline.length;
     const withFindings = baseline.filter((row) => row.findings > 0);
     const clean = baseline.filter((row) => row.findings === 0 && row.exit === 0);

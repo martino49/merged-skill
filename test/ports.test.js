@@ -296,6 +296,72 @@ test('the two covered-by ids keep their fork matcher: verified, not duplicated',
   }
 });
 
+test('a missing or broken ports module fails the scan loudly, naming the path', () => {
+  // Task 6 review, Important 1: a skill folder without rules-impeccable.mjs must
+  // not scan with the ported rules silently absent - a port-only slop fixture
+  // would read clean. The engine is copied into a temp dir alone (so __dirname
+  // has no module) and its exit code and message are checked.
+  const copyEngine = (withModule, broken = false) => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'tastecheck-engine-'));
+    fs.copyFileSync(FORK_SCRIPT, path.join(dir, 'detect.js'));
+    if (withModule) {
+      const text = broken
+        ? fs.readFileSync(PORTS_MODULE, 'utf8').replace('export const impeccablePorts', 'export const broken = ;')
+        : fs.readFileSync(PORTS_MODULE, 'utf8');
+      fs.writeFileSync(path.join(dir, 'rules-impeccable.mjs'), text);
+    }
+    return dir;
+  };
+  const fixture = path.join(WEB_FIXTURES, 'slop', 'all-caps-body-slop.tsx');
+
+  // The module present: the port fires, exit 2.
+  const good = copyEngine(true);
+  try {
+    const run = spawnSync(process.execPath, [path.join(good, 'detect.js'), fixture, '--json'], {
+      cwd: REPO_ROOT,
+      encoding: 'utf8',
+    });
+    assert.equal(run.status, 2, `with the module the port must fire: exit ${run.status}: ${run.stderr}`);
+    assert.ok(JSON.parse(run.stdout).findings.some((finding) => finding.rule === 'all-caps-body'),
+      'with the module the all-caps-body port must fire');
+  } finally {
+    fs.rmSync(good, { recursive: true, force: true });
+  }
+
+  // The module missing: hard failure naming the exact path, exit 1, no result.
+  const missing = copyEngine(false);
+  try {
+    const run = spawnSync(process.execPath, [path.join(missing, 'detect.js'), fixture, '--json'], {
+      cwd: REPO_ROOT,
+      encoding: 'utf8',
+    });
+    assert.equal(run.status, 1, `a missing module must exit 1, got ${run.status}`);
+    assert.equal(run.stdout.trim(), '', 'a failed module load must print no scan result');
+    assert.match(run.stderr, /rules-impeccable\.mjs/, `the message must name the module: ${run.stderr}`);
+    assert.match(run.stderr, /required for the full rule set/i, `the message must say why: ${run.stderr}`);
+    assert.ok(run.stderr.includes(path.join(missing, 'rules-impeccable.mjs').split(path.sep).join('/'))
+      || run.stderr.includes(path.join(missing, 'rules-impeccable.mjs')),
+      `the message must name the expected path: ${run.stderr}`);
+    console.log(`missing module -> exit 1: ${run.stderr.trim().split('\n')[0].slice(0, 120)}...`);
+  } finally {
+    fs.rmSync(missing, { recursive: true, force: true });
+  }
+
+  // The module broken: hard failure naming the same path, exit 1.
+  const broken = copyEngine(true, true);
+  try {
+    const run = spawnSync(process.execPath, [path.join(broken, 'detect.js'), fixture, '--json'], {
+      cwd: REPO_ROOT,
+      encoding: 'utf8',
+    });
+    assert.equal(run.status, 1, `a broken module must exit 1, got ${run.status}`);
+    assert.match(run.stderr, /rules-impeccable\.mjs/, `the message must name the module: ${run.stderr}`);
+    console.log(`broken module -> exit 1: ${run.stderr.trim().split('\n')[0].slice(0, 120)}...`);
+  } finally {
+    fs.rmSync(broken, { recursive: true, force: true });
+  }
+});
+
 test('the merged registry still counts the ports it implements, honestly', async () => {
   const { impeccablePorts, impeccableStubs } = await portsPromise;
   const implemented = impeccablePorts.filter((port) => port.implemented === true).map((port) => port.id).sort();
