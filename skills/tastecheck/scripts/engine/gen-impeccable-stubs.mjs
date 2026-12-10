@@ -1,9 +1,21 @@
 #!/usr/bin/env node
-// Generator for skills/tastecheck/scripts/engine/rules-impeccable.mjs (Task 5).
+// Generator for the stub facts in
+// skills/tastecheck/scripts/engine/rules-impeccable.mjs (Task 5).
+//
+// What it owns, and what it deliberately does not: the module's stub facts - one
+// record per spec id carrying id, label, description, specGroup, family,
+// advisory?, implemented and match - are data transcribed from the spec, and
+// this script writes exactly those fields and nothing else. The module's header,
+// its counts, its impeccableStubs filter, and from Task 6 on every matcher,
+// severity, platforms and fix are hand-maintained in the module. So the output
+// is a fragment, never the module: regeneration writes the facts to stdout (or
+// to a named file) and cannot clobber a hand edit, and nothing depends on the
+// module being byte-identical to this script's output. Diff the fresh facts
+// against the module and merge by hand when the spec changes.
 //
 // Why a committed generator and not a hand-typed table: the port spec is a
 // machine-readable list, and the whole value of these stubs is that their
-// labels and descriptions are byte-identical to it. Transcribing 62 records by
+// labels and descriptions are identical to it. Transcribing 62 records by
 // hand would drift the first time the spec is refreshed, and nothing in the
 // repo would notice. This script is ~120 lines against 62 records of data, it
 // fails loudly on any line it does not recognize, and re-running it is the
@@ -18,9 +30,11 @@
 //
 // Usage (from the repo root, any cwd works):
 //   node skills/tastecheck/scripts/engine/gen-impeccable-stubs.mjs [specPath] [outPath]
-// Both arguments are optional and exist so a test can regenerate to a temp file
-// and compare it with the committed module byte for byte. Output is stable: the
-// same spec always writes the same bytes, so the diff is always reviewable.
+// Both arguments are optional. With no outPath the facts go to stdout, so the
+// committed module (hand-maintained from Task 6 on) can never be overwritten by
+// accident; with one they are written to that file. Output is stable: the same
+// spec always writes the same bytes, so a diff is always reviewable. The summary
+// line goes to stderr, so stdout stays a clean fragment.
 // Zero dependencies, Node >= 18.
 
 import fs from 'node:fs';
@@ -30,7 +44,6 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = path.resolve(HERE, '..', '..', '..', '..');
 const SPEC_PATH = path.join(REPO_ROOT, 'vendor', 'impeccable-rules.txt');
-const OUT_PATH = path.join(HERE, 'rules-impeccable.mjs');
 const DETECT_PATH = path.join(HERE, 'detect.js');
 
 const SPEC_LABEL = 'vendor/impeccable-rules.txt';
@@ -39,6 +52,10 @@ const FAMILIES = [
   'looks-generated', 'tasteful-default', 'truthfulness', 'native-fit', 'a11y', 'motion', 'copy',
 ];
 const GROUPS = new Set(['slop', 'quality']);
+
+// The group header line, derived from GROUPS rather than typed a second time:
+// one place decides which groups a spec must have.
+const GROUP_LINE = new RegExp(`^(${[...GROUPS].join('|')})$`);
 
 // One entry per spec id: the merged family each port belongs to (Task 4's
 // vocabulary). Judgment calls follow the fork's own assignments where the two
@@ -129,7 +146,7 @@ function parseSpec(text, label) {
       current = null;
       continue;
     }
-    const groupMatch = /^(slop|quality)$/.exec(line);
+    const groupMatch = GROUP_LINE.exec(line);
     if (groupMatch) {
       group = groupMatch[1];
       current = null;
@@ -212,92 +229,62 @@ function renderPort(record, forkIds) {
   return `  {\n${fields.join('\n')}\n  },`;
 }
 
-function render(records, forkIds) {
-  const stubs = records.filter((record) => !forkIds.has(record.id));
-  const covered = records.filter((record) => forkIds.has(record.id));
-  const advisory = records.filter((record) => record.advisory);
-  const byGroup = {};
+// Group totals derived from GROUPS, never from a hardcoded "slop"/"quality"
+// pair: a spec that drops a group must fail here, naming the group, instead of
+// quietly printing a zero.
+function groupCounts(records) {
+  const counts = new Map();
   for (const record of records) {
-    byGroup[record.specGroup] = byGroup[record.specGroup] || { total: 0, advisory: 0 };
-    byGroup[record.specGroup].total += 1;
-    if (record.advisory) byGroup[record.specGroup].advisory += 1;
+    counts.set(record.specGroup, (counts.get(record.specGroup) || 0) + 1);
   }
-  const coveredList = covered.map((record) => record.id).join(', ');
-  const advisoryList = advisory.map((record) => record.id).join(', ');
-  const header = `/**
- * tastecheck: impeccable's rule set, registered as ports (Task 5).
- *
- * GENERATED FILE - do not hand-edit. Regenerate with
- *   node skills/tastecheck/scripts/engine/gen-impeccable-stubs.mjs
- *
- * Provenance: ${SPEC_LABEL}, the installed impeccable engine's \`--list-rules\`
- * output (engine 0.1.27, 251 lines). The spec carries ${records.length} rules -
- * ${byGroup.slop.total} in the "slop" group and ${byGroup.quality.total} in "quality" - and this module registers exactly
- * those ${records.length} ids, none added, none dropped, none renamed, with every label and
- * description parsed from the spec byte for byte. ${stubs.length} of them are registered-TODO
- * stubs with no matcher yet; ${covered.length} (${coveredList}) are ids the unslop fork
- * already implements, recorded here as \`implemented: "covered-by:<id>"\` so the
- * merged registry keeps one rule per id.
- *
- * Counting note, kept loud on purpose: the implementation plan recorded 46
- * rules, which is the spec's non-advisory subset (${records.length} - ${advisory.length} advisory). The spec
- * file and the running engine both say ${records.length}, and the spec is the authority
- * here, so all ${records.length} are registered and the ${advisory.length} advisory ones carry
- * \`advisory: true\`. The advisory ids: ${advisoryList}.
- *
- * Carried, not repaired (the spec is the authority and vendor/ is read-only):
- *  - its typographic dashes are double-encoded (an em dash reads as
- *    "\u0393\u00c7\u00f6"), so the descriptions below match the file byte for
- *    byte, mojibake included - fix the characters when the docs are written,
- *    not in this data;
- *  - the "(advisory)" tag after a spec id becomes the \`advisory\` flag and never
- *    enters the id itself.
- *
- * Stub schema (Task 4's merged schema, relaxed while a rule has no matcher):
- *   {id, label, description, specGroup, family, advisory?, implemented, match}
- * - implemented: false + match: null means "registered TODO"; a rule gains
- *   severity, platforms, fix and a real matcher in Task 6.
- * - implemented: "covered-by:<id>" means the fork already implements that id.
- *
- * Zero dependencies, plain ESM (the .mjs extension is required by the plan; the
- * CommonJS engine scripts reach it through a dynamic import).
- */
+  for (const group of GROUPS) {
+    if (!counts.has(group)) {
+      throw new Error(`${SPEC_LABEL}: the spec has no "${group}" group; it must carry every one of ${[...GROUPS].join(', ')}`);
+    }
+  }
+  return counts;
+}
 
-// Where the data came from, for anyone auditing this file.
-export const IMPECCABLE_SPEC = ${JSON.stringify(SPEC_LABEL)};
+// The stub facts, one record per spec id: exactly the fields Task 5 generated
+// (the spec's own id, label, description and group, the advisory flag, the
+// fork-coverage flag, and Task 4's family assignment). Everything the module
+// holds beyond these - its header, its counts, its filters, and from Task 6 on
+// severity, platforms, fix and the matcher itself - is hand-maintained there,
+// so this renderer must not pretend to write the whole module.
+function renderStubFacts(records, forkIds) {
+  return records.map((record) => renderPort(record, forkIds)).join('\n');
+}
 
-// Counts, so a reader does not have to count 62 records by hand.
-export const IMPECCABLE_RULE_COUNT = ${records.length};
-export const IMPECCABLE_STUB_COUNT = ${stubs.length};
-export const IMPECCABLE_COVERED_BY_FORK = ${JSON.stringify(covered.map((record) => record.id), null, 0)
-  .replace(/, /g, ', ')};
-
-// Every spec id, in spec order. \`impeccableStubs\` is the subset that is still a
-// registered TODO (no matcher yet); it shrinks rule by rule in Task 6.
-export const impeccablePorts = [
-${records.map((record) => renderPort(record, forkIds)).join('\n')}
-];
-
-export const impeccableStubs = impeccablePorts.filter((port) => port.implemented === false);
-`;
-  return header;
+function render(records, forkIds, specLabel) {
+  return [
+    `// Stub facts from ${specLabel}, rendered by gen-impeccable-stubs.mjs.`,
+    '// A fragment, not the module: the committed rules-impeccable.mjs is hand-maintained',
+    '// from Task 6 on (matchers, severity, platforms, fix are code, not data),',
+    '// so diff these facts against it and merge by hand.',
+    'export const stubFacts = [',
+    renderStubFacts(records, forkIds),
+    '];',
+    '',
+  ].join('\n');
 }
 
 async function main() {
   const specPath = process.argv[2] ? path.resolve(process.argv[2]) : SPEC_PATH;
-  const outPath = process.argv[3] ? path.resolve(process.argv[3]) : OUT_PATH;
+  const outPath = process.argv[3] ? path.resolve(process.argv[3]) : null;
   const specLabel = path.relative(REPO_ROOT, specPath).replace(/\\/g, '/') || SPEC_LABEL;
   const records = parseSpec(fs.readFileSync(specPath, 'utf8'), specLabel);
   const forkIds = await forkRuleIds();
-  const source = render(records, forkIds);
-  fs.writeFileSync(outPath, source, 'utf8');
+  const source = render(records, forkIds, specLabel);
+  if (outPath) fs.writeFileSync(outPath, source, 'utf8');
+  else process.stdout.write(source);
+  const counts = groupCounts(records);
   const stubs = records.filter((record) => !forkIds.has(record.id)).length;
   const advisory = records.filter((record) => record.advisory).length;
-  process.stdout.write(
-    `wrote ${path.relative(REPO_ROOT, outPath).replace(/\\/g, '/')}: `
-    + `${records.length} spec rules (${records.filter((record) => record.specGroup === 'slop').length} slop, `
-    + `${records.filter((record) => record.specGroup === 'quality').length} quality; ${advisory} advisory), `
-    + `${stubs} registered-TODO stubs, ${records.length - stubs} covered by the fork\n`,
+  process.stderr.write(
+    `stub facts for ${specLabel}: `
+    + `${records.length} rules (${[...GROUPS].map((group) => `${group} ${counts.get(group)}`).join(', ')}; `
+    + `${advisory} advisory), ${stubs} registered-TODO stubs, ${records.length - stubs} covered by the fork`
+    + `${outPath ? ` -> ${path.relative(REPO_ROOT, outPath).replace(/\\/g, '/')}` : ' (stdout)'}\n`,
   );
 }
 
@@ -309,4 +296,4 @@ if (isMain) {
   });
 }
 
-export { parseSpec, FAMILIES, GROUPS, FAMILY_BY_ID, SPEC_PATH, OUT_PATH };
+export { parseSpec, FAMILIES, GROUPS, FAMILY_BY_ID, SPEC_PATH };

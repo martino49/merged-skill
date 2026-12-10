@@ -1,7 +1,10 @@
 /**
  * tastecheck: impeccable's rule set, registered as ports (Task 5).
  *
- * GENERATED FILE - do not hand-edit. Regenerate with
+ * Stub facts generated once from vendor/impeccable-rules.txt (engine --list-rules
+ * output). Hand-maintained from Task 6 on (matchers, severity, platforms, fix
+ * are code, not data). The generator script remains for regenerating/verifying
+ * stub facts:
  *   node skills/tastecheck/scripts/engine/gen-impeccable-stubs.mjs
  *
  * Provenance: vendor/impeccable-rules.txt, the installed impeccable engine's `--list-rules`
@@ -39,11 +42,6 @@
 
 // Where the data came from, for anyone auditing this file.
 export const IMPECCABLE_SPEC = "vendor/impeccable-rules.txt";
-
-// Counts, so a reader does not have to count 62 records by hand.
-export const IMPECCABLE_RULE_COUNT = 62;
-export const IMPECCABLE_STUB_COUNT = 60;
-export const IMPECCABLE_COVERED_BY_FORK = ["gradient-text","nested-cards"];
 
 // Every spec id, in spec order. `impeccableStubs` is the subset that is still a
 // registered TODO (no matcher yet); it shrinks rule by rule in Task 6.
@@ -625,3 +623,12 @@ export const impeccablePorts = [
 ];
 
 export const impeccableStubs = impeccablePorts.filter((port) => port.implemented === false);
+
+// Counts, derived from the array above rather than typed in: Task 6 edits these
+// records in place (matchers, severity, platforms, fix), and a baked number
+// would quietly go stale the first time it did.
+export const IMPECCABLE_RULE_COUNT = impeccablePorts.length;
+export const IMPECCABLE_STUB_COUNT = impeccableStubs.length;
+export const IMPECCABLE_COVERED_BY_FORK = impeccablePorts
+  .filter((port) => typeof port.implemented === 'string' && port.implemented.startsWith('covered-by:'))
+  .map((port) => port.id);
