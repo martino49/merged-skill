@@ -1,0 +1,306 @@
+'use strict';
+
+// Task 6: the eight impeccable ports implemented in place, proved rule by rule.
+//
+// Three things are checked here, and each is proved with the engine rather than
+// argued:
+//
+//  1. Each ported rule fires on its own slop fixture and stays silent on its
+//     own clean fixture (the IDs the controller named, one pair per rule).
+//  2. No ported rule fires on any native fixture - run twice: once through the
+//     CLI (the platform gate and the stacks filter in the way), and once by
+//     handing scanSource kind "unknown", which lifts the platform gate entirely
+//     so only the matcher's own discipline is left to keep it quiet. A port that
+//     only stays silent because a gate blocked it would fail the second run.
+//  3. The ports really run in the scan path: the platform gate suppresses them
+//     on a mobile project, --ignore and an inline waiver suppress them by id,
+//     and each finding cites file:line like any other finding.
+
+const { test } = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
+const { spawnSync } = require('node:child_process');
+const { pathToFileURL } = require('node:url');
+
+const REPO_ROOT = path.join(__dirname, '..');
+const ENGINE_DIR = path.join(REPO_ROOT, 'skills', 'tastecheck', 'scripts', 'engine');
+const FORK_SCRIPT = path.join(ENGINE_DIR, 'detect.js');
+const PORTS_MODULE = path.join(ENGINE_DIR, 'rules-impeccable.mjs');
+const VENDOR_FIXTURES = path.join(REPO_ROOT, 'vendor', 'unslop', 'test', 'fixtures');
+const WEB_FIXTURES = path.join(REPO_ROOT, 'test', 'fixtures', 'web');
+
+const { rules: forkRules, scanSource } = require(FORK_SCRIPT);
+const portsPromise = import(pathToFileURL(PORTS_MODULE).href);
+
+// The eight ports Task 6 implemented, each with its fixture pair.
+const IMPLEMENTED = [
+  'overused-font',
+  'ai-color-palette',
+  'icon-tile-stack',
+  'gray-on-color',
+  'side-tab',
+  'border-accent-on-rounded',
+  'oversized-h1',
+  'all-caps-body',
+];
+
+// The two spec ids the fork already implements, checked rather than ported.
+const COVERED_BY = ['gradient-text', 'nested-cards'];
+
+// Every native fixture directory. Two of them hold web content on purpose and
+// are handled separately: slop/web is the vendor's web slop set, whose own
+// package.json makes it a web project, and clean-web is its clean counterpart.
+// gradient-text and nested-cards are fork rules, so they fire on native
+// fixtures by design and are never in the "must stay silent" set here.
+const NATIVE_DIRS = [
+  path.join(VENDOR_FIXTURES, 'clean'),
+  path.join(VENDOR_FIXTURES, 'slop'),
+  path.join(VENDOR_FIXTURES, 'slop', 'android'),
+];
+
+// A file that is native-stack content: not the vendored web fixture sets
+// (slop/web, clean-web), which are web projects and run the ports by design.
+function isWebFixture(file) {
+  return file.split(path.sep).includes('web');
+}
+
+function scanDir(dir, extraArgs = []) {
+  const run = spawnSync(process.execPath, [FORK_SCRIPT, dir, '--json', ...extraArgs], {
+    cwd: REPO_ROOT,
+    encoding: 'utf8',
+    maxBuffer: 16 * 1024 * 1024,
+  });
+  assert.equal(run.error, undefined, `could not spawn the engine: ${run.error}`);
+  let result;
+  try {
+    result = JSON.parse(run.stdout);
+  } catch (err) {
+    throw new Error(`the engine printed no JSON on ${dir} (exit ${run.status}): ${err.message}\n${run.stdout}\n${run.stderr}`);
+  }
+  return { status: run.status, result };
+}
+
+function idsOn(result) {
+  return result.findings.map((finding) => finding.rule);
+}
+
+function findByRule(result, id) {
+  return result.findings.filter((finding) => finding.rule === id);
+}
+
+// The ports as rule-shaped records, exactly as the engine's loadPortRules
+// builds them, so a direct scanSource call is the same thing the CLI runs.
+async function portRuleRecords() {
+  const { impeccablePorts } = await portsPromise;
+  return impeccablePorts
+    .filter((port) => typeof port.match === 'function')
+    .map((port) => ({
+      id: port.id,
+      family: port.family,
+      severity: port.severity,
+      message: port.message,
+      fix: port.fix,
+      stacks: port.stacks || null,
+      platforms: port.platforms || null,
+      find: port.match,
+    }));
+}
+
+// Every source file under a directory, recursively, the way the engine walks it.
+function sourceFiles(dir) {
+  const out = [];
+  let entries;
+  try {
+    entries = fs.readdirSync(dir, { withFileTypes: true });
+  } catch {
+    return out;
+  }
+  for (const entry of entries) {
+    const full = path.join(dir, entry.name);
+    if (entry.isDirectory()) {
+      if (entry.name.startsWith('.') || entry.name === 'node_modules') continue;
+      out.push(...sourceFiles(full));
+    } else if (entry.isFile()) {
+      out.push(full);
+    }
+  }
+  return out.sort();
+}
+
+test('every ported rule fires on its slop fixture, once', async () => {
+  for (const id of IMPLEMENTED) {
+    const file = path.join(WEB_FIXTURES, 'slop', `${id}-slop.tsx`);
+    assert.ok(fs.existsSync(file), `missing slop fixture for ${id}: ${file}`);
+    const { status, result } = scanDir(file);
+    const hits = findByRule(result, id);
+    assert.ok(hits.length > 0, `${id}: its slop fixture produced no finding for it`);
+    // One finding per offending line: a fixture with two offending elements is
+    // allowed, but nothing outside this rule's own file may fire it.
+    const lines = [...new Set(hits.map((hit) => hit.line))].sort((a, b) => a - b);
+    assert.equal(hits.length, lines.length, `${id}: two findings on one line in its own slop fixture`);
+    assert.equal(status, 2, `${id}: exit ${status} on its slop fixture, expected 2`);
+    // A finding cites file:line like any other finding.
+    for (const hit of hits) {
+      assert.ok(hit.line >= 1, `${id}: a finding carries no line`);
+      assert.ok(hit.file.endsWith(`${id}-slop.tsx`), `${id}: the finding names another file: ${hit.file}`);
+    }
+    console.log(`${id}: fires ${hits.length} time(s) on ${path.basename(file)}:${lines.join(',')} (${hits[0].severity})`);
+  }
+});
+
+test('every ported rule stays silent on its clean fixture', async () => {
+  for (const id of [...IMPLEMENTED, ...COVERED_BY]) {
+    const file = path.join(WEB_FIXTURES, 'clean', `${id}-clean.tsx`);
+    assert.ok(fs.existsSync(file), `missing clean fixture for ${id}: ${file}`);
+    const { status, result } = scanDir(file);
+    assert.deepEqual(idsOn(result), [], `${id}: its clean fixture fired ${idsOn(result).join(', ')}`);
+    assert.equal(status, 0, `${id}: exit ${status} on its clean fixture, expected 0`);
+    console.log(`${id}: silent on ${path.basename(file)}`);
+  }
+});
+
+test('no ported rule fires on any native fixture, through the CLI (gates in place)', async () => {
+  for (const dir of [...NATIVE_DIRS, path.join(VENDOR_FIXTURES, 'clean-web')]) {
+    const { result } = scanDir(dir);
+    const offenders = result.findings
+      .filter((finding) => IMPLEMENTED.includes(finding.rule) && !isWebFixture(finding.file))
+      .map((finding) => `${finding.rule} ${finding.file}:${finding.line}`);
+    assert.deepEqual(offenders, [], `${path.relative(REPO_ROOT, dir)}: ported rules fired on native files: ${offenders.join(', ')}`);
+    const native = result.findings.filter((finding) => !isWebFixture(finding.file)).length;
+    const web = result.findings.length - native;
+    console.log(`${path.relative(REPO_ROOT, dir)}: no port fires on the ${native} native finding(s)` + (web ? `; the ${web} web ones are the vendored web fixture set` : ''));
+  }
+});
+
+test('no ported rule fires on any native fixture, gate lifted: only the matchers stand between', async () => {
+  // The same native sources through scanSource with kind "unknown": the platform
+  // gate allows every port, the stacks filter still applies (a port that reads
+  // only js/web/css never sees Swift, Kotlin, Dart or XML), and nothing may fire.
+  // slop/web and clean-web are left out on purpose: those are the vendor's
+  // *web* fixture sets, whose own package.json makes them web projects, so the
+  // ports run on them by design (the CLI test above and the --platform web run
+  // below cover them).
+  const records = await portRuleRecords();
+  const portIds = new Set(records.map((record) => record.id));
+  const offenders = [];
+  for (const file of sourceFiles(VENDOR_FIXTURES)) {
+    if (isWebFixture(file)) continue;
+    const text = fs.readFileSync(file, 'utf8');
+    for (const finding of scanSource(text, path.relative(REPO_ROOT, file), { kind: 'unknown', extraRules: records })) {
+      // The fork rules fire on native sources by design; only a port finding
+      // is a failure here.
+      if (portIds.has(finding.rule)) offenders.push(`${finding.rule} ${finding.file}:${finding.line}`);
+    }
+  }
+  assert.deepEqual(offenders, [], `ported rules fired on native sources with the gate lifted:\n${offenders.join('\n')}`);
+  console.log(`${records.length} ports, gate lifted, every native source silent (${offenders.length} findings)`);
+});
+
+test('the ports really run: on a web project the vendored web slop set fires them', () => {
+  // slop/web is genuinely sloppy web code; the engine only keeps ports off it
+  // because its project reads as mobile. Forcing the platform to web proves the
+  // ports are wired into the scan path and fire on real web slop.
+  const { result } = scanDir(path.join(VENDOR_FIXTURES, 'slop', 'web'), ['--platform', 'web']);
+  const fired = [...new Set(idsOn(result))].filter((id) => IMPLEMENTED.includes(id)).sort();
+  assert.ok(fired.includes('overused-font'), `overused-font did not fire on slop/web under --platform web: ${fired.join(', ')}`);
+  assert.ok(fired.includes('ai-color-palette'), `ai-color-palette did not fire on slop/web under --platform web: ${fired.join(', ')}`);
+  console.log(`--platform web on slop/web fires ${fired.length} ported rules: ${fired.join(', ')}`);
+});
+
+test('the ported findings flow through the platform gate, the ignore list and the inline waiver', async () => {
+  const file = path.join(WEB_FIXTURES, 'slop', 'overused-font-slop.tsx');
+  const baseline = scanDir(file);
+  assert.ok(findByRule(baseline.result, 'overused-font').length, 'overused-font did not fire on its slop fixture');
+
+  // The platform gate: a mobile project runs no web port.
+  const mobile = scanDir(file, ['--platform', 'mobile']);
+  assert.deepEqual(idsOn(mobile.result).filter((id) => IMPLEMENTED.includes(id)), [],
+    `web ports fired on --platform mobile: ${idsOn(mobile.result).join(', ')}`);
+  assert.ok(findByRule(mobile.result, 'default-font').length, 'the fork rules stopped running under --platform mobile');
+
+  // --ignore suppresses the port by id and nothing else.
+  const ignored = scanDir(file, ['--ignore', 'overused-font']);
+  assert.deepEqual(idsOn(ignored.result), idsOn(baseline.result).filter((id) => id !== 'overused-font'),
+    '--ignore overused-font changed more than that rule');
+
+  // An inline waiver on the port's own line suppresses that finding.
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'tastecheck-waiver-'));
+  try {
+    const waived = path.join(tmp, 'hero.tsx');
+    fs.writeFileSync(waived, [
+      'export default function Hero() {',
+      '  return (',
+      '    <main className="px-6">',
+      '      <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400&display=swap" rel="stylesheet" />',
+      '      <h1 className="text-5xl">Zones</h1>',
+      '    </main>',
+      '  );',
+      '}',
+      '',
+    ].join('\n'));
+    const before = scanDir(waived);
+    assert.ok(findByRule(before.result, 'overused-font').length, 'the waiver fixture does not fire the port');
+    const comment = fs.readFileSync(waived, 'utf8').replace(
+      '<link href=',
+      '// unslop-anything-ignore overused-font\n      <link href=',
+    );
+    fs.writeFileSync(waived, comment);
+    const after = scanDir(waived);
+    assert.deepEqual(idsOn(after.result).filter((id) => id === 'overused-font'), [],
+      `the inline waiver did not silence the port: ${idsOn(after.result).join(', ')}`);
+    assert.ok(idsOn(after.result).includes('default-font'),
+      'the inline waiver silenced more than the port: the fork rule on the same line vanished too');
+    console.log('gate, --ignore and the inline waiver each suppress the port; no other rule changes');
+  } finally {
+    fs.rmSync(tmp, { recursive: true, force: true });
+  }
+});
+
+test('a port id is a known id to the CLI: --ignore and a config waiver both resolve', async () => {
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'tastecheck-config-'));
+  try {
+    const dir = path.join(tmp, 'app');
+    fs.mkdirSync(dir);
+    fs.writeFileSync(path.join(dir, 'hero.tsx'), [
+      'export default function Hero() {',
+      '  return <main className="px-6"><h1 className="text-5xl">Zones</h1></main>;',
+      '}',
+      '',
+    ].join('\n'));
+    fs.mkdirSync(path.join(dir, '.unslop-anything'));
+    fs.writeFileSync(path.join(dir, '.unslop-anything', 'config.json'), '{ "ignoreRules": ["overused-font"] }');
+    const run = scanDir(dir);
+    assert.equal(run.status, 0, `a config waiver naming a port was rejected: exit ${run.status}`);
+    console.log('a config waiver naming overused-font is accepted and suppresses it');
+  } finally {
+    fs.rmSync(tmp, { recursive: true, force: true });
+  }
+});
+
+test('the two covered-by ids keep their fork matcher: verified, not duplicated', async () => {
+  const { impeccablePorts } = await portsPromise;
+  for (const id of COVERED_BY) {
+    const port = impeccablePorts.find((entry) => entry.id === id);
+    assert.equal(port.implemented, `covered-by:${id}`, `${id}: must stay recorded as covered-by`);
+    assert.equal(port.match, null, `${id}: a covered-by port must carry no matcher of its own`);
+    const fork = forkRules.find((rule) => rule.id === id);
+    assert.ok(fork, `${id}: no fork rule with this id`);
+    assert.equal(typeof fork.find, 'function', `${id}: the fork rule it defers to has no matcher`);
+    const slop = scanDir(path.join(WEB_FIXTURES, 'slop', `${id}-slop.tsx`));
+    assert.ok(findByRule(slop.result, id).length, `${id}: the fork matcher does not fire on the spec's tell`);
+    const clean = scanDir(path.join(WEB_FIXTURES, 'clean', `${id}-clean.tsx`));
+    assert.deepEqual(idsOn(clean.result), [], `${id}: the fork matcher fires on the clean fixture`);
+    console.log(`${id}: covered-by the fork rule "${fork.message}" - fires on slop, silent on clean, no duplicate port`);
+  }
+});
+
+test('the merged registry still counts the ports it implements, honestly', async () => {
+  const { impeccablePorts, impeccableStubs } = await portsPromise;
+  const implemented = impeccablePorts.filter((port) => port.implemented === true).map((port) => port.id).sort();
+  assert.deepEqual(implemented, [...IMPLEMENTED].sort(), 'the implemented-port set changed');
+  assert.equal(impeccablePorts.length, 62, 'the spec still registers 62 ids');
+  assert.equal(impeccableStubs.length, 52, `unimplemented ports: ${impeccableStubs.length}, expected 52`);
+  console.log(`62 spec ids: ${implemented.length} implemented in place, 2 covered-by, ${impeccableStubs.length} TODO stubs`);
+});

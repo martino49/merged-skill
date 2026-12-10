@@ -11,10 +11,12 @@
  * output (engine 0.1.27, 251 lines). The spec carries 62 rules -
  * 31 in the "slop" group and 31 in "quality" - and this module registers exactly
  * those 62 ids, none added, none dropped, none renamed, with every label and
- * description parsed from the spec byte for byte. 60 of them are registered-TODO
- * stubs with no matcher yet; 2 (gradient-text, nested-cards) are ids the unslop fork
- * already implements, recorded here as `implemented: "covered-by:<id>"` so the
- * merged registry keeps one rule per id.
+ * description parsed from the spec byte for byte. From Task 6 on the records are
+ * hand-maintained: 8 rules are implemented in place (matcher plus severity,
+ * platforms, fix, message), 2 (gradient-text, nested-cards) are ids the unslop
+ * fork already implements and are recorded as `implemented: "covered-by:<id>"`
+ * so the merged registry keeps one rule per id, and the remaining 52 are
+ * registered-TODO stubs with no matcher yet.
  *
  * Counting note, kept loud on purpose: the implementation plan recorded 46
  * rules, which is the spec's non-advisory subset (62 - 16 advisory). The spec
@@ -32,8 +34,11 @@
  *
  * Stub schema (Task 4's merged schema, relaxed while a rule has no matcher):
  *   {id, label, description, specGroup, family, advisory?, implemented, match}
- * - implemented: false + match: null means "registered TODO"; a rule gains
- *   severity, platforms, fix and a real matcher in Task 6.
+ * - implemented: false + match: null means "registered TODO".
+ * - implemented: true (Task 6) means a port with its own matcher: the record
+ *   then carries the full Task 4 schema - severity, platforms, fix, message -
+ *   plus `stacks` where the matcher reads only some source kinds and the matcher
+ *   itself in `match`.
  * - implemented: "covered-by:<id>" means the fork already implements that id.
  *
  * Zero dependencies, plain ESM (the .mjs extension is required by the plan; the
@@ -52,8 +57,13 @@ export const impeccablePorts = [
     description: "A bar down one side of a rounded box. Use a full border, a background tint, or a leading icon or label instead.",
     specGroup: "slop",
     family: "looks-generated",
-    implemented: false, // registered TODO: no matcher yet (Task 6)
-    match: null,
+    implemented: true,
+    severity: "noticeable",
+    platforms: ["web"],
+    stacks: ["js","web","css"],
+    message: "Side-tab accent border: a bar down one side of a rounded box.",
+    fix: "Use a full border, a background tint, or a leading icon or label instead of a side-tab bar.",
+    match: sideTabMatch,
   },
   {
     id: "border-accent-on-rounded",
@@ -61,8 +71,13 @@ export const impeccablePorts = [
     description: "Thick accent border on a rounded card ΓÇö the border clashes with the rounded corners. Remove the border or the border-radius.",
     specGroup: "slop",
     family: "looks-generated",
-    implemented: false, // registered TODO: no matcher yet (Task 6)
-    match: null,
+    implemented: true,
+    severity: "noticeable",
+    platforms: ["web"],
+    stacks: ["js","web","css"],
+    message: "Thick accent border on a rounded card clashes with the rounded corners.",
+    fix: "Remove the border or the border-radius; pick one edge treatment per card.",
+    match: borderAccentOnRoundedMatch,
   },
   {
     id: "overused-font",
@@ -70,8 +85,13 @@ export const impeccablePorts = [
     description: "Inter, Roboto, Fraunces, Geist, Plus Jakarta Sans, and Space Grotesk are used on so many sites they no longer feel distinctive. Each new wave of AI-generated UIs converges on the same handful of faces. Choose a face that gives your interface personality.",
     specGroup: "slop",
     family: "tasteful-default",
-    implemented: false, // registered TODO: no matcher yet (Task 6)
-    match: null,
+    implemented: true,
+    severity: "minor",
+    platforms: ["web"],
+    stacks: ["js","web","css"],
+    message: "Overused font face: Inter, Roboto, Fraunces, Geist, Plus Jakarta Sans or Space Grotesk.",
+    fix: "Choose a face that gives the interface personality and record it in the type system.",
+    match: overusedFontMatch,
   },
   {
     id: "flat-type-hierarchy",
@@ -97,8 +117,13 @@ export const impeccablePorts = [
     description: "Purple/violet gradients and cyan-on-dark are the most recognizable tells of AI-generated UIs. A gradient in one of those hues is the tell on its own; flat neon ink on a dark ground is charged once a second tell hue joins it. Choose a distinctive, intentional palette.",
     specGroup: "slop",
     family: "looks-generated",
-    implemented: false, // registered TODO: no matcher yet (Task 6)
-    match: null,
+    implemented: true,
+    severity: "noticeable",
+    platforms: ["web"],
+    stacks: ["js","web","css"],
+    message: "AI color palette: a purple/violet gradient, or cyan/neon tell-hue ink on a dark ground.",
+    fix: "Choose a distinctive, intentional palette; keep one brand accent, not the default gradient.",
+    match: aiColorPaletteMatch,
   },
   {
     id: "cream-palette",
@@ -208,8 +233,13 @@ export const impeccablePorts = [
     description: "A small rounded-square icon container above a heading is the universal AI feature-card template ΓÇö every generator outputs this exact shape. Try a side-by-side icon and heading, or let the icon sit in flow without its own container.",
     specGroup: "slop",
     family: "tasteful-default",
-    implemented: false, // registered TODO: no matcher yet (Task 6)
-    match: null,
+    implemented: true,
+    severity: "minor",
+    platforms: ["web"],
+    stacks: ["js","web"],
+    message: "Icon tile stacked above a heading: the generated feature-card template.",
+    fix: "Run the icon beside the heading, or let the icon sit in flow without its own rounded-square container.",
+    match: iconTileStackMatch,
   },
   {
     id: "italic-serif-display",
@@ -282,8 +312,13 @@ export const impeccablePorts = [
     description: "A full-sentence headline set at display size ends up dominating the viewport, leaving no room for anything else above the fold. A punchy one- or two-word headline at that size is fine ΓÇö the problem is a long headline blown up too large. Set long headlines smaller, or tighten the copy.",
     specGroup: "slop",
     family: "looks-generated",
-    implemented: false, // registered TODO: no matcher yet (Task 6)
-    match: null,
+    implemented: true,
+    severity: "noticeable",
+    platforms: ["web"],
+    stacks: ["js","web"],
+    message: "Oversized hero headline: a full-sentence headline at display size dominates the fold.",
+    fix: "Set long headlines smaller on the type scale, or tighten the copy to a punchy phrase.",
+    match: oversizedH1Match,
   },
   {
     id: "extreme-negative-tracking",
@@ -422,8 +457,13 @@ export const impeccablePorts = [
     description: "Gray text looks washed out on colored backgrounds. Use a darker shade of the background color instead, or white/near-white for contrast.",
     specGroup: "quality",
     family: "a11y",
-    implemented: false, // registered TODO: no matcher yet (Task 6)
-    match: null,
+    implemented: true,
+    severity: "noticeable",
+    platforms: ["web"],
+    stacks: ["js","web","css"],
+    message: "Gray text on a colored background reads washed out.",
+    fix: "Use a darker shade of the background color, or white/near-white for contrast.",
+    match: grayOnColorMatch,
   },
   {
     id: "low-contrast",
@@ -541,8 +581,13 @@ export const impeccablePorts = [
     description: "Long passages in uppercase are hard to read. We recognize words by shape (ascenders and descenders), which all-caps removes. Reserve uppercase for short labels and headings. Only a run that reads as a sentence counts: 80 characters or more of an element's own text. Buttons, nav items, kickers and eyebrows set in caps are a convention and stay silent.",
     specGroup: "quality",
     family: "a11y",
-    implemented: false, // registered TODO: no matcher yet (Task 6)
-    match: null,
+    implemented: true,
+    severity: "noticeable",
+    platforms: ["web"],
+    stacks: ["js","web"],
+    message: "All-caps body text: a long run set in uppercase is hard to read.",
+    fix: "Set body copy in sentence case; reserve uppercase for short labels and headings.",
+    match: allCapsBodyMatch,
   },
   {
     id: "wide-tracking",
@@ -621,6 +666,485 @@ export const impeccablePorts = [
     match: null,
   },
 ];
+
+// ---------- ported matchers (Task 6) ----------
+// The eight rules implemented in place ship Task 4's full schema (severity,
+// platforms, fix, message) plus the matcher below. The engine calls it with
+// { code, stack, file } exactly as it calls a fork rule's find(): the port
+// returns indexes into the comment-blanked `code`, one per hit, and the engine
+// turns each one into a finding with the same rule id, file:line, snippet and
+// waiver handling as any other rule.
+//
+// These ports are static-source approximations of what the spec describes as a
+// rendered-page tell: the spec talks about pixels and this detector reads code,
+// so a port fires on the source shapes that produce the described tell. Each
+// port declares the stacks it reads (js, web, css), so the engine's stacks
+// filter keeps it off Swift, Kotlin, Dart and Android XML before its matcher
+// runs, and each is proven silent on every native fixture in test/ports.test.js.
+//
+// The helpers here are private to this module on purpose: the engine's own
+// helpers are not exported, and this module must load (and be audited) without
+// the engine. Zero dependencies, plain function declarations so the records
+// above can name them.
+
+// HSL of a six-digit hex, as the engine computes it: hue in degrees, s and l
+// from 0 to 1.
+function portHsl(hex) {
+  const n = parseInt(hex, 16);
+  const r = ((n >> 16) & 255) / 255;
+  const g = ((n >> 8) & 255) / 255;
+  const b = (n & 255) / 255;
+  const max = Math.max(r, g, b);
+  const min = Math.min(r, g, b);
+  const l = (max + min) / 2;
+  if (max === min) return { h: 0, s: 0, l };
+  const d = max - min;
+  const s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
+  let h;
+  if (max === r) h = ((g - b) / d + (g < b ? 6 : 0)) * 60;
+  else if (max === g) h = ((b - r) / d + 2) * 60;
+  else h = ((r - g) / d + 4) * 60;
+  return { h, s, l };
+}
+
+// #RGB/#RGBA/#RRGGBB/#AARRGGBB and 0x[AARRGGBB] to six-digit uppercase hex, or
+// null when the token is not a hex color of a length this helper reads.
+function portExpandHex(value) {
+  let hex = value.replace(/^#/, '').replace(/^0x/i, '');
+  if (hex.length === 10 && hex.slice(0, 2).toLowerCase() === 'ff') hex = hex.slice(2);
+  if (hex.length === 8) hex = hex.slice(0, 6);
+  if (hex.length === 4) hex = hex.slice(0, 3).split('').map((c) => c + c).join('');
+  if (hex.length === 3) hex = hex.split('').map((c) => c + c).join('');
+  return hex.length === 6 ? hex.toUpperCase() : null;
+}
+
+// The hue, saturation and lightness of one color token (hex, rgb()/rgba() or
+// hsl()/hsla()), or null when the token is not a color this port can read.
+function portHslOfToken(token) {
+  const hex = token.startsWith('#') || /^0x/i.test(token) ? portExpandHex(token) : null;
+  if (hex) return portHsl(hex);
+  const call = /^(rgba?|hsla?)\(([^)]*)\)$/i.exec(token.trim());
+  if (!call) return null;
+  const parts = call[2].split(/[\s,/]+/).filter(Boolean);
+  const num = (v) => Number(v.replace(/%$/, ''));
+  if (call[1].toLowerCase().startsWith('r')) {
+    const channel = (v) => {
+      const pct = v.endsWith('%');
+      const n = num(v);
+      return Math.round(Math.min(255, Math.max(0, pct ? (n * 255) / 100 : n)));
+    };
+    const to2 = (v) => v.toString(16).padStart(2, '0');
+    const [r, g, b] = parts.slice(0, 3).map(channel);
+    if ([r, g, b].some(Number.isNaN)) return null;
+    return portHsl(to2(r) + to2(g) + to2(b));
+  }
+  if (parts.length < 3) return null;
+  const unit = /(deg|grad|rad|turn)$/i.exec(parts[0]);
+  const scale = { deg: 1, turn: 360, rad: 180 / Math.PI, grad: 0.9 }[(unit ? unit[1] : 'deg').toLowerCase()] || 1;
+  const h = num(parts[0]) * scale;
+  return {
+    h: (((h % 360) + 360) % 360),
+    s: Math.min(1, Math.max(0, num(parts[1]) / 100)),
+    l: Math.min(1, Math.max(0, num(parts[2]) / 100)),
+  };
+}
+
+// Every color token in a snippet: hex, 0xRRGGBB, rgb()/rgba(), hsl()/hsla().
+function portColorTokens(text) {
+  const tokens = new Set();
+  for (const m of text.matchAll(/#[0-9a-fA-F]{3,8}\b|0x[fF]{2}[0-9a-fA-F]{6}\b|0x[0-9a-fA-F]{6}\b|\b(?:rgba?|hsla?)\([^)]{3,60}\)/g)) {
+    tokens.add(m[0]);
+  }
+  return [...tokens];
+}
+
+// The hue names a palette rule cares about, and the band each belongs to.
+const PORT_HUES = '(?:red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose)';
+const PORT_TELL_NAMES = '(?:violet|purple|fuchsia|indigo|pink|rose)';
+const PORT_CYAN_NAMES = '(?:cyan|teal|sky)';
+
+// The band a color token sits in: "tell" for the purple/violet/pink range,
+// "cyan" for the cyan/teal/sky range, null for anything else (including a
+// near-gray, which carries no hue).
+function portTokenBand(token) {
+  const hsl = portHslOfToken(token);
+  if (!hsl || hsl.s < 0.3 || hsl.l < 0.15) return null;
+  if (hsl.h >= 235 && hsl.h <= 340 && hsl.l <= 0.85) return 'tell';
+  if (hsl.h >= 160 && hsl.h <= 200 && hsl.l <= 0.8) return 'cyan';
+  return null;
+}
+
+// The band a Tailwind-style color token names (from-violet-500, text-cyan-400,
+// ...), or null when it names no tell hue.
+function portHueFamily(token) {
+  const named = new RegExp(`^(?:from|via|to|text|bg|border|fill|stroke)-(${PORT_TELL_NAMES}|${PORT_CYAN_NAMES})-\\d{2,4}$`, 'i').exec(token);
+  if (!named) return null;
+  return new RegExp(`^${PORT_TELL_NAMES}$`, 'i').test(named[1]) ? 'tell' : 'cyan';
+}
+
+// Every class attribute string in the file, with where it starts. Covers
+// class=, className= and the quoted string inside a JSX expression container.
+function* portClassStrings(code) {
+  const attr = /class(?:Name)?\s*=\s*(?:\{\s*)?(["'`])([^"'`\n]+)\1/g;
+  let m;
+  while ((m = attr.exec(code))) {
+    yield { index: m.index, value: m[2] };
+  }
+}
+
+// Every CSS declaration block's body, with the body's own start offset. A
+// nested rule is read as a block of its own.
+function* portCssBodies(code) {
+  const block = /([^{}]{1,400})\{([^{}]{1,1200})\}/g;
+  let m;
+  while ((m = block.exec(code))) {
+    yield { index: m.index + m[1].length + 1, value: m[2] };
+  }
+}
+
+// The index just past a tag's closing ">", with attribute quotes respected, or
+// -1 when the tag never closes.
+function portTagEnd(code, from) {
+  let quote = null;
+  for (let i = from; i < code.length; i += 1) {
+    const c = code[i];
+    if (quote) {
+      if (c === '\\') i += 1;
+      else if (c === quote) quote = null;
+    } else if (c === '"' || c === "'" || c === '`') quote = c;
+    else if (c === '>') return i + 1;
+  }
+  return -1;
+}
+
+// The index just past the close tag that matches the element opened at `from`,
+// counting same-name nesting, or -1 when it never closes.
+function portElementEnd(code, name, from) {
+  const token = new RegExp(`<${name}(?=[\\s/>])|</${name}\\s*>`, 'gi');
+  token.lastIndex = from;
+  let depth = 1;
+  let m;
+  while ((m = token.exec(code))) {
+    if (m[0][1] === '/') {
+      depth -= 1;
+      if (depth === 0) return m.index + m[0].length;
+    } else depth += 1;
+    if (depth > 40) break;
+  }
+  return -1;
+}
+
+// The first hex literal inside a matched token, or null.
+function portHexIn(token) {
+  return /#[0-9a-fA-F]{3,8}\b/.exec(token)?.[0] || null;
+}
+
+// overused-font: one of the six faces the spec names, loaded or set as a font
+// family. Read from font-family / fontFamily declarations and the family=
+// parameter of a font provider's link or @import; the face has to be named in a
+// font position, so the word turning up in prose does not count.
+const PORT_OVERUSED_FACE = /(?<![\w-])(?:inter|roboto|fraunces|geist|plus\s+jakarta\s+sans|space\s+grotesk)(?![\w-])/i;
+function overusedFontMatch({ code }) {
+  const hits = [];
+  const declarations = /font-family\s*:[ \t]*([^;}\n]{1,160})|fontFamily\s*:[ \t]*("(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*'|`(?:[^`\\]|\\.)*`|[^,}\n]{1,80})|family=([^"'&)\s]{2,60})/gi;
+  let m;
+  while ((m = declarations.exec(code))) {
+    let value = m[1];
+    if (value === undefined && m[2] !== undefined) value = m[2].replace(/^["'`]|["'`]$/g, '');
+    if (value === undefined && m[3] !== undefined) value = m[3].split(':')[0].replace(/\+/g, ' ');
+    if (value && PORT_OVERUSED_FACE.test(value)) hits.push(m.index);
+  }
+  return hits;
+}
+
+// True when a chunk of source sits on a dark ground: a dark Tailwind
+// background token, a dark bracket background, or a dark background(-color)
+// declaration.
+function portIsDark(text) {
+  if (/\bbg-(?:black|slate|zinc|gray|neutral|stone)-(?:800|900|950)\b/.test(text)) return true;
+  const bracket = /\bbg-\[#[0-9a-fA-F]{3,8}]/.exec(text);
+  if (bracket) {
+    const hsl = portHslOfToken(portHexIn(bracket[0]) || '');
+    if (hsl && hsl.l <= 0.25) return true;
+  }
+  const background = /(?:background|background-color)\s*:[^;}]{3,80}/i.exec(text);
+  if (!background) return false;
+  return portColorTokens(background[0]).some((token) => {
+    const hsl = portHslOfToken(token);
+    return hsl && hsl.l <= 0.25;
+  });
+}
+
+// The tag name at the start of a chunk, or null.
+function portTagName(chunk) {
+  return /^<([A-Za-z][\w:.-]*)/.exec(chunk)?.[1] || null;
+}
+
+// True when the element carrying a class attribute, or one of its ancestors,
+// sits on a dark ground. The cyan-on-dark tell usually puts the dark surface on
+// the page and the cyan ink on a child, so the ground is looked up the tree.
+function portDarkGround(code, classIndex) {
+  let tagStart = code.lastIndexOf('<', classIndex);
+  for (let depth = 0; tagStart !== -1 && depth < 12; depth += 1) {
+    const tagEnd = portTagEnd(code, tagStart);
+    if (tagEnd === -1) return false;
+    if (portIsDark(code.slice(tagStart, Math.min(tagEnd + 200, tagStart + 600)))) return true;
+    const name = portTagName(code.slice(tagStart, tagEnd));
+    if (!name) return false;
+    const close = portElementEnd(code, name, tagEnd);
+    if (close === -1) return false;
+    // The nearest enclosing open tag: the nearest earlier '<' that opens a tag
+    // whose element still spans this one.
+    let at = tagStart;
+    let parent = -1;
+    while (at > 0) {
+      const prev = code.lastIndexOf('<', at - 1);
+      if (prev === -1) break;
+      if (code[prev + 1] === '/' || portTagEnd(code, prev) > tagStart) { at = prev; continue; }
+      const parentName = portTagName(code.slice(prev, portTagEnd(code, prev)));
+      if (!parentName) { at = prev; continue; }
+      if (portElementEnd(code, parentName, portTagEnd(code, prev)) >= tagStart) { parent = prev; break; }
+      at = prev;
+    }
+    if (parent === -1) return false;
+    tagStart = parent;
+  }
+  return false;
+}
+
+// ai-color-palette: the two shapes the spec names. A gradient whose stops sit
+// in the purple/violet band is the tell on its own (a CSS gradient function, or
+// Tailwind's from-/via-/to- tokens on a gradient class). Flat ink on a dark
+// ground is charged when a second tell hue joins it: cyan-family ink on a dark
+// surface reads on its own, and two different tell families on a dark surface
+// together are the palette the spec is pointing at.
+function aiColorPaletteMatch({ code }) {
+  const hits = [];
+  // (1) the gradient itself: a CSS gradient function, or a gradient class with
+  //     purple/violet stops in Tailwind tokens.
+  const gradient = /(?:repeating-)?(?:linear|radial|conic)-gradient\s*\(/gi;
+  let g;
+  while ((g = gradient.exec(code))) {
+    const open = g.index + g[0].length - 1;
+    let depth = 1;
+    let i = open + 1;
+    for (; i < code.length && depth; i += 1) {
+      if (code[i] === '(') depth += 1;
+      else if (code[i] === ')') depth -= 1;
+    }
+    const stops = code.slice(open + 1, Math.max(open + 1, i - 1));
+    if (portColorTokens(stops).some((token) => portTokenBand(token) === 'tell')) hits.push(g.index);
+  }
+  for (const cls of portClassStrings(code)) {
+    if (!/\bbg-(?:gradient|radial|conic)(?:-to-[a-z]+)?\b/.test(cls.value)) continue;
+    const families = (cls.value.match(/(?:from|via|to)-[a-z]{3,12}-\d{2,3}/g) || []).map(portHueFamily);
+    if (families.includes('tell')) hits.push(cls.index);
+  }
+  // (2) flat tell ink on a dark ground: the ink and the ground on one element,
+  //     one CSS rule, or the ink on an element inside a dark one.
+  for (const block of portClassStrings(code)) {
+    const families = new Set(
+      (block.value.match(/[a-z]+-(?:cyan|teal|sky|violet|purple|fuchsia|indigo|pink|rose)-\d{2,3}/gi) || [])
+        .map(portHueFamily).filter(Boolean),
+    );
+    for (const token of portColorTokens(block.value)) {
+      const band = portTokenBand(token);
+      if (band) families.add(band);
+    }
+    if (!families.size) continue;
+    if (!portIsDark(block.value) && !portDarkGround(code, block.index)) continue;
+    if (families.has('cyan') || (families.has('tell') && families.size > 1)) hits.push(block.index);
+  }
+  for (const block of portCssBodies(code)) {
+    const families = new Set(portColorTokens(block.value).map(portTokenBand).filter(Boolean));
+    if (!families.size) continue;
+    if (!portIsDark(block.value)) continue;
+    if (families.has('cyan') || (families.has('tell') && families.size > 1)) hits.push(block.index);
+  }
+  return hits;
+}
+
+// icon-tile-stack: a small rounded-square icon container sitting directly above
+// a heading - the feature-card template every generator outputs. Read as a class
+// attribute with a rounded token and equal width/height (20-96px, with a bare
+// Tailwind number read on its 4px spacing scale), an icon or SVG child, and a
+// heading as the element's next sibling.
+function iconTileStackMatch({ code }) {
+  const hits = [];
+  const px = (name, value) => {
+    const scale = new RegExp(`\\b${name}-(\\d{1,3})\\b`).exec(value);
+    if (scale) return Number(scale[1]) * 4;
+    const bracket = new RegExp(`\\b${name}-\\[(\\d{1,3})px\\]`).exec(value);
+    return bracket ? Number(bracket[1]) : null;
+  };
+  for (const cls of portClassStrings(code)) {
+    if (!/rounded-(?:sm|md|lg|xl|2xl|3xl|\[)/.test(cls.value)) continue;
+    const width = px('w', cls.value);
+    const height = px('h', cls.value);
+    if (!(width && width === height && width >= 20 && width <= 96)) continue;
+    const tagStart = code.lastIndexOf('<', cls.index);
+    if (tagStart === -1) continue;
+    const tagEnd = portTagEnd(code, tagStart);
+    if (tagEnd === -1) continue;
+    const name = /^<([A-Za-z][\w:.-]*)/.exec(code.slice(tagStart, tagEnd));
+    if (!name) continue;
+    const end = portElementEnd(code, name[1], tagEnd);
+    if (end === -1) continue;
+    const body = code.slice(tagEnd, Math.min(end, tagEnd + 400));
+    if (!/<svg\b|<[A-Z][\w.]*|<[A-Za-z][\w-]*[Ii]con[\s/>]/.test(body)) continue;
+    const rest = code.slice(end, end + 240).replace(/^\s+/, '');
+    if (!/^<(?:h[1-6]|Heading)[\s/>]/.test(rest)) continue;
+    hits.push(cls.index);
+  }
+  return hits;
+}
+
+// gray-on-color: gray text on a colored background. Read as a Tailwind pair on
+// one element (a hue background with gray-family ink), or a CSS rule whose
+// background is chromatic and whose color is a near-gray.
+function grayOnColorMatch({ code }) {
+  const hits = [];
+  const grayInk = /\btext-(?:gray|slate|zinc|neutral|stone)-(?:300|400|500|600)\b/;
+  const hueBg = new RegExp(`\\bbg-${PORT_HUES}-(?:400|500|600|700)\\b`, 'i');
+  const chromaticBg = (text) => {
+    if (hueBg.test(text)) return true;
+    const bracket = /\bbg-\[#[0-9a-fA-F]{3,8}\]/.exec(text);
+    if (bracket && portTokenBand(portHexIn(bracket[0]))) return true;
+    const background = /(?:background|background-color)\s*:[^;}]{3,80}/i.exec(text);
+    if (!background) return false;
+    return portColorTokens(background[0]).some((token) => {
+      const hsl = portHslOfToken(token);
+      return hsl && hsl.s >= 0.2 && hsl.l <= 0.9;
+    });
+  };
+  const grayInkCss = (text) => {
+    if (grayInk.test(text)) return true;
+    const color = /(?:(?:^|[{;\s])color\s*:[^;}]{3,80})/i.exec(text);
+    if (!color) return false;
+    if (/\b(?:gray|grey|slate|zinc|neutral|stone)\b/i.test(color[0])) return true;
+    return portColorTokens(color[0]).some((token) => {
+      const hsl = portHslOfToken(token);
+      return hsl && hsl.s < 0.12 && hsl.l >= 0.3 && hsl.l <= 0.85;
+    });
+  };
+  for (const cls of portClassStrings(code)) {
+    if (grayInkCss(cls.value) && chromaticBg(cls.value)) hits.push(cls.index);
+  }
+  for (const block of portCssBodies(code)) {
+    if (grayInkCss(block.value) && chromaticBg(block.value)) hits.push(block.index);
+  }
+  return hits;
+}
+
+// side-tab: a bar down one side of a rounded box. Read as a rounded element
+// with a left or right border in an accent hue, or a CSS rule pairing a side
+// border with a border-radius and an accent border color. A full border, a
+// neutral border, or a box without a radius is a different treatment and stays
+// quiet.
+const PORT_SIDE_BORDER = /\bborder-(?:l|r)(?:-(?:0|2|4|8|\[[^\]]*\]))?\b/;
+function sideTabMatch({ code }) {
+  const hits = [];
+  const accentClass = new RegExp(`\\bborder-(?:(?:l|r)-)?${PORT_HUES}-(?:300|400|500|600|700)\\b`, 'i');
+  for (const cls of portClassStrings(code)) {
+    if (!/rounded-(?:sm|md|lg|xl|2xl|3xl|\[)/.test(cls.value)) continue;
+    if (!PORT_SIDE_BORDER.test(cls.value)) continue;
+    if (accentClass.test(cls.value)) { hits.push(cls.index); continue; }
+    const bracket = /\bborder-(?:l|r)?-\[#[0-9a-fA-F]{3,8}\]/.exec(cls.value);
+    if (bracket && portTokenBand(portHexIn(bracket[0]))) hits.push(cls.index);
+  }
+  for (const block of portCssBodies(code)) {
+    const side = /border-(?:left|right|inline-start|inline-end)\s*:[^;}]{3,80}/i.exec(block.value);
+    if (!side) continue;
+    if (!/border-radius\s*:/i.test(block.value)) continue;
+    if (new RegExp(`\\b${PORT_HUES}\\b`, 'i').test(side[0])) { hits.push(block.index); continue; }
+    if (portColorTokens(side[0]).some((token) => {
+      const hsl = portHslOfToken(token);
+      return hsl && hsl.s >= 0.25;
+    })) hits.push(block.index);
+  }
+  return hits;
+}
+
+// border-accent-on-rounded: a thick accent border all the way round a rounded
+// card. Read as a rounded element with a 2px+ border in an accent hue, or a CSS
+// rule pairing a solid 2px+ border with a border-radius. A hairline neutral
+// border, or a thick border on square corners, stays quiet.
+function borderAccentOnRoundedMatch({ code }) {
+  const hits = [];
+  const accentClass = new RegExp(`\\bborder-${PORT_HUES}-(?:300|400|500|600|700)\\b`, 'i');
+  const thick = /\bborder-(?:2|4|8)\b|\bborder-\[[2-9]\d?px\]/;
+  for (const cls of portClassStrings(code)) {
+    if (!/rounded-(?:sm|md|lg|xl|2xl|3xl|\[)/.test(cls.value)) continue;
+    if (!thick.test(cls.value)) continue;
+    if (accentClass.test(cls.value)) { hits.push(cls.index); continue; }
+    const bracket = /\bborder-\[#[0-9a-fA-F]{3,8}\]/.exec(cls.value);
+    if (bracket && portTokenBand(portHexIn(bracket[0]))) hits.push(cls.index);
+  }
+  for (const block of portCssBodies(code)) {
+    const all = /\bborder\s*:\s*(?:[2-9]|\d{2,})px\s+solid\s+[^;}]{3,80}/i.exec(block.value);
+    if (!all) continue;
+    if (!/border-radius\s*:/i.test(block.value)) continue;
+    if (new RegExp(`\\b${PORT_HUES}\\b`, 'i').test(all[0])) { hits.push(block.index); continue; }
+    if (portColorTokens(all[0]).some((token) => portTokenBand(token))) hits.push(block.index);
+  }
+  return hits;
+}
+
+// oversized-h1: a full-sentence headline at display size. Read as an h1 whose
+// class or inline style sets a display size (text-5xl and up, an arbitrary
+// 48px+ size, or a 3rem+/48px+ fontSize) holding six or more words of its own
+// text. A punchy headline at that size, or a sentence at a body size, stays
+// quiet.
+function oversizedH1Match({ code }) {
+  const hits = [];
+  for (const m of code.matchAll(/<h1\b/gi)) {
+    const tagEnd = portTagEnd(code, m.index);
+    if (tagEnd === -1) continue;
+    const attrs = code.slice(m.index, tagEnd);
+    let display = false;
+    if (/\btext-(?:[5-9]xl)\b/.test(attrs)) display = true;
+    const arbitrary = /\btext-\[(\d{2,4})px\]/.exec(attrs);
+    if (arbitrary && Number(arbitrary[1]) >= 48) display = true;
+    const inline = /\bfontSize\s*:\s*["']?(\d+(?:\.\d+)?)(rem|px)?["']?/i.exec(attrs);
+    if (inline && (inline[2] === 'rem' ? Number(inline[1]) >= 3 : Number(inline[1]) >= 48)) display = true;
+    if (!display) continue;
+    const close = code.slice(tagEnd).search(/<\/h1\s*>/i);
+    if (close === -1) continue;
+    const text = code.slice(tagEnd, tagEnd + close)
+      .replace(/\{[^{}]*\}/g, ' ').replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim();
+    if (text.split(' ').filter(Boolean).length >= 6) hits.push(m.index);
+  }
+  return hits;
+}
+
+// all-caps-body: a long run of the element's own text in uppercase. Read as a
+// text node of 80+ letters that is at least 90% capitals, or the same length of
+// text inside an element the stylesheet uppercases (an `uppercase` class or
+// text-transform). Buttons, nav items, labels, kickers and eyebrows are a
+// convention and stay quiet; so does anything inside script, style or a
+// textarea.
+function allCapsBodyMatch({ code }) {
+  const hits = [];
+  const EXEMPT_TAG = /^(?:button|a|nav|label|script|style|textarea|th|option|svg)$/i;
+  const EXEMPT_CLASS = /\b(?:btn|button|nav|kicker|eyebrow|badge|chip)\b/i;
+  for (const m of code.matchAll(/(?<=>)([^<>{}]{80,})(?=<)/g)) {
+    const run = m[1];
+    const letters = (run.match(/[A-Za-z]/g) || []).length;
+    if (letters < 80) continue;
+    const openAt = code.lastIndexOf('<', m.index);
+    if (openAt === -1) continue;
+    const tagEnd = portTagEnd(code, openAt);
+    if (tagEnd !== m.index) continue;
+    const name = /^<([A-Za-z][\w:.-]*)/.exec(code.slice(openAt, tagEnd));
+    if (!name || EXEMPT_TAG.test(name[1])) continue;
+    const attrs = code.slice(openAt, tagEnd);
+    if (EXEMPT_CLASS.test(attrs)) continue;
+    const caps = (run.match(/[A-Z]/g) || []).length;
+    const uppercased = /\buppercase\b|text-transform\s*:\s*uppercase/.test(attrs);
+    if (uppercased || caps / letters >= 0.9) hits.push(m.index);
+  }
+  return hits;
+}
 
 export const impeccableStubs = impeccablePorts.filter((port) => port.implemented === false);
 

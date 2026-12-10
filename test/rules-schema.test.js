@@ -48,8 +48,79 @@ const FORKED_IDS = [
 // The "critical on sight" flag deliberately carried by the fork's own rules.
 const CRITICAL_ON_SIGHT = ['placeholder-label', 'clickable-div', 'focus-removed', 'zoom-disabled'];
 
+// The exact family every rule with a matcher must keep, pinned here rather than
+// imported: a re-homing of a rule into another family has to break this test,
+// not happen silently. Two sets: the 45 forked rules, and the impeccable ports
+// implemented in place (Task 6), whose families come from the spec's own
+// grouping (a slop tell about a template default is tasteful-default, a rule
+// about readability is a11y, and so on).
+const FORK_FAMILY = {
+  'slop-gradient': 'looks-generated',
+  'gradient-text': 'looks-generated',
+  'template-theme': 'looks-generated',
+  'default-font': 'tasteful-default',
+  'glow-shadow': 'looks-generated',
+  'status-dot': 'tasteful-default',
+  'nested-cards': 'looks-generated',
+  'glass-everywhere': 'looks-generated',
+  'sparkle-icon': 'looks-generated',
+  'default-lucide': 'looks-generated',
+  'emoji-icon': 'looks-generated',
+  'unvirtualized-list': 'native-fit',
+  'fixed-text-size': 'a11y',
+  'back-gesture': 'native-fit',
+  'drawer-nav': 'native-fit',
+  'breadcrumbs-in-app': 'native-fit',
+  'hover-only': 'native-fit',
+  'keyboard-cover': 'native-fit',
+  'safe-area-off': 'native-fit',
+  'tracked-caps-label': 'tasteful-default',
+  'icon-tile': 'tasteful-default',
+  'decorative-blob': 'looks-generated',
+  'transition-all': 'motion',
+  'hover-scale': 'motion',
+  'decorative-pulse': 'motion',
+  'reduced-motion': 'motion',
+  'entrance-everywhere': 'motion',
+  'unverified-claim': 'truthfulness',
+  'clickable-div': 'a11y',
+  'focus-removed': 'a11y',
+  'img-no-alt': 'a11y',
+  'placeholder-label': 'a11y',
+  'zoom-disabled': 'a11y',
+  'oops-error': 'copy',
+  'buzzword-copy': 'copy',
+  'welcome-back': 'copy',
+  'vague-button': 'copy',
+  'invented-stat': 'truthfulness',
+  'hover-no-focus': 'a11y',
+  'accent-word': 'tasteful-default',
+  'template-punctuation': 'tasteful-default',
+  'placeholder-content': 'truthfulness',
+  'hidden-at-rest': 'motion',
+  'animate-layout': 'motion',
+  'rtl-physical': 'native-fit',
+};
+
+// The families the Task 6 ports implement in place. A port keeps the family its
+// spec id was generated with, so this map is also the spec's own grouping.
+const PORT_FAMILY = {
+  'side-tab': 'looks-generated',
+  'border-accent-on-rounded': 'looks-generated',
+  'overused-font': 'tasteful-default',
+  'ai-color-palette': 'looks-generated',
+  'icon-tile-stack': 'tasteful-default',
+  'gray-on-color': 'a11y',
+  'oversized-h1': 'looks-generated',
+  'all-caps-body': 'a11y',
+};
+
 // Task 3's baseline, re-asserted through the forked CLI: one row per fixture
-// directory with files scanned, findings and exit code.
+// directory with files scanned, exit code, and the findings of the fork's own
+// rules. From Task 6 on the fork also emits the ported impeccable rules on web
+// projects, so the count is scoped to the 45 fork-original ids: that is what
+// must still equal the Task 3 baseline, and the ported findings are additive
+// (ports.test.js proves they stay silent on the native fixtures).
 const BASELINE = [
   { dir: 'vendor/unslop/test/fixtures', files: 29, findings: 113, exit: 2 },
   { dir: 'vendor/unslop/test/fixtures/.unslop-anything', files: 0, findings: 0, exit: 1 },
@@ -159,14 +230,60 @@ test('docs under the skill reference no rule id that is not registered', () => {
   console.log(`doc consistency ok across ${docs.length} file(s): ${docs.map((d) => relFromRepo(d)).join(', ')}`);
 });
 
-test('the Task 3 baseline fixture counts still hold (no matcher drift)', () => {
+test('the Task 3 baseline fixture counts still hold for the fork-original rules (no matcher drift)', () => {
+  const forked = new Set(FORKED_IDS);
+  let portedTotal = 0;
   for (const row of BASELINE) {
     const run = runEngine(FORK_SCRIPT, path.join(REPO_ROOT, row.dir));
     assert.equal(run.status, row.exit, `${row.dir}: exit ${run.status}, baseline ${row.exit}`);
     assert.equal(run.result.filesScanned, row.files, `${row.dir}: filesScanned ${run.result.filesScanned}, baseline ${row.files}`);
-    assert.equal(run.result.findings.length, row.findings, `${row.dir}: findings ${run.result.findings.length}, baseline ${row.findings}`);
+    // Fork-original findings only: the ported impeccable rules are additive on
+    // web projects and are counted separately below.
+    const original = run.result.findings.filter((finding) => forked.has(finding.rule));
+    const ported = run.result.findings.filter((finding) => !forked.has(finding.rule));
+    portedTotal += ported.length;
+    assert.equal(original.length, row.findings, `${row.dir}: fork-original findings ${original.length}, baseline ${row.findings}`);
     assert.deepEqual(run.result.unreadable, [], `${row.dir}: unreadable files appeared`);
     assert.deepEqual(run.result.skipped, [], `${row.dir}: skipped files appeared`);
+    if (ported.length) {
+      // A ported finding on a vendored fixture is only legal on a web project:
+      // slop/web and clean-web own a package.json, the native dirs do not.
+      const webOnly = ported.every((finding) => /(^|[\\/])(slop[\\/]web|clean-web)([\\/]|$)/.test(row.dir + path.sep + finding.file)
+        || /web/.test(finding.file));
+      assert.ok(webOnly, `${row.dir}: a ported rule fired outside a web fixture: ${JSON.stringify(ported)}`);
+    }
   }
-  console.log(`baseline held: ${BASELINE.map((r) => `${r.dir} -> ${r.findings} findings`).join('; ')}`);
+  console.log(`baseline held (fork-original): ${BASELINE.map((r) => `${r.dir} -> ${r.findings}`).join('; ')}; ${portedTotal} ported finding(s) on the web fixtures, additive`);
+});
+
+test('every rule with a matcher keeps its pinned family, fork rules and Task 6 ports alike', async () => {
+  const { pathToFileURL } = require('node:url');
+  const portsPath = pathToFileURL(path.join(ENGINE_DIR, 'rules-impeccable.mjs')).href;
+  const { impeccablePorts } = await import(portsPath);
+  // Fork rules: every one of the 45 ships a find() matcher.
+  for (const rule of rules) {
+    assert.equal(typeof rule.find, 'function', `rule ${rule.id}: a fork rule must ship its matcher`);
+    assert.equal(rule.family, FORK_FAMILY[rule.id], `rule ${rule.id}: family ${JSON.stringify(rule.family)}, pinned ${FORK_FAMILY[rule.id]}`);
+  }
+  const pinned = { ...FORK_FAMILY, ...PORT_FAMILY };
+  // Ports: only the ones with a matcher are pinned here. A stub's family is
+  // generated data (the generator test protects it); a port with a matcher is
+  // hand-maintained code, exactly like a fork rule, and is pinned like one.
+  const implementedPorts = impeccablePorts.filter((port) => typeof port.match === 'function');
+  for (const port of implementedPorts) {
+    assert.equal(port.family, PORT_FAMILY[port.id], `port ${port.id}: family ${JSON.stringify(port.family)}, pinned ${PORT_FAMILY[port.id]}`);
+  }
+  const withMatcher = [...rules.map((rule) => rule.id), ...implementedPorts.map((port) => port.id)];
+  assert.equal(
+    new Set(withMatcher).size,
+    withMatcher.length,
+    'a rule with a matcher is registered twice',
+  );
+  // Every id this test pins is a registered id: an entry nobody implements is a
+  // stale pin.
+  const registered = new Set([...rules.map((rule) => rule.id), ...impeccablePorts.map((port) => port.id)]);
+  for (const id of [...Object.keys(FORK_FAMILY), ...Object.keys(PORT_FAMILY)]) {
+    assert.ok(registered.has(id), `the pinned family for ${id} names no registered rule`);
+  }
+  console.log(`families pinned for ${withMatcher.length} rules with a matcher (${rules.length} fork + ${withMatcher.length - rules.length} ports) and all ${impeccablePorts.length} port ids`);
 });

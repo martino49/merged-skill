@@ -7254,10 +7254,47 @@ const rules = [
   },
 ];
 
+// ---------- impeccable ports (Task 6) ----------
+// The rules ported from the impeccable spec live in rules-impeccable.mjs, an
+// ESM module next to this file. The engine is CommonJS and Node 18 has no
+// synchronous ESM load, so main() pulls the module in with a dynamic import
+// and hands scan() the implemented ports as rule-shaped records. From there a
+// port runs through exactly what a fork rule runs through - the ignoreRules
+// filter, the stacks filter, platformAllows, the per-line waiver and the
+// file:line finding shape - because by the time scanSource sees it, it is a
+// rule record: the matcher just moves from `match` to `find`.
+//
+// The module is optional: a skill folder copied without it scans as before,
+// while a module that exists but is broken raises.
+let portRulesCache;
+async function loadPortRules() {
+  if (portRulesCache) return portRulesCache;
+  let ports = [];
+  try {
+    const url = require("url").pathToFileURL(path.join(__dirname, "rules-impeccable.mjs")).href;
+    ports = (await import(url)).impeccablePorts || [];
+  } catch (err) {
+    if (!err || (err.code !== "ERR_MODULE_NOT_FOUND" && err.code !== "MODULE_NOT_FOUND")) throw err;
+  }
+  portRulesCache = ports
+    .filter((port) => typeof port.match === "function")
+    .map((port) => ({
+      id: port.id,
+      family: port.family,
+      severity: port.severity,
+      message: port.message,
+      fix: port.fix,
+      stacks: port.stacks || null,
+      platforms: port.platforms || null,
+      find: port.match,
+    }));
+  return portRulesCache;
+}
+
 // ---------- scanning ----------
 
-function unknownRuleIds(ids) {
-  const known = new Set(rules.map((r) => r.id));
+function unknownRuleIds(ids, registry = rules) {
+  const known = new Set(registry.map((r) => r.id));
   return ids.filter((id) => !known.has(id));
 }
 
@@ -7316,7 +7353,7 @@ function ignoredPath(file, config, real = file) {
   });
 }
 
-function loadConfig(root) {
+function loadConfig(root, registry = rules) {
   // The nearest project config above the scan target wins; the current
   // directory's config is the last fallback.
   const candidates = [];
@@ -7350,7 +7387,7 @@ function loadConfig(root) {
     if (!Array.isArray(ignorePaths) || !ignorePaths.every((p) => typeof p === "string")) {
       throw new Error(`Config ${file}: ignorePaths must be a list of paths.`);
     }
-    const unknown = unknownRuleIds(ignoreRules);
+    const unknown = unknownRuleIds(ignoreRules, registry);
     if (unknown.length) {
       throw new Error(`Config ${file}: Unknown rule: ${unknown.join(", ")}. See --list-rules.`);
     }
@@ -7602,7 +7639,12 @@ function scanSource(text, file, options = {}) {
     return tagRanges;
   };
   const findings = [];
-  for (const rule of rules) {
+  // The fork rules first, then the implemented impeccable ports (Task 6). A
+  // port record carries the same fields, so every gate below treats it
+  // identically: no port bypasses ignoreRules, the stacks filter, the platform
+  // gate, the waiver or the finding shape.
+  const scanRules = options.extraRules && options.extraRules.length ? rules.concat(options.extraRules) : rules;
+  for (const rule of scanRules) {
     if (ignoreRules.has(rule.id)) continue;
     if (rule.stacks && !rule.stacks.includes(stack)) continue;
     if (!platformAllows(rule, kind)) continue;
@@ -7630,6 +7672,11 @@ function scan(targets, opts = {}) {
   const findings = [];
   const unreadable = [];
   const skipped = [];
+  // The implemented impeccable ports (Task 6), as rule-shaped records from
+  // main(), so a port's id is a known id to config validation and its findings
+  // are deduped, sorted and exit-coded like any other.
+  const extraRules = opts.portRules || [];
+  const activeRules = extraRules.length ? rules.concat(extraRules) : rules;
   const kindCache = new Map();
   const counted = new Set();
   const reported = new Set();
@@ -7649,7 +7696,7 @@ function scan(targets, opts = {}) {
     } catch {
       throw new Error(`Cannot read ${target}`);
     }
-    const config = loadConfig(isDirectory ? root : path.dirname(root));
+    const config = loadConfig(isDirectory ? root : path.dirname(root), activeRules);
     const ignoreRules = [...config.ignoreRules, ...(opts.ignoreRules || [])];
     const unreadableDirs = [];
     for (const file of walk(root, opts, [], unreadableDirs)) {
@@ -7676,7 +7723,7 @@ function scan(targets, opts = {}) {
       if (!opts.platform && kind === "web" && ["swift", "kotlin", "dart", "xml"].includes(stackForFile(file))) {
         kind = "unknown";
       }
-      for (const finding of scanSource(text, rel, { ignoreRules, kind })) {
+      for (const finding of scanSource(text, rel, { ignoreRules, kind, extraRules })) {
         const key = JSON.stringify([finding.file, finding.rule, finding.line, finding.message]);
         if (reported.has(key)) continue;
         reported.add(key);
@@ -7842,7 +7889,11 @@ Exit code: 0 clean, 2 findings at or above --fail-on (default minor), 1 error.
 Silence one line with a comment: unslop-anything-ignore <rule-id>
 Project config: .unslop-anything/config.json  { "ignoreRules": [], "ignorePaths": [] }`;
 
-function main(argv) {
+// main() is async from Task 6 on: it awaits the dynamic import of the ESM
+// ports module (a CommonJS require cannot load one on Node 18) and hands the
+// implemented ports to scan(), where they run through the same gates as the
+// fork rules.
+async function main(argv) {
   const args = argv.slice();
   if (args.includes("--help") || args.includes("-h")) {
     console.log(USAGE);
@@ -7923,14 +7974,17 @@ function main(argv) {
       return 1;
     }
   }
-  const unknown = unknownRuleIds(ignoreRules);
+  // The implemented impeccable ports load before any rule-id validation, so
+  // `--ignore <port-id>` and a config waiver naming a port both resolve.
+  const portRules = await loadPortRules();
+  const unknown = unknownRuleIds(ignoreRules, portRules.length ? rules.concat(portRules) : rules);
   if (unknown.length) {
     console.error(`Unknown rule: ${unknown.join(", ")}. See --list-rules.`);
     return 1;
   }
   let result;
   try {
-    result = scan(targets.length ? targets : ["."], { includeTests, ignoreRules, platform });
+    result = scan(targets.length ? targets : ["."], { includeTests, ignoreRules, platform, portRules });
   } catch (err) {
     console.error(err.message);
     return 1;
@@ -7973,4 +8027,9 @@ function main(argv) {
 
 module.exports = { rules, scan, scanSource, blankComments, blankTemplateComments, isSlopHue, main, walk, loadConfig, ignoredPath, stackForFile, STACK_BY_EXT };
 
-if (require.main === module) process.exitCode = main(process.argv.slice(2));
+if (require.main === module) {
+  main(process.argv.slice(2)).then(
+    (code) => { process.exitCode = code; },
+    (error) => { console.error(error.message); process.exitCode = 1; },
+  );
+}
