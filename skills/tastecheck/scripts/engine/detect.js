@@ -3133,6 +3133,7 @@ const rules = [
     family: "looks-generated",
     severity: "noticeable",
     stacks: null,
+    platforms: ["universal"],
     message: "Purple, indigo, or pink gradient: the default AI palette.",
     fix: "Use a flat surface from the theme. Keep a gradient only if it comes from the brand (logo, icon) and record that as a Keep line under Brand in .unslop-anything/chart.md.",
     find({ code, stack, file }) {
@@ -3187,6 +3188,7 @@ const rules = [
     family: "looks-generated",
     severity: "noticeable",
     stacks: null,
+    platforms: ["universal"],
     message: "Gradient-filled text.",
     fix: "Emphasize with weight or size from the type scale, in a solid theme color.",
     find({ code, stack }) {
@@ -3273,6 +3275,7 @@ const rules = [
     family: "looks-generated",
     severity: "noticeable",
     stacks: null,
+    platforms: ["universal"],
     message: "The project template's default color is still the theme.",
     fix: "Pick the brand's own accent and define semantic roles (background, surface, text, accent, destructive). Ask first if that purple has become the brand.",
     find({ code, stack, file }) {
@@ -3296,9 +3299,10 @@ const rules = [
   },
   {
     id: "default-font",
-    family: "looks-generated",
+    family: "tasteful-default",
     severity: "minor",
     stacks: ["js", "web", "css"],
+    platforms: ["universal"],
     message: "Inter is the only font: the default of generated websites.",
     fix: "Pick a type system for this product, or use the platform's system stack. Keep it if the brand chose it, and record that in .unslop-anything/chart.md.",
     find({ code }) {
@@ -3405,6 +3409,7 @@ const rules = [
     family: "looks-generated",
     severity: "minor",
     stacks: null,
+    platforms: ["universal"],
     message: "Colored glow shadow.",
     fix: "Shadows carry depth, not color: use the platform elevation or a soft neutral shadow, or remove it.",
     find({ code, stack }) {
@@ -3491,9 +3496,10 @@ const rules = [
   },
   {
     id: "status-dot",
-    family: "looks-generated",
+    family: "tasteful-default",
     severity: "minor",
     stacks: null,
+    platforms: ["universal"],
     message: "Small colored dot. Decorative dots next to labels are a common generated tell.",
     fix: "Keep it only if it shows a real status the user acts on, with a text label or shape, never color alone. Otherwise delete it.",
     find({ code, stack }) {
@@ -3780,6 +3786,7 @@ const rules = [
     family: "looks-generated",
     severity: "noticeable",
     stacks: ["js", "kotlin", "dart", "web", "xml"],
+    platforms: ["universal"],
     message: "A card inside a card.",
     fix: "Keep one container level. Group inner content with spacing, a divider, or a list section instead.",
     find({ code: source, stack }) {
@@ -3847,6 +3854,7 @@ const rules = [
     family: "looks-generated",
     severity: "minor",
     stacks: null,
+    platforms: ["universal"],
     message: "Blur and glass used on several surfaces in one file.",
     fix: "Keep system materials behind bars and sheets. Make content surfaces opaque.",
     find({ code, stack }) {
@@ -3906,6 +3914,7 @@ const rules = [
     family: "looks-generated",
     severity: "minor",
     stacks: null,
+    platforms: ["universal"],
     message: "Sparkle icon. It usually marks an AI feature or stands in for meaning.",
     fix: "Use an icon that names the action, or a text label. If it marks an AI feature, make sure that feature is not in the way of the core task.",
     find({ code, stack }) {
@@ -4023,6 +4032,7 @@ const rules = [
     family: "looks-generated",
     severity: "minor",
     stacks: ["js", "web"],
+    platforms: ["universal"],
     message: "Lucide's generic feature icons (Zap, Rocket, Shield...) at the default stroke (first use in this file).",
     fix: "Pick icons that name the action, not the mood. If the set should stay, give it a house style (stroke width, size) instead of the defaults. If the stroke is already set globally on .lucide in CSS, add default-lucide to ignoreRules in .unslop-anything/config.json.",
     find({ code, stack }) {
@@ -4165,6 +4175,7 @@ const rules = [
     family: "looks-generated",
     severity: "minor",
     stacks: ["swift", "kotlin", "dart", "js", "web", "xml"],
+    platforms: ["universal"],
     message: "Emoji in interface text, often standing in for an icon.",
     fix: "Use the platform icon set (SF Symbols, Material Symbols) with an accessibility label, or drop it.",
     find({ code, stack }) {
@@ -4194,9 +4205,10 @@ const rules = [
   },
   {
     id: "unvirtualized-list",
-    family: "performance",
+    family: "native-fit",
     severity: "noticeable",
     stacks: ["js", "swift", "kotlin", "dart"],
+    platforms: ["universal"],
     message: "A list built by mapping items inside a plain scroll container. Every row renders up front, which matters once the list can grow past a screen or two.",
     fix: "Use the virtualized list: FlatList or FlashList, List or LazyVStack, LazyColumn, ListView.builder. Then profile scrolling on a real device.",
     find({ code, stack }) {
@@ -4299,9 +4311,10 @@ const rules = [
   },
   {
     id: "fixed-text-size",
-    family: "accessibility",
+    family: "a11y",
     severity: "noticeable",
     stacks: ["swift", "js", "dart", "xml", "kotlin", "css", "web"],
+    platforms: ["universal"],
     message: "Text that ignores the user's text size setting.",
     fix: "Use platform text styles (.body, MaterialTheme.typography, textTheme) or scale custom sizes (relativeTo:, UIFontMetrics, sp). On the web, drop text-size-adjust: none (use 100% to stop landscape inflation). Then check the screen at the largest size.",
     find({ code, stack }) {
@@ -4435,6 +4448,7 @@ const rules = [
     family: "native-fit",
     severity: "noticeable",
     stacks: ["swift", "js", "kotlin", "dart", "xml", "web"],
+    platforms: ["universal"],
     message: "System back gesture disabled, hidden, or handled the deprecated way.",
     fix: "Keep edge-swipe back on iOS and predictive back on Android. Guard only real data loss (PopScope, OnBackPressedCallback, usePreventRemove) and say why.",
     find({ code, stack }) {
@@ -4535,7 +4549,7 @@ const rules = [
     family: "native-fit",
     severity: "noticeable",
     stacks: null,
-    platforms: ["mobile", "universal"],
+    platforms: ["ios", "android", "flutter", "react-native", "ionic"],
     message: "Hamburger menu or navigation drawer. It hides the top destinations behind a tap.",
     fix: "Ask first. Use tabs for three to five peer destinations; keep a drawer only for many destinations or a large-screen rail.",
     find({ code }) {
@@ -4589,7 +4603,7 @@ const rules = [
     family: "native-fit",
     severity: "minor",
     stacks: ["js", "kotlin", "swift", "dart"],
-    platforms: ["mobile"],
+    platforms: ["ios", "android", "flutter", "react-native"],
     message: "Breadcrumbs in a phone app.",
     fix: "Show the page title and a plain back button. A trail of links belongs to a website.",
     find({ code }) {
@@ -4614,7 +4628,7 @@ const rules = [
     family: "native-fit",
     severity: "minor",
     stacks: ["js", "web", "css"],
-    platforms: ["mobile"],
+    platforms: ["ios", "android", "flutter", "react-native"],
     message: "Hover behavior in a touch app. Nobody hovers on a phone.",
     fix: "Make the information or control visible without hover, or guard it with @media (hover: hover) for pointer devices only.",
     find({ code }) {
@@ -4635,10 +4649,10 @@ const rules = [
   },
   {
     id: "keyboard-cover",
-    family: "interaction",
+    family: "native-fit",
     severity: "minor",
     stacks: ["js", "dart", "xml"],
-    platforms: ["mobile", "universal"],
+    platforms: ["ios", "android", "flutter", "react-native", "ionic"],
     message: "Screen with a text input and no keyboard handling. The keyboard may cover the field.",
     fix: "Use KeyboardAvoidingView, automaticallyAdjustKeyboardInsets, or the project's keyboard library, and set keyboardShouldPersistTaps on the scroll view. In Flutter, leave Scaffold's resizeToAvoidBottomInset on, or pad the body by MediaQuery.viewInsetsOf(context).bottom. Check it on a small phone.",
     find({ code, stack, file }) {
@@ -4683,6 +4697,7 @@ const rules = [
     family: "native-fit",
     severity: "minor",
     stacks: ["swift"],
+    platforms: ["universal"],
     message: "Safe area ignored. Content may sit under the notch or home indicator.",
     fix: "Ignore the safe area for backgrounds only, e.g. .background(Color.surface.ignoresSafeArea()).",
     find({ code }) {
@@ -4704,9 +4719,10 @@ const rules = [
   },
   {
     id: "tracked-caps-label",
-    family: "looks-generated",
+    family: "tasteful-default",
     severity: "minor",
     stacks: ["js", "web", "css", "swift", "kotlin", "xml", "dart"],
+    platforms: ["universal"],
     message: "Small label in tracked capitals, the eyebrow above every section.",
     fix: "Use sentence case in the body face, one step smaller, without letter spacing. Or delete the label and let the heading carry the section.",
     find({ code, stack }) {
@@ -5035,9 +5051,10 @@ const rules = [
   },
   {
     id: "icon-tile",
-    family: "looks-generated",
+    family: "tasteful-default",
     severity: "minor",
     stacks: ["js", "web", "swift", "kotlin", "dart"],
+    platforms: ["universal"],
     message: "Icon in a tinted rounded square, the generated default for every row and feature card.",
     fix: "Put the icon inline in the text color, or drop it. Keep a tile only where the shape carries meaning, like an app icon.",
     find({ code, stack }) {
@@ -5188,6 +5205,7 @@ const rules = [
     family: "looks-generated",
     severity: "minor",
     stacks: ["js", "web", "css", "swift", "kotlin", "dart"],
+    platforms: ["universal"],
     message: "Blurred colored blob behind a hero, the old default decoration.",
     fix: "Remove the blob. If the page needs depth, use a real image or a plain gradient that says something about the product.",
     find({ code, stack }) {
@@ -5275,6 +5293,7 @@ const rules = [
     family: "motion",
     severity: "minor",
     stacks: ["js", "web", "css"],
+    platforms: ["universal"],
     message: "Transition on every property (first use in this file).",
     fix: "Name the properties: transition-colors, or transition-[transform,opacity]. Never animate width, height, top, or left.",
     find({ code }) {
@@ -5311,6 +5330,7 @@ const rules = [
     family: "motion",
     severity: "minor",
     stacks: ["js", "web", "css"],
+    platforms: ["universal"],
     message: "Cards that grow on hover.",
     fix: "Show hover with a quick color or surface change. Keep scale for a small press-down on buttons.",
     find({ code, stack }) {
@@ -5374,6 +5394,7 @@ const rules = [
     family: "motion",
     severity: "minor",
     stacks: ["js", "web", "css"],
+    platforms: ["universal"],
     message: "Pulsing or pinging element that is not a loading skeleton.",
     fix: "Animate only what is live or loading. Remove looping motion from badges, dots, and buttons.",
     find({ code, stack, file }) {
@@ -5414,6 +5435,7 @@ const rules = [
     family: "motion",
     severity: "minor",
     stacks: ["js", "web", "css"],
+    platforms: ["universal"],
     message: "Animation with no prefers-reduced-motion fallback (first use in this file).",
     fix: "Add a @media (prefers-reduced-motion: reduce) fallback, guard the class with a motion-reduce: variant, or check a reduced-motion hook in JS (useReducedMotion(), usePrefersReducedMotion(), usePreferredReducedMotion(), prefersReducedMotion.current, AccessibilityInfo).",
     find({ code, stack, file }) {
@@ -5477,6 +5499,7 @@ const rules = [
     family: "motion",
     severity: "minor",
     stacks: ["js", "web"],
+    platforms: ["universal"],
     message: "Every section fades and slides in on mount (first one in this file).",
     fix: "Let content be there when the page loads. Keep an entrance for what really appears: a dialog, a toast, a menu, or one hero.",
     find({ code }) {
@@ -5769,6 +5792,7 @@ const rules = [
     family: "truthfulness",
     severity: "noticeable",
     stacks: null,
+    platforms: ["universal"],
     message: "Social proof or speed claim that the page does not back up.",
     fix: "Use a real, sourced number with what it compares to, or remove it. Never ship invented customer counts, logo walls, or testimonials.",
     find({ code }) {
@@ -5851,9 +5875,11 @@ const rules = [
   },
   {
     id: "clickable-div",
-    family: "accessibility",
+    family: "a11y",
     severity: "noticeable",
     stacks: ["js", "web"],
+    platforms: ["universal"],
+    criticalOnSight: true,
     message: "Click handler on a non-interactive element such as a div, span or article. Keyboard and screen reader users cannot reach it.",
     fix: "Use a <button> for actions and an <a href> for navigation. They come with focus, Enter and Space, and the right role.",
     find({ code }) {
@@ -5966,9 +5992,11 @@ const rules = [
   },
   {
     id: "focus-removed",
-    family: "accessibility",
+    family: "a11y",
     severity: "noticeable",
     stacks: ["js", "web", "css"],
+    platforms: ["universal"],
+    criticalOnSight: true,
     message: "Focus outline removed with nothing in its place.",
     fix: "Keep a visible :focus-visible style in the palette: a 2px outline or ring with an offset.",
     find({ code, stack }) {
@@ -6149,9 +6177,10 @@ const rules = [
   },
   {
     id: "img-no-alt",
-    family: "accessibility",
+    family: "a11y",
     severity: "noticeable",
     stacks: ["js", "web"],
+    platforms: ["universal"],
     message: "Image without alt text.",
     fix: "Describe what the image shows, or use alt=\"\" for pure decoration.",
     find({ code, stack, file }) {
@@ -6234,9 +6263,11 @@ const rules = [
   },
   {
     id: "placeholder-label",
-    family: "accessibility",
+    family: "a11y",
     severity: "noticeable",
     stacks: ["js", "web"],
+    platforms: ["universal"],
+    criticalOnSight: true,
     message: "Input uses a placeholder as its only label.",
     fix: "Give the field a real label: wrap it in <label>, point a <label htmlFor> at its id, or add aria-label. Placeholders disappear while typing and are not read as labels.",
     find({ code }) {
@@ -6347,9 +6378,11 @@ const rules = [
   },
   {
     id: "zoom-disabled",
-    family: "accessibility",
+    family: "a11y",
     severity: "noticeable",
     stacks: ["js", "web"],
+    platforms: ["universal"],
+    criticalOnSight: true,
     message: "Pinch zoom disabled, in the viewport settings or by cancelling Safari's gesture events.",
     fix: "Remove maximum-scale and user-scalable from the viewport, and don't call preventDefault() on gesturestart or gesturechange. If inputs zoom on focus in iOS, give them a 16px font size instead.",
     find({ code }) {
@@ -6381,6 +6414,7 @@ const rules = [
     family: "copy",
     severity: "noticeable",
     stacks: null,
+    platforms: ["universal"],
     message: "\"Oops\" or \"Something went wrong\": no cause, no next step.",
     fix: "Say what failed in the product's words and what the user can do: retry, check the connection, contact support.",
     find({ code, stack }) {
@@ -6413,6 +6447,7 @@ const rules = [
     family: "copy",
     severity: "minor",
     stacks: null,
+    platforms: ["universal"],
     message: "Marketing filler in the interface.",
     fix: "Say what the screen does in plain words, or delete the line.",
     find({ code }) {
@@ -6471,6 +6506,7 @@ const rules = [
     family: "copy",
     severity: "minor",
     stacks: null,
+    platforms: ["universal"],
     message: "A greeting spending prime screen space.",
     fix: "Use that space for what a returning user came to do.",
     find({ code, file, stack }) {
@@ -6569,6 +6605,7 @@ const rules = [
     family: "copy",
     severity: "minor",
     stacks: null,
+    platforms: ["universal"],
     message: "Button label that does not say what happens.",
     fix: "Use a verb and an object: \"Save address\", \"Send invoice\", \"Book table\".",
     find({ code }) {
@@ -6855,6 +6892,7 @@ const rules = [
     family: "truthfulness",
     severity: "minor",
     stacks: ["swift", "kotlin", "dart", "js", "web", "xml"],
+    platforms: ["universal"],
     message: "Hard-coded statistic in the interface.",
     fix: "Compute it from real data, or mark it as placeholder content. Stat tiles with invented numbers mislead users.",
     find({ code, stack }) {
@@ -6896,9 +6934,10 @@ const rules = [
   },
   {
     id: "hover-no-focus",
-    family: "accessibility",
+    family: "a11y",
     severity: "minor",
     stacks: ["web", "css"],
+    platforms: ["universal"],
     message: "A control is styled on hover and nothing in this file styles focus (first one in this file).",
     fix: "Give every control you style on :hover a :focus-visible style in the palette, shown at once. If a shared stylesheet already draws focus for these controls, add hover-no-focus to ignoreRules.",
     find({ code, stack }) {
@@ -6940,9 +6979,10 @@ const rules = [
   },
   {
     id: "accent-word",
-    family: "looks-generated",
+    family: "tasteful-default",
     severity: "minor",
     stacks: ["js", "web"],
+    platforms: ["universal"],
     message: "One word or phrase in a heading set apart by color, italics, or a highlight: the generated headline.",
     fix: "Set the whole heading one way. If a phrase matters, give it its own line or its own size, or say it in the sentence under the heading.",
     find({ code }) {
@@ -6985,9 +7025,10 @@ const rules = [
   },
   {
     id: "template-punctuation",
-    family: "looks-generated",
+    family: "tasteful-default",
     severity: "minor",
     stacks: ["js", "web"],
+    platforms: ["universal"],
     message: "Meta joined with middle dots, or an arrow glued to the end of a link or button label.",
     fix: "Put each piece of meta on its own line, in its own column, or after a label. Let the label say where it goes, without the arrow.",
     find({ code, stack, file }) {
@@ -7023,6 +7064,7 @@ const rules = [
     id: "placeholder-content",
     family: "truthfulness",
     severity: "noticeable",
+    platforms: ["universal"],
     message: "Placeholder people or content: a random-avatar service, a placeholder image, Lorem ipsum, John Doe, Acme, or 123,456.",
     fix: "Use the real person, picture, or number, or mark the slot as a placeholder for the owner to fill. Never put a made-up face beside a quote.",
     find({ code }) {
@@ -7065,6 +7107,7 @@ const rules = [
     family: "motion",
     severity: "noticeable",
     stacks: ["web", "css"],
+    platforms: ["universal"],
     message: "Content hidden until a script adds a class. If the script fails or runs late, the page shows nothing there.",
     fix: "Make it visible by default. Hide it only under a class the script sets first (.js .reveal) or @media (scripting: enabled), animate from visible with @starting-style, or drop the reveal.",
     find({ code, stack }) {
@@ -7124,6 +7167,7 @@ const rules = [
     family: "motion",
     severity: "minor",
     stacks: ["js", "web", "css"],
+    platforms: ["universal"],
     message: "Width, height, position, or spacing animated. The browser lays out the page again on every frame.",
     fix: "Animate transform and opacity instead: scaleX for a progress bar, translate for a slide, grid-template-rows from 0fr to 1fr for an accordion.",
     find({ code, stack }) {
@@ -7169,6 +7213,7 @@ const rules = [
     family: "native-fit",
     severity: "noticeable",
     stacks: ["js", "web", "css"],
+    platforms: ["universal"],
     message: "Right-to-left screen laid out with left and right instead of start and end, or letter spacing on Arabic (first one in this file).",
     fix: "Use logical sides: ms-/me-, ps-/pe-, start-/end-, text-start, rounded-s, border-s; in CSS margin-inline-start, inset-inline-start, text-align: start. Keep letter spacing at 0 on Arabic. See reference/rtl.md.",
     find({ code, stack }) {
@@ -7504,6 +7549,38 @@ function clipSnippet(text) {
   return text.length > 120 && /[\ud800-\udbff]$/.test(head) ? head.slice(0, -1) : head;
 }
 
+// ---------- platform vocabulary ----------
+// Rule entries declare platforms in the merged taxonomy: web, ios, android,
+// flutter, react-native, ionic, universal. The engine knows a project only by
+// its kind ("mobile", "web" or "universal", read from its package.json, or
+// "unknown" when none was found), so this map translates a kind into the merged
+// tokens a rule must declare to run on such a project. It replaces the
+// engine-native vocabulary the four platform-gated rules used to carry in their
+// platforms arrays, and keeps every (rule, kind) decision exactly as it was.
+//
+// - "mobile" is a phone-app project: every native target, plus the shared
+//   "universal" code one codebase can ship to phones and the browser.
+// - "web" is a website project: the web target, plus that shared code.
+// - "universal" is one codebase shipping both a phone build and a browser build
+//   (react-native plus react-native-web). The hybrid app shells (ionic) are the
+//   part of it closest to that shared codebase, so the ionic token carries the
+//   universal image next to the universal token itself.
+const PLATFORM_TOKENS_BY_KIND = {
+  mobile: ["ios", "android", "flutter", "react-native", "ionic", "universal"],
+  web: ["web", "universal"],
+  universal: ["universal", "ionic"],
+};
+
+// A rule with no platforms restriction applies everywhere, and so does a scan
+// whose kind the map does not name (the "unknown" fallback when no package.json
+// was found).
+function platformAllows(rule, kind) {
+  if (!rule.platforms) return true;
+  const tokens = PLATFORM_TOKENS_BY_KIND[kind];
+  if (!tokens) return true;
+  return rule.platforms.some((platform) => tokens.includes(platform));
+}
+
 function scanSource(text, file, options = {}) {
   const stack = options.stack || stackForFile(file);
   if (!stack) return [];
@@ -7528,7 +7605,7 @@ function scanSource(text, file, options = {}) {
   for (const rule of rules) {
     if (ignoreRules.has(rule.id)) continue;
     if (rule.stacks && !rule.stacks.includes(stack)) continue;
-    if (rule.platforms && kind !== "unknown" && !rule.platforms.includes(kind)) continue;
+    if (!platformAllows(rule, kind)) continue;
     const seen = new Set();
     for (const index of rule.find({ code, stack, file })) {
       const line = lineAt(starts, index);

@@ -1,8 +1,18 @@
 'use strict';
 
+// Ledger ruling (Task 4 review, controller): the fork-vs-vendor SHA-256
+// byte-identity guard is RETIRED. From this task on the fork legitimately
+// diverges from the vendored engine as a file — it carries the merged rule
+// schema (family, severity, platforms, criticalOnSight) and an explicit
+// platform-vocabulary map at the emission gate — so a hash equality assertion
+// can no longer hold. Parity is asserted at the behavioural level instead: the
+// vendored CLI stays the reference oracle and every fixture row must match on
+// full finding records (rule id, file, line, message, severity), exit codes,
+// filesScanned, unreadable and skipped. This stays green through later tasks
+// until behaviour is deliberately changed. vendor/ is never modified.
+
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const crypto = require('node:crypto');
 const fs = require('node:fs');
 const path = require('node:path');
 const { spawnSync } = require('node:child_process');
@@ -13,10 +23,6 @@ const FORK_SCRIPT = path.join(REPO_ROOT, 'skills', 'tastecheck', 'scripts', 'eng
 const FIXTURES_DIR = path.join(REPO_ROOT, 'vendor', 'unslop', 'test', 'fixtures');
 
 const baseline = [];
-
-function sha256(file) {
-  return crypto.createHash('sha256').update(fs.readFileSync(file)).digest('hex');
-}
 
 function relFromRepo(file) {
   return path.relative(REPO_ROOT, file).split(path.sep).join('/');
@@ -64,6 +70,20 @@ function runEngine(script, dir) {
   return { status: run.status, result, stderr: run.stderr };
 }
 
+// The compared record: the whole finding minus the fields the merged schema is
+// allowed to add (family, fix) and the echoed source line (snippet). Rule id,
+// file, line, message and severity must match the reference oracle exactly,
+// in scan order.
+function findingRecords(findings) {
+  return findings.map((finding) => ({
+    rule: finding.rule,
+    file: finding.file,
+    line: finding.line,
+    message: finding.message,
+    severity: finding.severity,
+  }));
+}
+
 function ruleCounts(findings) {
   const counts = {};
   for (const finding of findings) counts[finding.rule] = (counts[finding.rule] || 0) + 1;
@@ -76,19 +96,6 @@ function countsText(counts) {
 }
 
 if (require.main === module) {
-  test('the forked engine is a byte-identical copy of the vendored one', () => {
-    const vendorHash = sha256(VENDOR_SCRIPT);
-    const forkHash = sha256(FORK_SCRIPT);
-    assert.equal(
-      forkHash,
-      vendorHash,
-      `skills/tastecheck/scripts/engine/detect.js drifted from the vendored engine: sha256 ${forkHash} vs ${vendorHash}`,
-    );
-    const size = fs.statSync(FORK_SCRIPT).size;
-    assert.equal(size, fs.statSync(VENDOR_SCRIPT).size);
-    console.log(`engine sha256 ${vendorHash} (vendored and forked identical, ${size} bytes)`);
-  });
-
   test('the forked engine runs as a CLI (smoke)', () => {
     const version = (script) => spawnSync(process.execPath, [script, '--version'], {
       cwd: REPO_ROOT,
@@ -123,21 +130,13 @@ if (require.main === module) {
 
       const vendoredFindings = vendored.result.findings;
       const forkFindings = fork.result.findings;
-      assert.equal(
-        forkFindings.length,
-        vendoredFindings.length,
-        `finding count differs on ${relative}: forked ${forkFindings.length}, vendored ${vendoredFindings.length}`,
-      );
+      // The behaviour bar: identical finding records, in scan order.
       assert.deepEqual(
-        forkFindings.map((finding) => finding.rule),
-        vendoredFindings.map((finding) => finding.rule),
-        `rule ids (in scan order) differ on ${relative}`,
-      );
-      assert.deepEqual(
-        ruleCounts(forkFindings),
-        ruleCounts(vendoredFindings),
-        `per-rule finding counts differ on ${relative}: forked ${countsText(ruleCounts(forkFindings))}, ` +
-        `vendored ${countsText(ruleCounts(vendoredFindings))}`,
+        findingRecords(forkFindings),
+        findingRecords(vendoredFindings),
+        `finding records (rule, file, line, message, severity, in scan order) differ on ${relative}:\n` +
+        `forked ${JSON.stringify(findingRecords(forkFindings), null, 1)}\n` +
+        `vendored ${JSON.stringify(findingRecords(vendoredFindings), null, 1)}`,
       );
       if (vendored.result.message) assert.equal(fork.result.message, vendored.result.message, `message differs on ${relative}`);
 
@@ -158,7 +157,8 @@ if (require.main === module) {
       rules: Object.keys(row.counts).length,
     }));
     console.log('\nFORK BASELINE — vendored vs forked engine, one row per fixture directory');
-    console.log('(exit 0 clean, 2 findings at or above --fail-on minor, 1 nothing scannable)\n');
+    console.log('(exit 0 clean, 2 findings at or above --fail-on minor, 1 nothing scannable)');
+    console.log('(parity asserted per row on full finding records: rule, file, line, message, severity)\n');
     for (const row of rows) {
       console.log(`${row.dir}  files=${row.files}  findings=${row.findings}  exit=${row.exit}  rules=${row.rules}`);
       console.log(`    ${countsText(row.counts)}`);
@@ -170,4 +170,4 @@ if (require.main === module) {
   });
 }
 
-module.exports = { fixtureDirs, runEngine, ruleCounts, sha256, relFromRepo };
+module.exports = { fixtureDirs, runEngine, ruleCounts, findingRecords, relFromRepo };
