@@ -1,6 +1,6 @@
 ---
 name: tastecheck
-description: Find and fix UI that looks AI-generated, vibe-coded, or template-looking in native mobile apps (SwiftUI, UIKit, Jetpack Compose, Flutter, React Native) and in web apps and websites. Use when an app or a site looks generic or AI-made, when a mobile app feels like a website in a phone, or when asked to review, audit, critique, check, unslop, polish, restyle, redesign, or make screens feel native or designed.
+description: Use when an app or a site looks generic or AI-made, when a mobile app feels like a website in a phone, or when asked to review, audit, critique, check, unslop, polish, restyle, redesign, or make screens feel native or designed. Finds and fixes UI that looks AI-generated, vibe-coded, or template-looking in native mobile apps (SwiftUI, UIKit, Jetpack Compose, Flutter, React Native) and in web apps and websites.
 argument-hint: "[verb] [screens, pages, or path]"
 ---
 
