@@ -3,6 +3,15 @@
 // tastecheck rule registry: the full list of registered rules with their merged
 // schema fields, for humans, later tasks (T5/T6 ports, T11 CLI) and tests.
 //
+// Two registries live behind this surface:
+//   - the 45 rules forked from unslop-anything (detect.js), which ship matchers;
+//     `rules` and the default CLI output describe these only, so Task 4's schema
+//     invariants stay pinned to rules that actually declare the full schema.
+//   - the impeccable ports (rules-impeccable.mjs), registered from
+//     vendor/impeccable-rules.txt. Until each gains a matcher (Task 6) they are
+//     registered TODO stubs, shown with --all / --include-ports and never mixed
+//     into the default list.
+//
 // Merged schema (Task 4): every rule carries
 //   {id, family, severity, platforms, criticalOnSight?, fix, match?}
 // - family:     looks-generated | tasteful-default | truthfulness | native-fit | a11y | motion | copy
@@ -13,7 +22,15 @@
 //               required from Task 6 on. The 45 rules forked from unslop-anything ship their
 //               matcher as find() instead, and count as implemented.
 //
+// A port stub (Task 5) instead carries
+//   {id, label, description, specGroup, family, advisory?, implemented, match}
+// where severity / platforms / fix are deliberately absent until it has a
+// matcher, implemented is false or "covered-by:<id>" (an id the fork already
+// implements), and advisory is the spec's own "(advisory)" tag.
+//
 // Zero dependencies, plain CommonJS, Node >= 18.
+
+const path = require('path');
 
 const { rules } = require('./detect.js');
 
@@ -23,30 +40,47 @@ const PLATFORMS = ['web', 'ios', 'android', 'flutter', 'react-native', 'ionic', 
 
 // A rule is implemented when it has a working matcher: find() for the forked
 // rules, match for the ported ones. A Task 5 stub (match: null) is a registered
-// TODO, not a silent gap.
+// TODO, not a silent gap; a port whose id the fork already implements records
+// that as "covered-by:<id>" and counts as implemented too.
 function isImplemented(rule) {
-  return typeof rule.find === 'function' || (rule.match !== undefined && rule.match !== null);
+  if (typeof rule.find === 'function') return true;
+  if (rule.match !== undefined && rule.match !== null) return true;
+  return typeof rule.implemented === 'string' && rule.implemented.startsWith('covered-by:');
 }
 
 function statusOf(rule) {
   return isImplemented(rule) ? 'implemented' : 'TODO (no matcher yet)';
 }
 
+// A Task 5 port stub has no severity / platforms / fix yet, so it prints
+// "(pending)" rather than a made-up value.
+// The id column is wide enough for the longest registered id
+// (first-viewport-column-overflow, 30 characters) so an id and its family never
+// run together.
+const ID_COLUMN = 32;
+
 function formatRules(list) {
   const head = [
     `tastecheck rule registry - ${list.length} rules, ${list.filter(isImplemented).length} implemented, ${list.filter((r) => !isImplemented(r)).length} TODO`,
-    'id                      family            severity     platforms                                  flags',
+    `${'id'.padEnd(ID_COLUMN)}family            severity     platforms                                  flags`,
   ];
   const lines = [];
   for (const rule of list) {
     const flags = [
       rule.criticalOnSight ? 'critical on sight' : null,
-      isImplemented(rule) ? null : 'TODO (match absent)',
+      rule.advisory ? 'advisory' : null,
+      isImplemented(rule) ? null : 'TODO (no matcher yet)',
     ].filter(Boolean).join(', ');
+    const severity = rule.severity || '(pending)';
+    const platforms = rule.platforms ? rule.platforms.join(', ') : '(pending)';
     lines.push(
-      `${rule.id.padEnd(23)}${rule.family.padEnd(18)}${rule.severity.padEnd(13)}${rule.platforms.join(', ')}${flags ? `  [${flags}]` : ''}`,
+      `${rule.id.padEnd(ID_COLUMN)}${rule.family.padEnd(18)}${severity.padEnd(13)}${platforms}${flags ? `  [${flags}]` : ''}`,
     );
-    lines.push(`    fix: ${rule.fix}`);
+    lines.push(
+      rule.fix
+        ? `    fix: ${rule.fix}`
+        : `    label: ${rule.label}  (impeccable port, specGroup ${rule.specGroup}, registered TODO - no matcher yet)`,
+    );
   }
   const todos = [];
   // The "critical on sight" list names three cases (design doc, severity model):
@@ -59,20 +93,65 @@ function formatRules(list) {
   // TODO rather than claimed.
   todos.push('critical-on-sight case not yet covered by any rule: a failed load rendered as an empty list (port from impeccable at Task 5/6)');
   for (const rule of list) {
-    if (!isImplemented(rule)) todos.push(`${rule.id}: registered without a matcher (${rule.fix})`);
+    if (isImplemented(rule)) continue;
+    const remedy = rule.fix ? ` (${rule.fix})` : ` (impeccable spec "${rule.specGroup}" group: ${rule.label})`;
+    todos.push(`${rule.id}: registered without a matcher${remedy}`);
   }
   return [...head, ...lines, '', 'TODO:', ...todos.map((t) => `  - ${t}`)].join('\n');
 }
 
-function main(argv) {
+// The impeccable port registry (ESM; the engine itself stays CommonJS, so it is
+// loaded with a dynamic import rather than require).
+async function loadPorts() {
+  const moduleUrl = require('url').pathToFileURL(path.join(__dirname, 'rules-impeccable.mjs')).href;
+  const ports = await import(moduleUrl);
+  if (!Array.isArray(ports.impeccablePorts)) throw new Error('rules-impeccable.mjs did not export impeccablePorts');
+  return ports.impeccablePorts;
+}
+
+// The merged registry: every fork rule plus every port whose id the fork does
+// not already implement. A port that shares an id with a fork rule is listed
+// separately by coveredByNote, never registered twice.
+function mergedRegistry(ports) {
+  const forkIds = new Set(rules.map((rule) => rule.id));
+  return [...rules, ...ports.filter((port) => !forkIds.has(port.id))];
+}
+
+function coveredByNote(ports) {
+  const forkIds = new Set(rules.map((rule) => rule.id));
+  const covered = ports.filter((port) => forkIds.has(port.id));
+  if (!covered.length) return '';
+  return [
+    'Impeccable ports the fork already implements (registered once, under the fork id):',
+    ...covered.map((port) => `  - ${port.id}: ${port.label}  [implemented: covered-by:${port.id}]`),
+  ].join('\n');
+}
+
+async function main(argv) {
+  const withPorts = argv.includes('--all') || argv.includes('--include-ports');
+  let list = rules;
+  let note = '';
+  if (withPorts) {
+    const ports = await loadPorts();
+    list = mergedRegistry(ports);
+    note = `\n\n${coveredByNote(ports)}`;
+  }
   if (argv.includes('--json')) {
-    console.log(JSON.stringify(rules, null, 2));
+    console.log(JSON.stringify(list, null, 2));
     return 0;
   }
-  console.log(formatRules(rules));
+  console.log(`${formatRules(list)}${note}`);
   return 0;
 }
 
-module.exports = { rules, FAMILIES, SEVERITIES, PLATFORMS, isImplemented, statusOf, formatRules, main };
+module.exports = {
+  rules, FAMILIES, SEVERITIES, PLATFORMS, isImplemented, statusOf, formatRules, main,
+  loadPorts, mergedRegistry, coveredByNote,
+};
 
-if (require.main === module) process.exitCode = main(process.argv.slice(2));
+if (require.main === module) {
+  main(process.argv.slice(2)).then((code) => { process.exitCode = code; }, (error) => {
+    console.error(error.message);
+    process.exitCode = 1;
+  });
+}
