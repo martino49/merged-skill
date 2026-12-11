@@ -1,5 +1,10 @@
 {
   "name": "tastecheck",
+  "version": "3.5.0",
+  "description": "Static detector for UI that looks generated, behaves like a website in a phone, or drops accessibility and motion defaults.",
+  "bin": {
+    "tastecheck": "skills/tastecheck/scripts/cli.js"
+  },
   "scripts": {
     "test": "node --test test/"
   }

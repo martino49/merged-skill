@@ -10,15 +10,19 @@
 // touches the network and never sees a secret.
 //
 // What changed from upstream is naming only: the project marker is this
-// skill's own state directory, .tastecheck/, and the engine it runs is
-// tastecheck's fork, one path below this file. The engine entry is named once,
-// here, so the CLI (Task 11) has a single place to re-point the hook if it
-// moves.
+// skill's own state directory, .tastecheck/, and the entry it runs is the
+// merged skill's CLI (Task 11), so the hook scans with the full registry -
+// the fork rules and the implemented impeccable ports alike, because the CLI
+// loads the ports before it scans. That entry is named once, here, so the
+// front door is the single place to re-point if it moves. The scan is
+// awaited, since loading the ports is an async import in a CommonJS codebase
+// (Node 18 has no synchronous ESM load); the invocation style is otherwise
+// upstream's: in-process, no shelling out, no network.
 
 const fs = require("fs");
 const path = require("path");
 
-const ENGINE = path.join(__dirname, "engine", "detect.js");
+const ENGINE = path.join(__dirname, "cli.js");
 const PROJECT_DIR = ".tastecheck";
 
 function finish(output) {
@@ -38,7 +42,7 @@ function inTastecheckProject(file) {
   }
 }
 
-function run() {
+async function run(argv = []) {
   let payload;
   try {
     payload = JSON.parse(fs.readFileSync(0, "utf8"));
@@ -47,12 +51,18 @@ function run() {
   }
   const file = payload && payload.tool_input && payload.tool_input.file_path;
   if (typeof file !== "string" || !file) return finish();
-  const { scan, stackForFile } = require(ENGINE);
+  let engine;
+  try {
+    engine = require(ENGINE);
+  } catch {
+    return finish();
+  }
+  const { scanWithPorts, stackForFile } = engine;
   if (!stackForFile(file) || !fs.existsSync(file)) return finish();
-  if (!process.argv.includes("--always") && !inTastecheckProject(file)) return finish();
+  if (!argv.includes("--always") && !inTastecheckProject(file)) return finish();
   let findings;
   try {
-    findings = scan([file]).findings;
+    findings = (await scanWithPorts([file])).findings;
   } catch {
     return finish();
   }
@@ -64,8 +74,8 @@ function run() {
   return finish({ hookSpecificOutput: { hookEventName: "PostToolUse", additionalContext: context } });
 }
 
-try {
-  run();
-} catch {
-  finish();
+module.exports = { run };
+
+if (require.main === module) {
+  run(process.argv.slice(2)).catch(() => finish());
 }

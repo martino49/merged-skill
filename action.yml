@@ -1,0 +1,98 @@
+name: "tastecheck"
+description: "Scan mobile and web source for generated-looking UI, website-in-a-phone patterns, and accessibility and motion defaults. Exits 0 clean, 1 unscanable, 2 findings."
+branding:
+  icon: "eye"
+  color: "yellow"
+
+inputs:
+  path:
+    description: "Space-separated paths to scan, relative to the workspace. Default: ."
+    required: false
+    default: "."
+  fail-on:
+    description: "The lowest severity that fails the run: critical, noticeable or minor."
+    required: false
+    default: "noticeable"
+  platform:
+    description: "Optional platform override: mobile, web or universal. Default: read from the nearest package.json."
+    required: false
+    default: ""
+  sarif:
+    description: "Optional path to write a SARIF 2.1.0 log to, for GitHub code scanning."
+    required: false
+    default: ""
+
+runs:
+  using: "composite"
+  steps:
+    - name: Check the fail-on input
+      shell: bash
+      env:
+        INPUT_FAIL_ON: ${{ inputs.fail-on }}
+      run: |
+        case "$INPUT_FAIL_ON" in
+          critical|noticeable|minor) ;;
+          *) echo "::error::fail-on must be critical, noticeable or minor (got \"$INPUT_FAIL_ON\")"; exit 1 ;;
+        esac
+
+    # The detector is the copy this action was pinned to, so the version the
+    # workflow runs is the version its `uses:` line names. The code it scans
+    # comes from the workspace, which is each run step's working directory.
+    - name: Detect
+      id: detect
+      shell: bash
+      continue-on-error: true
+      env:
+        INPUT_PATH: ${{ inputs.path }}
+        INPUT_FAIL_ON: ${{ inputs.fail-on }}
+        INPUT_PLATFORM: ${{ inputs.platform }}
+        INPUT_SARIF: ${{ inputs.sarif }}
+      run: |
+        CLI="$GITHUB_ACTION_PATH/skills/tastecheck/scripts/cli.js"
+        set -- detect
+        # Space-separated: a path with a space in it is not supported.
+        for entry in $INPUT_PATH; do set -- "$@" "$entry"; done
+        set -- "$@" --fail-on "$INPUT_FAIL_ON"
+        if [ -n "$INPUT_PLATFORM" ]; then
+          set -- "$@" --platform "$INPUT_PLATFORM"
+        fi
+        if [ -n "$INPUT_SARIF" ]; then
+          set -- "$@" --sarif "$INPUT_SARIF"
+        fi
+        node "$CLI" "$@" > "$RUNNER_TEMP/tastecheck-report.txt" 2>&1
+        code=$?
+        cat "$RUNNER_TEMP/tastecheck-report.txt"
+        echo "code=$code" >> "$GITHUB_OUTPUT"
+
+    - name: Write the report to the job summary
+      shell: bash
+      env:
+        CODE: ${{ steps.detect.outputs.code }}
+      run: |
+        {
+          echo "### tastecheck"
+          echo ""
+          if [ "$CODE" = "0" ]; then
+            echo "Clean: nothing at or above the **fail-on** threshold."
+          elif [ "$CODE" = "2" ]; then
+            echo "Findings at or above the **fail-on** threshold."
+          else
+            echo "The scan could not run (exit $CODE): unreadable target, no supported source files, or bad input."
+          fi
+          echo ""
+          echo '```'
+          cat "$RUNNER_TEMP/tastecheck-report.txt"
+          echo '```'
+        } >> "$GITHUB_STEP_SUMMARY"
+
+    # The action fails with the CLI's own code, so a workflow's step sees
+    # exactly the contract the detector documents.
+    - name: Fail with the detector's exit code
+      shell: bash
+      env:
+        CODE: ${{ steps.detect.outputs.code }}
+      run: |
+        if [ "$CODE" != "0" ]; then
+          echo "::error::tastecheck exited $CODE (0 clean, 1 unscanable target, 2 findings at or above fail-on)"
+          exit "$CODE"
+        fi

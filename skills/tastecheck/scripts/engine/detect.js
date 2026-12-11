@@ -7418,9 +7418,9 @@ function loadConfig(root, registry = rules) {
     if (bad !== -1) {
       throw new Error(`Config ${file}: ignorePaths entry ${JSON.stringify(ignorePaths[bad])} does not name a path.`);
     }
-    return withContextWaivers({ ignoreRules, ignorePaths: compiled, dir }, root, registry);
+    return withContextWaivers({ ignoreRules, ignorePaths: compiled, dir, configPath: file }, root, registry);
   }
-  return withContextWaivers({ ignoreRules: [], ignorePaths: [], dir: process.cwd() }, root, registry);
+  return withContextWaivers({ ignoreRules: [], ignorePaths: [], dir: process.cwd(), configPath: null }, root, registry);
 }
 
 // The project's brand waivers (.tastecheck/context.md) enter the detector
@@ -7625,6 +7625,124 @@ function clipSnippet(text) {
   return text.length > 120 && /[\ud800-\udbff]$/.test(head) ? head.slice(0, -1) : head;
 }
 
+// ---------- the ignore-directive audit (Task 11) ----------
+// --report-unused-ignores asks the one question a scan alone cannot: a waiver
+// that no longer swallows anything is stale, and a stale waiver is a lie the
+// next reader trusts (Review Focus #3). The audit reads every waiver the scan
+// saw - the inline `.tastecheck-ignore <rule-id>: <reason>` comments, the
+// config's ignoreRules and the context file's brand waivers - and marks the
+// ones that actually silenced a finding. An inline comment with no reason is
+// refused rather than reported: a suppression with nothing said for it is
+// exactly what this check exists to catch. The audit is off by default and
+// runs only when the caller asks for it, so the ordinary scan path pays
+// nothing for it (each waived rule's matcher re-runs once per file).
+
+// Every ignore directive in one file that could silence a finding, in order:
+// the line it sits on, the rule ids it names (null for a bare directive, which
+// silences every rule on its line) and the reason it carries (null when it
+// carries none). A directive naming only unknown rule ids, or prose the engine
+// never reads as a directive, silences nothing today; it is left out of the
+// audit rather than reported as stale.
+function inlineIgnoreDirectives(text, file, registry) {
+  const out = [];
+  if (!IGNORE_DIRECTIVE_RE.test(text)) return out;
+  const known = new Set(registry.map((rule) => rule.id));
+  const lines = text.split("\n");
+  const finder = new RegExp(IGNORE_DIRECTIVE_RE.source, "g");
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i];
+    finder.lastIndex = 0;
+    for (let m = finder.exec(line); m; m = finder.exec(line)) {
+      const rules = m[1] ? m[1].split(/\s*,\s*|\s+/) : null;
+      // A directive naming rule ids silences one of them when at least one is
+      // real. A bare directive silences the line when the comment closes right
+      // after it, which lineMatchesIgnoreDirective already decides (the rule
+      // id it is handed does not matter on the bare path).
+      const capable = rules
+        ? rules.some((id) => known.has(id))
+        : lineMatchesIgnoreDirective(line, registry.length ? registry[0].id : "any-rule");
+      if (!capable) continue;
+      out.push({
+        kind: "inline",
+        file,
+        line: i + 1,
+        rules,
+        reason: ignoreDirectiveReason(line.slice(m.index + m[0].length)),
+        used: false,
+      });
+    }
+  }
+  return out;
+}
+
+// The reason after a directive: `: <reason>`. An empty reason (a colon with
+// nothing after it) is no reason. A template comment's closer is not part of
+// the reason.
+function ignoreDirectiveReason(rest) {
+  const m = /^\s*:\s*(\S[\s\S]*)$/.exec(rest);
+  if (!m) return null;
+  // A comment's closer is not part of the reason, including the "*/}" that
+  // follows a JSX comment's own "*/".
+  return m[1].replace(/\s*(?:-->|\*\/\s*\}|\*\/|--}}|\}\}|#\}|%>)\s*$/, "").trim() || null;
+}
+
+// The waivers the scan collected that are problems: an inline comment with no
+// reason (refused) and any waiver, of any kind, that swallowed nothing (stale).
+// Overlapping scan targets read the same file twice, and the two passes can
+// disagree (a different config above one of them), so a waiver that silenced
+// something anywhere counts as used.
+function unusedIgnoreProblems(audit) {
+  // A waiver's identity: where it is and what it names. Its state (stale,
+  // refused) follows from its own fields, so it is not part of the key.
+  const keyOf = (entry) => JSON.stringify([entry.kind, entry.file, entry.line ?? null, entry.rules ?? null]);
+  const entries = [...audit.inline, ...audit.waivers];
+  const usedKeys = new Set(entries.filter((entry) => entry.used).map((entry) => keyOf(entry)));
+  const problems = [];
+  const reported = new Set();
+  const add = (entry, state) => {
+    const key = keyOf(entry);
+    if (reported.has(key)) return;
+    // A waiver that swallowed something is not stale. A reason-less inline
+    // comment is refused whether or not it silenced anything: the refusal is
+    // about the comment, not its effect.
+    if (state === "stale" && (entry.used || usedKeys.has(key))) return;
+    reported.add(key);
+    problems.push({ ...entry, [state]: true });
+  };
+  for (const entry of audit.inline) {
+    if (entry.reason == null) add(entry, "refused");
+    else if (!entry.used) add(entry, "stale");
+  }
+  for (const entry of audit.waivers) {
+    if (!entry.used) add(entry, "stale");
+  }
+  problems.sort((a, b) => byCode(a.file, b.file) || (a.line || 0) - (b.line || 0) || byCode(a.kind, b.kind) || byCode(a.rules ? a.rules[0] : "", b.rules ? b.rules[0] : ""));
+  return problems;
+}
+
+// Both reports go to stderr, so a --json run keeps its stdout parseable.
+function formatUnusedIgnores(entries) {
+  const lines = [entries.length === 1
+    ? "1 ignore waiver no longer swallows any finding:"
+    : `${entries.length} ignore waivers no longer swallow any finding:`];
+  for (const entry of entries) {
+    const where = entry.kind === "inline" ? `${entry.file}:${entry.line}` : entry.file;
+    const rule = entry.rules ? entry.rules.join(", ") : "every rule on the line";
+    lines.push(`  ${entry.kind.padEnd(8)} ${where}  ${rule}${entry.reason ? `: ${entry.reason}` : ""}`);
+  }
+  lines.push("Delete each one, or say why it stays. Run tastecheck detect --report-unused-ignores to check again.");
+  return lines.join("\n");
+}
+
+function formatRefusedIgnores(entries) {
+  const lines = entries.map((entry) => {
+    const rule = entry.rules ? entry.rules.join(", ") : "<rule-id>";
+    return `${entry.file}:${entry.line}: tastecheck-ignore ${rule} has no reason. Say why the rule stays, as \`tastecheck-ignore ${rule}: <reason>\`.`;
+  });
+  lines.unshift(`${entries.length} inline ignore${entries.length === 1 ? "" : "s"} refused (no reason):`);
+  return lines.join("\n");
+}
+
 // ---------- platform vocabulary ----------
 // Rule entries declare platforms in the merged taxonomy: web, ios, android,
 // flutter, react-native, ionic, universal. The engine knows a project only by
@@ -7683,14 +7801,53 @@ function scanSource(text, file, options = {}) {
   // identically: no port bypasses ignoreRules, the stacks filter, the platform
   // gate, the waiver or the finding shape.
   const scanRules = options.extraRules && options.extraRules.length ? rules.concat(options.extraRules) : rules;
+  // The ignore audit (Task 11), only when the caller asked for it: this file's
+  // inline directives, so a finding a comment silenced can mark the directive
+  // that silenced it used.
+  const audit = options.ignoreAudit || null;
+  const directives = audit ? inlineIgnoreDirectives(text, file, scanRules) : null;
+  if (directives && directives.length) audit.inline.push(...directives);
   for (const rule of scanRules) {
-    if (ignoreRules.has(rule.id)) continue;
+    const waived = ignoreRules.has(rule.id);
+    // A waived rule is skipped without running its matcher in an ordinary
+    // scan. The audit instead asks whether it would have found anything here:
+    // that is the only way to tell a working waiver from a stale one.
+    if (waived && !audit) continue;
     if (rule.stacks && !rule.stacks.includes(stack)) continue;
     if (!platformAllows(rule, kind)) continue;
+    if (waived) {
+      const ranges = getTagRanges();
+      const seen = new Set();
+      for (const index of rule.find({ code, stack, file })) {
+        const line = lineAt(starts, index);
+        if (seen.has(line)) continue;
+        seen.add(line);
+        if (ignoredByComment(lines, line, rule.id, index, ranges)) continue;
+        for (const entry of audit.waivers) {
+          if (entry.rules.includes(rule.id)) entry.used = true;
+        }
+        break;
+      }
+      continue;
+    }
     const seen = new Set();
     for (const index of rule.find({ code, stack, file })) {
       const line = lineAt(starts, index);
-      if (seen.has(line) || ignoredByComment(lines, line, rule.id, index, getTagRanges())) continue;
+      if (seen.has(line)) continue;
+      if (ignoredByComment(lines, line, rule.id, index, getTagRanges())) {
+        // A comment silenced this one: the directive named below did the job,
+        // so the audit must not call it stale.
+        if (audit) {
+          for (const entry of audit.inline) {
+            if (entry.used || entry.file !== file) continue;
+            if (entry.line !== line && entry.line !== line - 1) continue;
+            if (entry.rules && !entry.rules.includes(rule.id)) continue;
+            if (!lineMatchesIgnoreDirective(lines[entry.line - 1], rule.id)) continue;
+            entry.used = true;
+          }
+        }
+        continue;
+      }
       seen.add(line);
       findings.push({
         rule: rule.id,
@@ -7716,6 +7873,10 @@ function scan(targets, opts = {}) {
   // are deduped, sorted and exit-coded like any other.
   const extraRules = opts.portRules || [];
   const activeRules = extraRules.length ? rules.concat(extraRules) : rules;
+  // The ignore audit (Task 11), only when asked for: the inline directives the
+  // files carry, plus the waivers the config and the context file declared
+  // for each target, so a waiver that swallowed nothing anywhere can be named.
+  const audit = opts.reportUnusedIgnores ? { inline: [], waivers: [] } : null;
   const kindCache = new Map();
   const counted = new Set();
   const reported = new Set();
@@ -7737,6 +7898,21 @@ function scan(targets, opts = {}) {
     }
     const config = loadConfig(isDirectory ? root : path.dirname(root), activeRules);
     const ignoreRules = [...config.ignoreRules, ...(opts.ignoreRules || [])];
+    if (audit) {
+      // A waiver from the context file keeps its reason and its file; a config
+      // entry is a bare rule id. The CLI's own --ignore is a one-shot flag and
+      // is deliberately not audited.
+      for (const ruleId of config.ignoreRules) {
+        const waiver = (config.waivers || []).find((entry) => entry.ruleId === ruleId);
+        audit.waivers.push({
+          kind: waiver ? "context" : "config",
+          file: waiver ? config.contextPath : config.configPath,
+          rules: [ruleId],
+          reason: waiver ? waiver.reason : null,
+          used: false,
+        });
+      }
+    }
     const unreadableDirs = [];
     for (const file of walk(root, opts, [], unreadableDirs)) {
       const real = resolved(file);
@@ -7762,7 +7938,7 @@ function scan(targets, opts = {}) {
       if (!opts.platform && kind === "web" && ["swift", "kotlin", "dart", "xml"].includes(stackForFile(file))) {
         kind = "unknown";
       }
-      for (const finding of scanSource(text, rel, { ignoreRules, kind, extraRules })) {
+      for (const finding of scanSource(text, rel, { ignoreRules, kind, extraRules, ignoreAudit: audit })) {
         const key = JSON.stringify([finding.file, finding.rule, finding.line, finding.message]);
         if (reported.has(key)) continue;
         reported.add(key);
@@ -7785,7 +7961,11 @@ function scan(targets, opts = {}) {
       ? `No source files under ${where} could be scanned: ${skippedText(skipped)}. The scan checked nothing.`
       : `No supported source files under ${where} (${[...Object.keys(STACK_BY_EXT), ...Object.keys(STACK_BY_SUFFIX)].join(", ")}). The scan checked nothing.`
     : undefined;
-  return { version: VERSION, filesScanned, unreadable, skipped, findings, ...(message ? { message } : {}) };
+  const result = { version: VERSION, filesScanned, unreadable, skipped, findings, ...(message ? { message } : {}) };
+  // The audit rides along only when it was asked for, so the default result
+  // shape is exactly what it was.
+  if (audit) result.unusedIgnores = unusedIgnoreProblems(audit);
+  return result;
 }
 
 function skippedText(skipped) {
@@ -7866,8 +8046,12 @@ function sarifUri(file) {
   return file.split(path.sep).map(encodeURIComponent).join("/");
 }
 
-function toSarif(result) {
-  const index = new Map(rules.map((r, i) => [r.id, i]));
+// The registry the log declares: the rules the scan actually ran, so a result
+// naming a ported rule id resolves against the driver's own rule list instead
+// of dangling without a ruleIndex. main() hands it the fork rules plus the
+// implemented ports; callers that pass nothing keep the fork-only default.
+function toSarif(result, registry = rules) {
+  const index = new Map(registry.map((r, i) => [r.id, i]));
   const notifications = result.unreadable.map((file) => ({
     level: "error",
     message: { text: "Could not read this file. The scan is incomplete." },
@@ -7893,7 +8077,7 @@ function toSarif(result) {
           // The rules fork from unslop-anything's detector, so the SARIF tool
           // keeps pointing at the upstream repository it came from.
           informationUri: "https://github.com/erkamyaman/unslop-anything",
-          rules: rules.map((r) => ({
+          rules: registry.map((r) => ({
             id: r.id,
             shortDescription: { text: r.message },
             fullDescription: { text: `${r.message} ${r.fix}` },
@@ -7920,14 +8104,15 @@ function toSarif(result) {
   }, null, 2);
 }
 
-const USAGE = `Usage: tastecheck detect [paths...] [--json | --sarif [file.sarif]] [--platform mobile|web|universal] [--fail-on critical|noticeable|minor] [--ignore rule,rule] [--include-tests] [--list-rules] [-v | --version]
+const USAGE = `Usage: tastecheck detect [paths...] [--json | --sarif [file.sarif]] [--platform mobile|web|universal] [--fail-on critical|noticeable|minor] [--ignore rule,rule] [--include-tests] [--report-unused-ignores] [--list-rules] [-v | --version]
 
 Scans mobile and web source for generated-looking UI, website-in-a-phone patterns,
 and accessibility and motion defaults. The platform comes from the nearest
 package.json; --platform overrides it.
 --sarif prints SARIF 2.1.0 for GitHub code scanning, or writes it to the .sarif or .json file named after it.
 Exit code: 0 clean, 2 findings at or above --fail-on (default minor), 1 error.
-Silence one line with a comment: tastecheck-ignore <rule-id>
+--report-unused-ignores also fails the run: exit 2 on a waiver that no longer swallows any finding, exit 1 on an inline ignore with no reason.
+Silence one line with a comment: tastecheck-ignore <rule-id>: <reason>
 Project config: .tastecheck/config.json  { "ignoreRules": [], "ignorePaths": [] }
 Project context: .tastecheck/context.md  (product, audience, platform, brand waivers as \`- <rule-id>: <reason>\`)`;
 
@@ -7961,6 +8146,9 @@ async function main(argv) {
   const includeTests = args.includes("--include-tests");
   let platform = null;
   let failOn = "minor";
+  // The ignore audit (Task 11) is off by default: it re-runs every waived
+  // rule's matcher once per file, which an ordinary scan has no reason to pay.
+  const reportUnusedIgnores = args.includes("--report-unused-ignores");
   const ignoreRules = [];
   const targets = [];
   for (let i = 0; i < args.length; i++) {
@@ -8001,6 +8189,8 @@ async function main(argv) {
         return 1;
       }
       ignoreRules.push(...ids);
+    } else if (a === "--report-unused-ignores") {
+      // A flag with no value: the audit itself switches it on.
     } else if (a === "--sarif") {
       // The value is a file only when it looks like one, so `--sarif src/` still scans src/.
       if (sarifSeen) {
@@ -8026,7 +8216,7 @@ async function main(argv) {
   }
   let result;
   try {
-    result = scan(targets.length ? targets : ["."], { includeTests, ignoreRules, platform, portRules });
+    result = scan(targets.length ? targets : ["."], { includeTests, ignoreRules, platform, portRules, reportUnusedIgnores });
   } catch (err) {
     console.error(err.message);
     return 1;
@@ -8036,7 +8226,9 @@ async function main(argv) {
     return 1;
   }
   if (sarif) {
-    const text = toSarif(result);
+    // The log declares the registry the scan ran: fork rules plus the
+    // implemented ports, so a ported rule's result resolves in the driver.
+    const text = toSarif(result, portRules.length ? rules.concat(portRules) : rules);
     if (sarifFile) {
       const temp = `${sarifFile}.${process.pid}.tmp`;
       try {
@@ -8059,6 +8251,24 @@ async function main(argv) {
     console.error(result.message);
     return 1;
   }
+  // The ignore audit (Task 11), after the target checks: a scan that read
+  // nothing has no waiver to judge, and an unscanable target is already an
+  // error exit. A reason-less inline ignore is refused as bad input (exit 1,
+  // like every other malformed waiver); a waiver that swallowed nothing fails
+  // the run (exit 2) whatever --fail-on says, because it is a hygiene failure
+  // about the waiver, not a finding about the code.
+  if (reportUnusedIgnores && result.unusedIgnores) {
+    const refused = result.unusedIgnores.filter((entry) => entry.refused);
+    const stale = result.unusedIgnores.filter((entry) => entry.stale);
+    if (refused.length) {
+      console.error(formatRefusedIgnores(refused));
+      return 1;
+    }
+    if (stale.length) {
+      console.error(formatUnusedIgnores(stale));
+      return 2;
+    }
+  }
   // Findings below --fail-on are still printed; only findings at or above
   // the threshold fail the scan. SEVERITY_RANK orders critical (0) above
   // noticeable (1) above minor (2), so a finding fails when its rank is
@@ -8067,7 +8277,10 @@ async function main(argv) {
   return failing ? 2 : 0;
 }
 
-module.exports = { rules, scan, scanSource, blankComments, blankTemplateComments, isSlopHue, main, walk, loadConfig, ignoredPath, stackForFile, STACK_BY_EXT };
+// loadPortRules is exported for the CLI (scripts/cli.js), whose embedders -
+// the edit hook first - need the same ports-loaded scan the detect command
+// runs, without going through argv.
+module.exports = { rules, scan, scanSource, blankComments, blankTemplateComments, isSlopHue, main, walk, loadConfig, ignoredPath, stackForFile, STACK_BY_EXT, loadPortRules };
 
 if (require.main === module) {
   main(process.argv.slice(2)).then(
