@@ -102,8 +102,9 @@ const FORK_FAMILY = {
   'rtl-physical': 'native-fit',
 };
 
-// The families the Task 6 ports implement in place. A port keeps the family its
-// spec id was generated with, so this map is also the spec's own grouping.
+// The families the ports implement in place. A port keeps the family its spec
+// id was generated with, so this map is also the spec's own grouping: the Task 6
+// eight, then batch 1 (Task V2-3) which closed `bounce-easing` and five more.
 const PORT_FAMILY = {
   'side-tab': 'looks-generated',
   'border-accent-on-rounded': 'looks-generated',
@@ -113,6 +114,12 @@ const PORT_FAMILY = {
   'gray-on-color': 'a11y',
   'oversized-h1': 'looks-generated',
   'all-caps-body': 'a11y',
+  'flat-type-hierarchy': 'looks-generated',
+  'cream-palette': 'looks-generated',
+  'monotonous-spacing': 'looks-generated',
+  'bounce-easing': 'motion',
+  marquee: 'motion',
+  'skipped-heading': 'a11y',
 };
 
 // Task 3's baseline, re-asserted through the forked CLI: one row per fixture

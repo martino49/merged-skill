@@ -1,9 +1,9 @@
 'use strict';
 
 // Task 6: the eight impeccable ports implemented in place, proved rule by rule.
-//
-// Three things are checked here, and each is proved with the engine rather than
-// argued:
+// Task V2-3: batch 1 of the remaining ports - six more rules, implemented in
+// place and proved the same way, so the same three things are checked here
+// across every port, and each is proved with the engine rather than argued:
 //
 //  1. Each ported rule fires on its own slop fixture and stays silent on its
 //     own clean fixture (the IDs the controller named, one pair per rule).
@@ -36,7 +36,9 @@ const WEB_FIXTURES = path.join(REPO_ROOT, 'test', 'fixtures', 'web');
 const { rules: forkRules, scanSource } = require(FORK_SCRIPT);
 const portsPromise = import(pathToFileURL(PORTS_MODULE).href);
 
-// The eight ports Task 6 implemented, each with its fixture pair.
+// The ports implemented in place, each with its fixture pair: the eight Task 6
+// ported, and batch 1 (Task V2-3) which closed the `bounce-easing` gap the v1
+// side-by-side recorded and five more code-level rules with it.
 const IMPLEMENTED = [
   'overused-font',
   'ai-color-palette',
@@ -46,7 +48,27 @@ const IMPLEMENTED = [
   'border-accent-on-rounded',
   'oversized-h1',
   'all-caps-body',
+  'flat-type-hierarchy',
+  'cream-palette',
+  'monotonous-spacing',
+  'bounce-easing',
+  'marquee',
+  'skipped-heading',
 ];
+
+// The file extension each port's fixture pair is written in: a rule about a
+// stylesheet is proved in CSS, a rule about markup or utility classes in TSX, so
+// the pair is written in the file kind the tell actually appears in. Nothing in
+// this task assumes .tsx, and a new port adds its extension here.
+const FIXTURE_EXTENSION = {
+  'bounce-easing': 'css',
+  marquee: 'css',
+};
+
+const extFor = (id) => FIXTURE_EXTENSION[id] || 'tsx';
+
+// The fixture pair for one port: its own slop file and its own clean file.
+const fixture = (id, kind) => path.join(WEB_FIXTURES, kind, `${id}-${kind}.${extFor(id)}`);
 
 // The two spec ids the fork already implements, checked rather than ported.
 const COVERED_BY = ['gradient-text', 'nested-cards'];
@@ -133,7 +155,7 @@ function sourceFiles(dir) {
 
 test('every ported rule fires on its slop fixture, once', async () => {
   for (const id of IMPLEMENTED) {
-    const file = path.join(WEB_FIXTURES, 'slop', `${id}-slop.tsx`);
+    const file = fixture(id, 'slop');
     assert.ok(fs.existsSync(file), `missing slop fixture for ${id}: ${file}`);
     const { status, result } = scanDir(file);
     const hits = findByRule(result, id);
@@ -146,7 +168,7 @@ test('every ported rule fires on its slop fixture, once', async () => {
     // A finding cites file:line like any other finding.
     for (const hit of hits) {
       assert.ok(hit.line >= 1, `${id}: a finding carries no line`);
-      assert.ok(hit.file.endsWith(`${id}-slop.tsx`), `${id}: the finding names another file: ${hit.file}`);
+      assert.ok(hit.file.endsWith(`${id}-slop.${extFor(id)}`), `${id}: the finding names another file: ${hit.file}`);
     }
     console.log(`${id}: fires ${hits.length} time(s) on ${path.basename(file)}:${lines.join(',')} (${hits[0].severity})`);
   }
@@ -154,7 +176,7 @@ test('every ported rule fires on its slop fixture, once', async () => {
 
 test('every ported rule stays silent on its clean fixture', async () => {
   for (const id of [...IMPLEMENTED, ...COVERED_BY]) {
-    const file = path.join(WEB_FIXTURES, 'clean', `${id}-clean.tsx`);
+    const file = fixture(id, 'clean');
     assert.ok(fs.existsSync(file), `missing clean fixture for ${id}: ${file}`);
     const { status, result } = scanDir(file);
     assert.deepEqual(idsOn(result), [], `${id}: its clean fixture fired ${idsOn(result).join(', ')}`);
@@ -290,9 +312,9 @@ test('the two covered-by ids keep their fork matcher: verified, not duplicated',
     const fork = forkRules.find((rule) => rule.id === id);
     assert.ok(fork, `${id}: no fork rule with this id`);
     assert.equal(typeof fork.find, 'function', `${id}: the fork rule it defers to has no matcher`);
-    const slop = scanDir(path.join(WEB_FIXTURES, 'slop', `${id}-slop.tsx`));
+    const slop = scanDir(fixture(id, 'slop'));
     assert.ok(findByRule(slop.result, id).length, `${id}: the fork matcher does not fire on the spec's tell`);
-    const clean = scanDir(path.join(WEB_FIXTURES, 'clean', `${id}-clean.tsx`));
+    const clean = scanDir(fixture(id, 'clean'));
     assert.deepEqual(idsOn(clean.result), [], `${id}: the fork matcher fires on the clean fixture`);
     console.log(`${id}: covered-by the fork rule "${fork.message}" - fires on slop, silent on clean, no duplicate port`);
   }
@@ -369,11 +391,26 @@ test('a missing or broken ports module fails the scan loudly, naming the path', 
   }
 });
 
+test('the v1 superset gap on bounce-easing is closed, on the file and line impeccable named', () => {
+  // v1's side-by-side recorded exactly one id impeccable fired that tastecheck did
+  // not implement anywhere: bounce-easing, at
+  // vendor/unslop/test/fixtures/slop/web/styles.css:28 on `animation: bounce`
+  // (docs/verification/summary.md, the "superset criterion is NOT met" paragraph).
+  // Batch 1 ports it, and this test pins the closure the way the v1 evidence
+  // pinned the gap: the same fixture, the same line, the finding now carried.
+  const { result } = scanDir(path.join(VENDOR_FIXTURES, 'slop', 'web'));
+  const hits = findByRule(result, 'bounce-easing');
+  assert.ok(hits.length, 'bounce-easing does not fire on the vendored web slop fixture impeccable named');
+  assert.ok(hits.every((hit) => hit.line === 28), `expected line 28 (impeccable's line), got ${hits.map((hit) => hit.line).join(', ')}`);
+  assert.ok(hits.every((hit) => hit.file.endsWith('styles.css')), `expected styles.css, got ${hits.map((hit) => hit.file).join(', ')}`);
+  console.log(`bounce-easing now fires at ${hits[0].file}:28 (the v1 evidence target), exit ${hits.length} finding(s)`);
+});
+
 test('the merged registry still counts the ports it implements, honestly', async () => {
   const { impeccablePorts, impeccableStubs } = await portsPromise;
   const implemented = impeccablePorts.filter((port) => port.implemented === true).map((port) => port.id).sort();
   assert.deepEqual(implemented, [...IMPLEMENTED].sort(), 'the implemented-port set changed');
   assert.equal(impeccablePorts.length, 62, 'the spec still registers 62 ids');
-  assert.equal(impeccableStubs.length, 52, `unimplemented ports: ${impeccableStubs.length}, expected 52`);
+  assert.equal(impeccableStubs.length, 46, `unimplemented ports: ${impeccableStubs.length}, expected 46 after batch 1`);
   console.log(`62 spec ids: ${implemented.length} implemented in place, 2 covered-by, ${impeccableStubs.length} TODO stubs`);
 });

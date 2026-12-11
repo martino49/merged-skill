@@ -12,10 +12,12 @@
  * 31 in the "slop" group and 31 in "quality" - and this module registers exactly
  * those 62 ids, none added, none dropped, none renamed, with every label and
  * description parsed from the spec byte for byte. From Task 6 on the records are
- * hand-maintained: 8 rules are implemented in place (matcher plus severity,
- * platforms, fix, message), 2 (gradient-text, nested-cards) are ids the unslop
+ * hand-maintained: 14 rules are implemented in place (matcher plus severity,
+ * platforms, fix, message) - the 8 Task 6 ported, then batch 1 (Task V2-3) which
+ * closed the `bounce-easing` gap the v1 side-by-side recorded and five more
+ * code-level rules with it - 2 (gradient-text, nested-cards) are ids the unslop
  * fork already implements and are recorded as `implemented: "covered-by:<id>"`
- * so the merged registry keeps one rule per id, and the remaining 52 are
+ * so the merged registry keeps one rule per id, and the remaining 46 are
  * registered-TODO stubs with no matcher yet.
  *
  * Counting note, kept loud on purpose: the implementation plan recorded 46
@@ -37,11 +39,11 @@
  * them (Task V2-2): `browserDependent: true` marks the 18 registered-TODO rules
  * whose tell only exists on a rendered page - computed contrast, rendered font
  * size, occlusion, layout at a real viewport, and whatever only happens at
- * runtime - which no static-source matcher can decide. The remaining 34 of the
- * 52 are code-level tells a source matcher can decide. The flag is removed in
- * the same hand edit that gives the rule its matcher, so an implemented rule
- * never carries it, and a test in test/docs-consistency.test.js pins the split
- * against the ids the plan named and reference/limits.md records.
+ * runtime - which no static-source matcher can decide. Batch 1 (Task V2-3) took
+ * six of those code-level rules down, leaving 28 of the 46 still registered. The
+ * flag is removed in the same hand edit that gives the rule its matcher, so an
+ * implemented rule never carries it, and a test in test/docs-consistency.test.js
+ * pins the split against the ids the plan named and reference/limits.md records.
  *
  * Stub schema (Task 4's merged schema, relaxed while a rule has no matcher):
  *   {id, label, description, specGroup, family, advisory?, browserDependent?,
@@ -111,8 +113,13 @@ export const impeccablePorts = [
     description: "Dominant heading and body roles are separated by less than 1.25× at every step, leaving the size hierarchy flat. Add at least one stronger size step.",
     specGroup: "slop",
     family: "looks-generated",
-    implemented: false, // registered TODO: no matcher yet (Task 6)
-    match: null,
+    implemented: true,
+    severity: "noticeable",
+    platforms: ["web"],
+    stacks: ["js","web","css"],
+    message: "Flat type hierarchy: every size step between the heading and body roles is under 1.25x.",
+    fix: "Add at least one stronger size step between the dominant heading and the body, so the roles read apart.",
+    match: flatTypeHierarchyMatch,
   },
   {
     id: "gradient-text",
@@ -143,8 +150,13 @@ export const impeccablePorts = [
     description: "A warm cream or beige page background has become the default \"tasteful\" AI surface, reached for by reflex. Choose a background that comes from a deliberate palette, not the safe warm off-white.",
     specGroup: "slop",
     family: "looks-generated",
-    implemented: false, // registered TODO: no matcher yet (Task 6)
-    match: null,
+    implemented: true,
+    severity: "minor",
+    platforms: ["web"],
+    stacks: ["js","web","css"],
+    message: "Cream or beige page background: the safe warm off-white surface reached for by reflex.",
+    fix: "Choose a page background from a deliberate palette; if the warm off-white is the brand's, record it as a Keep line.",
+    match: creamPaletteMatch,
   },
   {
     id: "nested-cards",
@@ -161,8 +173,13 @@ export const impeccablePorts = [
     description: "The same spacing value used everywhere — no rhythm, no variation. Use tight groupings for related items and generous separations between sections.",
     specGroup: "slop",
     family: "looks-generated",
-    implemented: false, // registered TODO: no matcher yet (Task 6)
-    match: null,
+    implemented: true,
+    severity: "noticeable",
+    platforms: ["web"],
+    stacks: ["js","web","css"],
+    message: "Monotonous spacing: one spacing value all the way through, so nothing reads as grouped.",
+    fix: "Use tight spacing inside a group and a larger step between groups, so the grouping reads without a border.",
+    match: monotonousSpacingMatch,
   },
   {
     id: "bounce-easing",
@@ -171,8 +188,13 @@ export const impeccablePorts = [
     specGroup: "slop",
     family: "motion",
     advisory: true,
-    implemented: false, // registered TODO: no matcher yet (Task 6)
-    match: null,
+    implemented: true,
+    severity: "minor",
+    platforms: ["web"],
+    stacks: ["js","web","css"],
+    message: "Bounce or elastic easing: a control point outside 0 to 1, or a bounce/elastic easing name.",
+    fix: "Use exponential easing (ease-out-quart/quint/expo) or a spring, so the motion decelerates smoothly.",
+    match: bounceEasingMatch,
   },
   {
     id: "pulsing-dot",
@@ -236,8 +258,13 @@ export const impeccablePorts = [
     description: "Continuously auto-scrolling content demands attention it has not earned and hides half its content at any moment. Reserve motion for content that changes; let readers move at their own pace.",
     specGroup: "slop",
     family: "motion",
-    implemented: false, // registered TODO: no matcher yet (Task 6)
-    match: null,
+    implemented: true,
+    severity: "noticeable",
+    platforms: ["web"],
+    stacks: ["js","web","css"],
+    message: "Auto-scrolling marquee: content that loops forever, moving on its own and hiding half of itself.",
+    fix: "Let the content stand still and scroll at the reader's own pace, or keep motion for content that really changes.",
+    match: marqueeMatch,
   },
   {
     id: "icon-tile-stack",
@@ -539,8 +566,13 @@ export const impeccablePorts = [
     description: "Heading levels should not skip (e.g. h1 then h3 with no h2). Screen readers use heading hierarchy for navigation. Skipping levels breaks the document outline.",
     specGroup: "quality",
     family: "a11y",
-    implemented: false, // registered TODO: no matcher yet (Task 6)
-    match: null,
+    implemented: true,
+    severity: "noticeable",
+    platforms: ["web"],
+    stacks: ["js","web"],
+    message: "Skipped heading level: this heading jumps more than one level below the heading above it.",
+    fix: "Keep the levels in order (h1 then h2 then h3), so the document outline stays navigable by heading.",
+    match: skippedHeadingMatch,
   },
   {
     id: "heading-rhythm",
@@ -1172,6 +1204,346 @@ function allCapsBodyMatch({ code }) {
     const caps = (run.match(/[A-Z]/g) || []).length;
     const uppercased = /\buppercase\b|text-transform\s*:\s*uppercase/.test(attrs);
     if (uppercased || caps / letters >= 0.9) hits.push(m.index);
+  }
+  return hits;
+}
+
+// ---------- ported matchers, batch 1 (Task V2-3) ----------
+// Six more rules implemented in place, in spec order: flat-type-hierarchy,
+// cream-palette, monotonous-spacing, bounce-easing, marquee and
+// skipped-heading. The helpers above are reused where they fit (the class,
+// color and CSS-block readers); the ones below are the shapes these six need.
+//
+// Shared conventions, the same as the Task 6 ports: a matcher returns indexes
+// into the comment-blanked code, one per hit, and the engine turns each one
+// into a finding with the rule's id, file:line and snippet. Every one declares
+// the stacks it reads, so the engine's stacks filter keeps it off Swift,
+// Kotlin, Dart and Android XML before it runs, and every one is proven silent
+// on the native fixtures (test/ports.test.js, both through the CLI and with
+// the platform gate lifted).
+
+// A CSS rule's selector and its body, brace-matched, so a nested block - an
+// @media rule, an @keyframes register - stays inside its parent's body instead
+// of being read back as a selector of its own.
+function* portCssRules(code) {
+  const head = /[^{}]{1,400}\{/g;
+  let m;
+  while ((m = head.exec(code))) {
+    const open = m.index + m[0].length - 1;
+    let depth = 1;
+    let i = open + 1;
+    for (; i < code.length && depth; i += 1) {
+      if (code[i] === '{') depth += 1;
+      else if (code[i] === '}') depth -= 1;
+    }
+    yield { selector: m[0].slice(0, -1).trim(), index: m.index, body: code.slice(open + 1, Math.max(open + 1, i - 1)) };
+  }
+}
+
+// An @keyframes register by name, with its own body. The index is the
+// `@keyframes` keyword's, which is where a reader editing the animation starts.
+function* portKeyframes(code) {
+  const head = /@keyframes\s+([A-Za-z_][\w-]*)\s*\{/g;
+  let m;
+  while ((m = head.exec(code))) {
+    const open = m.index + m[0].length - 1;
+    let depth = 1;
+    let i = open + 1;
+    for (; i < code.length && depth; i += 1) {
+      if (code[i] === '{') depth += 1;
+      else if (code[i] === '}') depth -= 1;
+    }
+    yield { name: m[1], index: m.index, body: code.slice(open + 1, Math.max(open + 1, i - 1)) };
+  }
+}
+
+// The value of one attribute on an already-sliced attribute string, or null.
+// JSX writes the class attribute as class= or className=, and the value may sit
+// inside an expression container (className={"..."}).
+function portAttrValue(attrs, name) {
+  const m = new RegExp(`\\b${name}\\s*=\\s*(?:\\{\\s*)?["'\`]([^"'\`\\n]+)`, 'i').exec(attrs);
+  return m ? m[1] : null;
+}
+
+// Tailwind's default type scale, in px. A named step is the only way a
+// Tailwind class states a size, so these names are the source of truth for it.
+const PORT_TEXT_STEPS = {
+  xs: 12, sm: 14, base: 16, lg: 18, xl: 20,
+  '2xl': 24, '3xl': 30, '4xl': 36, '5xl': 48, '6xl': 60, '7xl': 72, '8xl': 96, '9xl': 128,
+};
+
+// Every font size a class value states, in px: a named Tailwind step (text-lg),
+// an arbitrary value (text-[1.375rem]), or a px value. A color token such as
+// text-zinc-600 states no size and is not read.
+function portClassSizes(value) {
+  const out = [];
+  for (const token of String(value).split(/\s+/)) {
+    const named = /^text-([a-z0-9]+)$/i.exec(token);
+    if (named && PORT_TEXT_STEPS[named[1]]) {
+      out.push(PORT_TEXT_STEPS[named[1]]);
+      continue;
+    }
+    const arbitrary = /^text-\[(\d+(?:\.\d+)?)(px|rem|em)\]$/i.exec(token);
+    if (arbitrary) out.push(Number(arbitrary[1]) * (/re/i.test(arbitrary[2]) ? 16 : 1));
+  }
+  return out;
+}
+
+// The font size an inline style object states, in px, or null. A bare number is
+// RN's own unit, which is dp and reads as px here.
+function portInlineSize(attrs) {
+  const m = /\bfontSize\s*:\s*["']?(\d+(?:\.\d+)?)\s*(rem|px|em)?["']?/i.exec(attrs);
+  if (!m) return null;
+  return Number(m[1]) * (m[2] && /re/i.test(m[2]) ? 16 : 1);
+}
+
+// The font size a CSS declaration states, in px, or null. rem and em are read
+// on the 16px root default, the same assumption a stylesheet's type scale rests
+// on; a keyword such as `larger` states no readable step and is skipped.
+const PORT_CSS_SIZE = /(?:^|[;{\s])font-size\s*:\s*(\d+(?:\.\d+)?)\s*(px|rem|em)\b/i;
+
+// flat-type-hierarchy: the dominant heading and body roles separated by less
+// than 1.25x at every size step. Read off the sizes the file actually states,
+// each classified by the element or selector it sits on: a size on a heading
+// element or selector is a heading role, one on p, li, body or html is a body
+// role, and a size on anything else (a card, a badge, a caption) states no
+// dominant role and is not counted. A file that states only one role, or whose
+// steps reach 1.25x, has a hierarchy that reads and stays quiet.
+function flatTypeHierarchyMatch({ code }) {
+  const sizes = [];
+  const add = (px, role, index) => {
+    if (px && px > 0 && role) sizes.push({ px, role, index });
+  };
+  // Markup: a heading element with its own size, and a paragraph or list item.
+  for (const m of code.matchAll(/<(h[1-6]|p|li)\b([^>]*)>/gi)) {
+    const role = /^h[1-6]$/i.test(m[1]) ? 'heading' : 'body';
+    const attrs = m[2];
+    // The class attribute and nothing else: a size named in another attribute
+    // (an id, an aria-label) states no type step.
+    const cls = portAttrValue(attrs, 'class') || portAttrValue(attrs, 'className') || '';
+    for (const size of portClassSizes(cls)) add(size, role, m.index);
+    add(portInlineSize(attrs), role, m.index);
+  }
+  // Stylesheets: the selector names the role.
+  for (const rule of portCssRules(code)) {
+    const tags = [...rule.selector.matchAll(/\b(?:h[1-6]|p|li|body|html)\b/gi)].map((tag) => tag[0].toLowerCase());
+    if (!tags.length) continue;
+    const role = tags.some((tag) => /^h[1-6]$/.test(tag)) ? 'heading' : 'body';
+    const size = PORT_CSS_SIZE.exec(rule.body);
+    if (size) add(Number(size[1]) * (/re/i.test(size[2]) ? 16 : 1), role, rule.index);
+  }
+  if (!sizes.some((size) => size.role === 'heading')) return [];
+  if (!sizes.some((size) => size.role === 'body')) return [];
+  const ladder = [...new Set(sizes.map((size) => size.px))].sort((a, b) => a - b);
+  if (ladder.length < 2) return [];
+  // Every step under 1.25x: one step that reaches it is a hierarchy that reads,
+  // and the rule is about the ladder that never leaves 1.25x anywhere.
+  for (let at = 1; at < ladder.length; at += 1) {
+    if (ladder[at] / ladder[at - 1] >= 1.25) return [];
+  }
+  // Charged once per file, at the top of the flat ladder: the heading a reader
+  // would give the stronger step.
+  return [sizes.find((size) => size.role === 'heading').index];
+}
+
+// The warm-off-white band: a cream or beige page surface. Hue in the amber to
+// yellow range, light, and carrying enough chroma to be a color rather than a
+// white or a near-gray - a cool gray, a pure white and a stone-100 warm gray
+// are a different surface and none of them is the tell.
+function portIsCream(token) {
+  const hsl = portHslOfToken(token);
+  if (!hsl) return false;
+  if (hsl.h < 20 || hsl.h > 75) return false;
+  if (hsl.l < 0.82) return false;
+  return hsl.s >= 0.12;
+}
+
+// Tailwind's warm off-white steps as hex, so a named token goes through the
+// same band test as a hex literal instead of being matched by name. Two of
+// these carry real chroma and are the surface the spec names; the stone steps
+// are warm grays with almost none, and the test below keeps them quiet.
+const PORT_WARM_BG_STEPS = {
+  'amber-50': '#fffbeb', 'amber-100': '#fef3c7',
+  'orange-50': '#fff7ed', 'orange-100': '#ffedd5',
+  'yellow-50': '#fefce8', 'yellow-100': '#fef9c3',
+  'stone-50': '#fafaf9', 'stone-100': '#f5f5f4',
+};
+
+// cream-palette: a warm cream or beige page background. The page surface is the
+// body/html/:root rule, or the outermost element of a page (body, main), or a
+// page background custom property; a cream card on a neutral page is a
+// different thing and stays quiet.
+function creamPaletteMatch({ code }) {
+  const hits = [];
+  for (const rule of portCssRules(code)) {
+    const isPage = /:root/.test(rule.selector)
+      || /\b(?:body|html)\b/.test(rule.selector)
+      || /--(?:page|surface|background)\b/.test(rule.selector);
+    if (!isPage) continue;
+    const background = /(?:^|[;{\s])(?:background|background-color)\s*:[^;}]{3,120}/i.exec(rule.body);
+    if (background && portColorTokens(background[0]).some(portIsCream)) hits.push(rule.index);
+  }
+  for (const m of code.matchAll(/<(body|main)\b([^>]*)>/gi)) {
+    const attrs = m[2];
+    const cls = portAttrValue(attrs, 'class') || portAttrValue(attrs, 'className') || '';
+    const tokens = [cls.split(/\s+/).some((token) => {
+      const hex = PORT_WARM_BG_STEPS[token.replace(/^bg-/, '').toLowerCase()];
+      return Boolean(hex && portIsCream(hex));
+    })];
+    const bracket = /\bbg-\[(#[0-9a-fA-F]{3,8})\]/.exec(cls);
+    if (bracket) tokens.push(portIsCream(bracket[1]));
+    // An inline background on the same element, in a style object.
+    const inline = /(?:background|backgroundColor)\s*:\s*["']?(#[0-9a-fA-F]{3,8})/i.exec(attrs);
+    if (inline) tokens.push(portIsCream(inline[1]));
+    // One finding per element, however many of its own shapes carry the color.
+    if (tokens.some(Boolean)) hits.push(m.index);
+  }
+  return hits;
+}
+
+// The Tailwind spacing prefixes, and the value each states in px. A bare number
+// is a step on Tailwind's 4px scale; an arbitrary value is a length.
+const PORT_SPACING_CLASS = /^(?:p|px|py|pt|pr|pb|pl|ps|pe|m|mx|my|mt|mr|mb|ml|ms|me|gap|gap-x|gap-y|space-x|space-y)-\[?((?:\d+(?:\.\d+)?)(?:px|rem|em)?)\]?$/i;
+
+function portSpacingValue(token) {
+  const m = PORT_SPACING_CLASS.exec(token);
+  if (!m) return null;
+  const arbitrary = /^(\d+(?:\.\d+)?)(px|rem|em)$/i.exec(m[1]);
+  if (arbitrary) return Number(arbitrary[1]) * (/re/i.test(arbitrary[2]) ? 16 : 1);
+  return Number(m[1]) * 4;
+}
+
+// monotonous-spacing: one spacing value everywhere - no tight grouping, no
+// generous separation, nothing that reads as rhythm. Read across the spacing
+// declarations the file states (Tailwind's spacing utilities and CSS padding,
+// margin and gap), and charged when the whole file states the same value at
+// least four times. A file with two different padding values already has
+// rhythm, however quiet, so only the file that never varies fires.
+function monotonousSpacingMatch({ code }) {
+  const values = [];
+  for (const cls of portClassStrings(code)) {
+    for (const token of cls.value.split(/\s+/)) {
+      const value = portSpacingValue(token);
+      if (value !== null && value > 0) values.push({ value, index: cls.index });
+    }
+  }
+  for (const rule of portCssRules(code)) {
+    const declarations = /(?:^|[;{\s])(?:padding|padding-(?:top|right|bottom|left|inline|block)(?:-(?:start|end))?|margin|margin-(?:top|right|bottom|left|inline|block)(?:-(?:start|end))?|gap|row-gap|column-gap)\s*:[^;}]{1,60}/gi;
+    let m;
+    while ((m = declarations.exec(rule.body))) {
+      for (const token of portLengthTokens(m[0])) {
+        values.push({ value: token, index: rule.index + m.index });
+      }
+    }
+  }
+  if (values.length < 4) return [];
+  const first = values[0].value;
+  if (values.some((entry) => entry.value !== first)) return [];
+  return [values[0].index];
+}
+
+// Every length in a declaration, in px, with rem and em read on the 16px root.
+function portLengthTokens(text) {
+  const out = [];
+  for (const m of text.matchAll(/(\d+(?:\.\d+)?)(px|rem|em)/gi)) {
+    out.push(Number(m[1]) * (/re/i.test(m[2]) ? 16 : 1));
+  }
+  return out;
+}
+
+// The named easings whose whole character is the overshoot: the back family
+// (anticipation then overshoot) and the bounce and elastic families. Written
+// separator- and case-agnostic, so easeOutBack, ease-out-back and ease_out_back
+// are the same name, and a bare word such as `backwards` (the animation-fill-mode
+// keyword) or `backend` is not.
+const PORT_BOUNCE_NAME = /\b(?:ease[-_ ]?(?:in[-_ ]?out[-_ ]?|in[-_ ]?|out[-_ ]?)?)?(?:bounce|elastic)\b|\b(?:back[-_ ]?(?:out|in|in[-_ ]?out))\b/i;
+
+// True when the token sits in a position that states an easing: an animation,
+// a transition, a timing-function declaration, or an ease/easing field. Read
+// back to the previous statement boundary, so the word `bounce` in a class name
+// or a label does not count on its own.
+function portInEasingPosition(code, at) {
+  const before = code.slice(Math.max(0, at - 120), at);
+  const stop = Math.max(before.lastIndexOf(';'), before.lastIndexOf('{'), before.lastIndexOf('}'), before.lastIndexOf('\n'));
+  const statement = before.slice(stop + 1);
+  return /(?:animation|transition|timing-function|easing|\bease\b|--ease)/i.test(statement);
+}
+
+// bounce-easing: an easing that overshoots or anticipates. Three shapes:
+//   - a cubic-bezier with a control point outside 0 to 1 (the anticipation and
+//     overshoot that the name describes),
+//   - the same curve as a number array in a JS timing object,
+//   - a bounce/elastic easing name, or an animation whose keyframes are named
+//     for one, in an easing position.
+// Real deceleration (ease-out-quart = cubic-bezier(0.25, 1, 0.5, 1)) stays
+// inside 0 to 1 and is the shape the spec recommends, so it never fires.
+function bounceEasingMatch({ code }) {
+  const hits = [];
+  const outside = (values) => values.some((value) => value < 0 || value > 1);
+  for (const m of code.matchAll(/cubic-bezier\(([^)]{3,120})\)/gi)) {
+    const parts = m[1].split(/[\s,/]+/).filter(Boolean);
+    if (parts.length < 4) continue;
+    const numbers = parts.slice(0, 4).map(Number);
+    if (numbers.some(Number.isNaN)) continue;
+    // x1, y1, x2, y2: only the control points on the y axis can leave 0 to 1
+    // without the easing inverting time.
+    if (outside([numbers[1], numbers[3]])) hits.push(m.index);
+  }
+  for (const m of code.matchAll(/\b(?:ease|easing|timingFunction)\s*[:=]\s*\[\s*(-?\d*\.?\d+)\s*,\s*(-?\d*\.?\d+)\s*,\s*(-?\d*\.?\d+)\s*,\s*(-?\d*\.?\d+)\s*\]/gi)) {
+    if (outside([Number(m[2]), Number(m[4])])) hits.push(m.index);
+  }
+  const names = new RegExp(PORT_BOUNCE_NAME.source, 'gi');
+  let m;
+  while ((m = names.exec(code))) {
+    if (portInEasingPosition(code, m.index)) hits.push(m.index);
+  }
+  return hits;
+}
+
+// The animation declarations that state a scroll that never ends: the
+// shorthand, or an animation-name. The register name is what the shorthand's
+// first token holds, so a name that names a scroll is matched as a whole token
+// and not as a word inside another one (`scrollable` is not a scroll loop).
+const PORT_ANIMATION_DECL = /(?:^|[;{\s])animation(?:-name)?\s*:\s*([^;}{]{1,160})/gi;
+const PORT_SCROLL_NAME = /\b(?:marquee|ticker|scroll)\b/i;
+
+// marquee: content that scrolls on its own and never stops. Two shapes:
+//   - an animation that runs forever with a name that names a scroll,
+//   - a scroll-named @keyframes register that translates horizontally, used by
+//     an animation declaration naming it.
+// A one-shot slide-in or scroll-reveal names its register for that and runs
+// once, so it never matches the pair: the tell is the loop.
+function marqueeMatch({ code }) {
+  const hits = [];
+  const registers = [...portKeyframes(code)];
+  for (const register of registers) {
+    if (!PORT_SCROLL_NAME.test(register.name)) continue;
+    if (!/translateX|translate\s*\(|\bvar\(\s*--/.test(register.body)) continue;
+    for (const m of code.matchAll(PORT_ANIMATION_DECL)) {
+      if (m[1].includes(register.name)) hits.push(m.index + (m[0].length - m[1].length));
+    }
+  }
+  for (const m of code.matchAll(PORT_ANIMATION_DECL)) {
+    if (!/\binfinite\b/i.test(m[1])) continue;
+    if (!PORT_SCROLL_NAME.test(m[1])) continue;
+    hits.push(m.index + (m[0].length - m[1].length));
+  }
+  // The HTML element itself, which is the marquee without any animation.
+  for (const m of code.matchAll(/<marquee\b/gi)) hits.push(m.index);
+  return hits;
+}
+
+// skipped-heading: heading levels that jump. A heading more than one level
+// below the heading before it breaks the outline screen readers navigate by;
+// starting a page at h2 is a different (common, legal) shape and is not a skip,
+// so only a jump from one heading to the next counts.
+function skippedHeadingMatch({ code }) {
+  const hits = [];
+  let previous = 0;
+  for (const m of code.matchAll(/<h([1-6])\b/gi)) {
+    const level = Number(m[1]);
+    if (previous && level > previous + 1) hits.push(m.index);
+    previous = level;
   }
   return hits;
 }
