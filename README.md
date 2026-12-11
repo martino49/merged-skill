@@ -18,7 +18,7 @@ For opencode that directory is `~/.config/opencode/skills/` (on Windows, `C:\Use
 
 Then route it, so a request reaches the skill at all: in an opencode `AGENT.md` router table, point the UI-slop row at it, for example "UI design, polish, 'looks AI-generated'" to `tastecheck`. The skill's own `SKILL.md` is the agent-facing entry; this README is the human-facing one.
 
-This skill ships as part of this repository. If you redistribute a copy, keep `LICENSE` and `ATTRIBUTIONS.md` with it: the unslop-anything portion carries an MIT notice.
+This skill ships as part of this repository, and it carries its own attribution: `LICENSE` and `ATTRIBUTIONS.md` sit inside the skill folder, so the plain copy above takes them with it and the unslop-anything portion's MIT notice travels with every copy you redistribute.
 
 ## The verbs
 
@@ -71,11 +71,11 @@ The 52 TODO ids are named in the registry output, each flagged `TODO (no matcher
 node --test test/
 ```
 
-The suite covers the engine's fork parity against the vendored upstream, the ported rules and their fixtures, the registry invariants, the record and the hook, the CLI and CI contract, and the consistency of this README and ATTRIBUTIONS.md against the live registry. `vendor/` is read-only: the tests only ever read it.
+The suite covers the engine's fork parity against the vendored upstream, the ported rules and their fixtures, the registry invariants, the record and the hook, the CLI and CI contract, the installed copy's byte-for-byte parity with `skills/tastecheck/`, and the consistency of this README and ATTRIBUTIONS.md against the live registry. `vendor/` is read-only: the tests only ever read it.
 
 ## Repository layout
 
-- `skills/tastecheck/`: the skill itself, `SKILL.md` plus `reference/` docs and `scripts/` (the front door `cli.js`, the engine under `scripts/engine/`, the edit hook `hook.js`).
+- `skills/tastecheck/`: the skill itself, `SKILL.md` plus `reference/` docs and `scripts/` (the front door `cli.js`, the engine under `scripts/engine/`, the edit hook `hook.js`), with `LICENSE` and `ATTRIBUTIONS.md` so a copy of the folder carries the attribution.
 - `test/`: the suite, with its fixtures under `test/fixtures/`.
 - `vendor/`: read-only pinned upstream copies - the unslop-anything repository and the impeccable skill with its rule spec.
 - `docs/verification/`: saved side-by-side evidence, both detectors run on the same targets from their installed locations.

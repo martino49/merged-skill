@@ -2,6 +2,8 @@
 
 tastecheck merges two upstream skills into one voice. This file names both, records what each contributed, carries the notice obligations their licenses place on this repository, and keeps the checklist for the day one of them drifts.
 
+This file also ships inside the skill folder as `skills/tastecheck/ATTRIBUTIONS.md`, with `LICENSE` beside it, so a copy taken with the skill carries the attribution the licenses require; that copy is a byte-for-byte copy of this one. The `vendor/`, `licenses/`, `test/` and `docs/` paths named below are paths in the tastecheck repository, not in an installed copy, which carries `LICENSE` and this file: the unslop-anything MIT notice travels in `LICENSE`.
+
 ## unslop-anything (MIT)
 
 - Upstream: <https://github.com/erkamyaman/unslop-anything>, by Erkam Yaman.
@@ -44,5 +46,5 @@ This repository is licensed under the Apache License 2.0 - see [LICENSE](LICENSE
 1. Refresh the pinned copy: replace `vendor/unslop/` (or `vendor/impeccable-skill/` and `vendor/impeccable-rules.txt`) with the new upstream version, and record the version in this file.
 2. Re-run the fork parity suite: `node --test test/`. `test/fork.test.js` compares the forked engine with the vendored one on the fixtures; a drift shows up there, not in a review.
 3. Re-check the port counts against the spec: `test/impeccable-coverage.test.js` parses `vendor/impeccable-rules.txt` independently, so a changed spec fails there by name. Update the README's counts only after the registry itself changed - `test/docs-consistency.test.js` fails if they diverge.
-4. Re-verify against the installed skill copy after any change under `skills/tastecheck/`: the installed copy at `~/.config/opencode/skills/tastecheck/` is what an agent actually runs.
+4. Re-verify against the installed skill copy after any change under `skills/tastecheck/`: the installed copy at `~/.config/opencode/skills/tastecheck/` is what an agent actually runs, and `test/install-parity.test.js` fails when the installed tree and the repository tree differ in one byte or one file name (it skips only on a machine where the skill is not installed).
 5. Re-save the side-by-side evidence in `docs/verification/` when the rule set changes materially, so the comparison stays re-checkable without re-running anything.
