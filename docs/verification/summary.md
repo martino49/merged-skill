@@ -20,8 +20,8 @@ locations, and every JSON below is raw, unedited command output:
 | `tastecheck-registry.json` | `cli.js list-rules --all --json` | 0 | the installed registry: 105 rules (45 fork + 62 ports, 2 shared ids registered once) |
 | `impeccable-rule-catalog.json` | `impeccable.cmd detect --list-rules --json` | 0 | the impeccable engine's 62-rule catalog |
 
-Everything is kept in full; the largest file is `slop.tastecheck.json` at 60 KB
-(116 findings). Nothing was trimmed or capped.
+Everything is kept in full; the largest file is `slop.tastecheck.json` at 59,751
+bytes (116 findings). Nothing was trimmed or capped.
 
 ## Target choice
 
@@ -87,39 +87,58 @@ Reading of the table:
   fork's matcher also fires on the Swift/Kotlin/Dart/Ionic files); tastecheck
   alone fires `nested-cards` there.
 - Impeccable fires one id tastecheck does not implement anywhere: `bounce-easing`
-  (`slop.impeccable.json`, `web/styles.css`). It is one of the 52 ids tastecheck
-  registers as `TODO (no matcher yet)` — see `tastecheck-registry.json`.
+  (`slop.impeccable.json`, `web/styles.css:28`, `animation: bounce`). It is one
+  of the 52 ids tastecheck registers as `TODO (no matcher yet)` — see
+  `tastecheck-registry.json`. This is the one breach of the superset criterion
+  (see the paragraph below).
 - On the repo's own source, tastecheck's 24 default-run findings land in
   `skills/tastecheck/scripts/engine/detect.js` and `rules-impeccable.mjs`: the
   detector's own rule examples trip its own matchers. That is a self-scan
   artifact, not a claim about the repo.
 
-Superset check, per the acceptance criterion: on every target except the slop
-fixtures' one unimplemented id, tastecheck's findings on the ported ids are a
-superset of impeccable's. The single exception (`bounce-easing`) is a registered
-TODO, not a regression.
+Superset check, per the acceptance criterion: **the superset criterion is NOT
+met on the slop fixtures.** `bounce-easing` is the single counterexample:
+impeccable fires it once (`slop.impeccable.json`,
+`vendor/unslop/test/fixtures/slop/web/styles.css:28`, snippet `animation: bounce`,
+an advisory finding in impeccable's engine), and tastecheck registers
+`bounce-easing` as one of the 52 ids with no matcher (`tastecheck-registry.json`),
+so it does not fire. It is an unimplemented spec rule the fork lacks;
+implementing it is a later port, not a regression, and that port — not this
+comparison — is the path to closing the gap on this target. The criterion does
+hold on the port fixtures, on the repo source with `--include-tests`, and on the
+clean fixtures (both silent there).
 
 ## What each detector sees that the other cannot
 
-**Only tastecheck (unslop's 45 native fork rules).** Rules for mobile and
-cross-platform source — `back-gesture`, `drawer-nav`, `safe-area-off`,
-`keyboard-cover`, `unvirtualized-list`, `rtl-physical`, `icon-tile`,
-`sparkle-icon`, `emoji-icon`, `default-lucide`, `breadcrumbs-in-app`,
-`oops-error`, `zoom-disabled`, `clickable-div`, `focus-removed`, `img-no-alt`,
-`placeholder-label`, `vague-button`, `invented-stat`, `unverified-claim`,
-`welcome-back`, `buzzword-copy`, `template-punctuation`, `accent-word` and the
-rest — have no counterpart in impeccable's 62-rule catalog at all. On the slop
-fixtures these account for 44 of tastecheck's 47 distinct ids.
+**Only tastecheck (unslop's native fork rules).** 43 of the 45 fork rules have
+no rule of that id in impeccable's 62-rule catalog at all — the two the catalog
+also carries are `gradient-text` and `nested-cards`, the fork-covered port ids.
+The catalog-absent rules are the mobile and source-level tells: `back-gesture`,
+`drawer-nav`, `safe-area-off`, `keyboard-cover`, `unvirtualized-list`,
+`rtl-physical`, `icon-tile` (impeccable's nearest idea is `icon-tile-stack`, the
+ported id, under a different name), `sparkle-icon`, `emoji-icon`,
+`default-lucide`, `breadcrumbs-in-app`, `oops-error`, `zoom-disabled`,
+`clickable-div`, `focus-removed`, `img-no-alt`, `placeholder-label`,
+`vague-button`, `invented-stat`, `unverified-claim`, `welcome-back`,
+`buzzword-copy`, `template-punctuation`, `accent-word` and the rest. On the slop
+fixtures they account for 43 of tastecheck's 47 distinct ids: the four ids there
+that impeccable's catalog also carries are `gradient-text`, `nested-cards`,
+`ai-color-palette` and `overused-font` (the last two are ported ids with their
+own matchers, so they have genuine counterparts; the first, third and fourth
+fired in both detectors on that target and `nested-cards` fired only in
+tastecheck).
 
-**Only impeccable.** 44 of its 62 ids are code-level rules tastecheck registers
-without a matcher (browser-dependent ones such as `bounce-easing`,
+**Only impeccable.** 52 of its 62 ids are rules tastecheck registers without a
+matcher (browser-dependent ones such as `bounce-easing`,
 `blinking-cursor`, `marquee`, `radial-halo`, `codex-grid-background`,
 `organic-clip-path`, `repeating-stripes-gradient`, `radial-spotlight-glow`,
 `dark-glow`, `cream-palette`, plus rendered-layout checks like `text-occlusion`,
 `first-viewport-column-overflow`, `line-length`, `cramped-padding`, and copy
 checks such as `em-dash-overuse`, `marketing-buzzword`, `aphoristic-cadence`,
-`theater-slop-phrase`), and a handful of implemented-but-different ids. Its URL
-and `--cdp` modes render a real page; tastecheck has no browser mode.
+`theater-slop-phrase`). For the ten ids tastecheck does implement, its counts
+were equal to or higher than impeccable's on every target where both detectors
+read the same files. Its URL and `--cdp` modes render a real page; tastecheck has
+no browser mode.
 
 ## Limits of this comparison
 
