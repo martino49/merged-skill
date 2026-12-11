@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "targets": [
+    "C:\\Users\\ADMIN\\AppData\\Local\\Temp\\tc-verify-76ee62e0"
+  ],
+  "items": [
+    {
+      "kind": "file",
+      "value": "../AppData/Local/Temp/tc-verify-76ee62e0/src/App.tsx",
+      "file": "../AppData/Local/Temp/tc-verify-76ee62e0/src/App.tsx",
+      "line": 1
+    }
+  ]
+}
