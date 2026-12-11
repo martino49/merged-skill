@@ -27,11 +27,12 @@ const KINDS = [
 ];
 
 const usage = `Usage:
-  node record.js [paths...]           record the wiring before a treatment
-  node record.js --check [paths...]   check that nothing recorded went missing
+  tastecheck record [paths...]           record the wiring before a treatment
+  tastecheck record --check [paths...]   check that nothing recorded went missing
 Options:
   --file <path>   where the record lives (default ${STATE_DIR}/wiring.json)
-  --json          print the result as JSON`;
+  --json          print the result as JSON
+Run it through the skill's front door: node <skill-dir>/scripts/cli.js record`;
 
 function callee(expression) {
   const body = expression

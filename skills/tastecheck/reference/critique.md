@@ -13,7 +13,7 @@ Provenance: this doc merges unslop-anything's `report.md` and impeccable's `crit
 The review is a synthesis, never a concatenation.
 
 - **Your own read first.** Before the detector runs, walk each top task as three people: a first-time user; a returning user in a hurry, one thumb on a phone or keyboard only on the web; and a user with the largest text size and a screen reader on. Note what slows each of them. This judgment is made unanchored on purpose, so the rule list does not become the review.
-- **The detector second.** `node <skill-dir>/scripts/engine/detect.js <source dirs> --json` reads code and catches patterns that are easy to skim past. Every hit is verified in context before it is reported: a hit is evidence, not a finding.
+- **The detector second.** `node <skill-dir>/scripts/cli.js detect <source dirs> --json` reads code and catches patterns that are easy to skim past. Every hit is verified in context before it is reported: a hit is evidence, not a finding.
 - **Then synthesize.** Name where your read and the detector agree, where the detector caught something you missed, and where a detector finding is a false positive. Where the two disagree, the rendered product wins over the code and the code wins over memory: if you cannot check it, it is "not verified", not a finding.
 
 ## The primary rubric: the ten usability heuristics

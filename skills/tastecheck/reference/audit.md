@@ -8,7 +8,7 @@ Provenance: the five dimensions and their 0 to 4 scoring come from impeccable's 
 
 `critique` judges the design. `audit` checks the implementation behind it: can the code carry the design at the sizes, platforms, and states it ships at. The two share one rule: a check you did not run is not a pass, and anything you could not verify from code is "not verified", never a defect.
 
-Every dimension below names its rule family. The families are the engine's own: `looks-generated`, `tasteful-default`, `truthfulness`, `native-fit`, `a11y`, `motion`, `copy`. `node <skill-dir>/scripts/engine/detect.js <dirs> --json` prints the findings; `node <skill-dir>/scripts/engine/list-rules.js --all` prints the whole registry, one row per rule with its family, severity, and fix. A rule id in the report resolves there or it is not a rule.
+Every dimension below names its rule family. The families are the engine's own: `looks-generated`, `tasteful-default`, `truthfulness`, `native-fit`, `a11y`, `motion`, `copy`. `node <skill-dir>/scripts/cli.js detect <dirs> --json` prints the findings; `node <skill-dir>/scripts/cli.js list-rules --all` prints the whole registry, one row per rule with its family, severity, and fix. A rule id in the report resolves there or it is not a rule.
 
 ## 1. Accessibility
 
