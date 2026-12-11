@@ -33,8 +33,19 @@
  * Still carried, not changed: the "(advisory)" tag after a spec id becomes the
  * `advisory` flag and never enters the id itself.
  *
+ * The unimplemented stubs are also classified by what it would take to decide
+ * them (Task V2-2): `browserDependent: true` marks the 18 registered-TODO rules
+ * whose tell only exists on a rendered page - computed contrast, rendered font
+ * size, occlusion, layout at a real viewport, and whatever only happens at
+ * runtime - which no static-source matcher can decide. The remaining 34 of the
+ * 52 are code-level tells a source matcher can decide. The flag is removed in
+ * the same hand edit that gives the rule its matcher, so an implemented rule
+ * never carries it, and a test in test/docs-consistency.test.js pins the split
+ * against the ids the plan named and reference/limits.md records.
+ *
  * Stub schema (Task 4's merged schema, relaxed while a rule has no matcher):
- *   {id, label, description, specGroup, family, advisory?, implemented, match}
+ *   {id, label, description, specGroup, family, advisory?, browserDependent?,
+ *    implemented, match}
  * - implemented: false + match: null means "registered TODO".
  * - implemented: true (Task 6) means a port with its own matcher: the record
  *   then carries the full Task 4 schema - severity, platforms, fix, message -
@@ -405,6 +416,7 @@ export const impeccablePorts = [
     specGroup: "quality",
     family: "truthfulness",
     implemented: false, // registered TODO: no matcher yet (Task 6)
+    browserDependent: true, // needs a rendered page: a source read cannot decide it
     match: null,
   },
   {
@@ -414,6 +426,7 @@ export const impeccablePorts = [
     specGroup: "quality",
     family: "truthfulness",
     implemented: false, // registered TODO: no matcher yet (Task 6)
+    browserDependent: true, // needs a rendered page: a source read cannot decide it
     match: null,
   },
   {
@@ -423,6 +436,7 @@ export const impeccablePorts = [
     specGroup: "quality",
     family: "motion",
     implemented: false, // registered TODO: no matcher yet (Task 6)
+    browserDependent: true, // needs a rendered page: a source read cannot decide it
     match: null,
   },
   {
@@ -432,6 +446,7 @@ export const impeccablePorts = [
     specGroup: "quality",
     family: "looks-generated",
     implemented: false, // registered TODO: no matcher yet (Task 6)
+    browserDependent: true, // needs a rendered page: a source read cannot decide it
     match: null,
   },
   {
@@ -441,6 +456,7 @@ export const impeccablePorts = [
     specGroup: "quality",
     family: "a11y",
     implemented: false, // registered TODO: no matcher yet (Task 6)
+    browserDependent: true, // needs a rendered page: a source read cannot decide it
     match: null,
   },
   {
@@ -450,6 +466,7 @@ export const impeccablePorts = [
     specGroup: "quality",
     family: "looks-generated",
     implemented: false, // registered TODO: no matcher yet (Task 6)
+    browserDependent: true, // needs a rendered page: a source read cannot decide it
     match: null,
   },
   {
@@ -473,6 +490,7 @@ export const impeccablePorts = [
     specGroup: "quality",
     family: "a11y",
     implemented: false, // registered TODO: no matcher yet (Task 6)
+    browserDependent: true, // needs a rendered page: a source read cannot decide it
     match: null,
   },
   {
@@ -482,6 +500,7 @@ export const impeccablePorts = [
     specGroup: "quality",
     family: "a11y",
     implemented: false, // registered TODO: no matcher yet (Task 6)
+    browserDependent: true, // needs a rendered page: a source read cannot decide it
     match: null,
   },
   {
@@ -491,6 +510,7 @@ export const impeccablePorts = [
     specGroup: "quality",
     family: "a11y",
     implemented: false, // registered TODO: no matcher yet (Task 6)
+    browserDependent: true, // needs a rendered page: a source read cannot decide it
     match: null,
   },
   {
@@ -500,6 +520,7 @@ export const impeccablePorts = [
     specGroup: "quality",
     family: "a11y",
     implemented: false, // registered TODO: no matcher yet (Task 6)
+    browserDependent: true, // needs a rendered page: a source read cannot decide it
     match: null,
   },
   {
@@ -509,6 +530,7 @@ export const impeccablePorts = [
     specGroup: "quality",
     family: "a11y",
     implemented: false, // registered TODO: no matcher yet (Task 6)
+    browserDependent: true, // needs a rendered page: a source read cannot decide it
     match: null,
   },
   {
@@ -527,6 +549,7 @@ export const impeccablePorts = [
     specGroup: "quality",
     family: "tasteful-default",
     implemented: false, // registered TODO: no matcher yet (Task 6)
+    browserDependent: true, // needs a rendered page: a source read cannot decide it
     match: null,
   },
   {
@@ -536,6 +559,7 @@ export const impeccablePorts = [
     specGroup: "quality",
     family: "a11y",
     implemented: false, // registered TODO: no matcher yet (Task 6)
+    browserDependent: true, // needs a rendered page: a source read cannot decide it
     match: null,
   },
   {
@@ -546,6 +570,7 @@ export const impeccablePorts = [
     family: "tasteful-default",
     advisory: true,
     implemented: false, // registered TODO: no matcher yet (Task 6)
+    browserDependent: true, // needs a rendered page: a source read cannot decide it
     match: null,
   },
   {
@@ -556,6 +581,7 @@ export const impeccablePorts = [
     family: "tasteful-default",
     advisory: true,
     implemented: false, // registered TODO: no matcher yet (Task 6)
+    browserDependent: true, // needs a rendered page: a source read cannot decide it
     match: null,
   },
   {
@@ -565,6 +591,7 @@ export const impeccablePorts = [
     specGroup: "quality",
     family: "a11y",
     implemented: false, // registered TODO: no matcher yet (Task 6)
+    browserDependent: true, // needs a rendered page: a source read cannot decide it
     match: null,
   },
   {
@@ -574,6 +601,7 @@ export const impeccablePorts = [
     specGroup: "quality",
     family: "a11y",
     implemented: false, // registered TODO: no matcher yet (Task 6)
+    browserDependent: true, // needs a rendered page: a source read cannot decide it
     match: null,
   },
   {
@@ -606,6 +634,7 @@ export const impeccablePorts = [
     specGroup: "quality",
     family: "a11y",
     implemented: false, // registered TODO: no matcher yet (Task 6)
+    browserDependent: true, // needs a rendered page: a source read cannot decide it
     match: null,
   },
   {

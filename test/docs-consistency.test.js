@@ -410,3 +410,82 @@ test('the engine\'s footer and remediation strings name the front door', () => {
       'a remediation string must not point at --list-rules, which is not a front-door command');
   }
 });
+
+// ---------- 6. the unimplemented inventory: code-level vs browser-dependent ----------
+
+// Task V2-2: the rule inventory, codified. Every unimplemented stub is classified
+// once, by hand, in the registry module itself (`browserDependent: true`), so
+// the question "can a static-source matcher decide this, or does it need a
+// rendered page?" has one answer per rule that lives with the rule.
+//
+// The classification is pinned HERE, against the ids the plan named and
+// reference/limits.md records, so neither side can drift: a registry flag added
+// to a rule the plan did not list as browser-dependent, or a listed browser rule
+// missing its flag, fails this test by name. The counts are asserted as a
+// relationship, not a frozen total: browser-dependent is exactly the pinned set
+// and code-level is the rest, so a batch task that ports a code-level rule moves
+// only the code-level line, and this test keeps checking the split.
+//
+// Why the flag is in the registry and not a list in this file: a per-rule field
+// travels with the record, so the day a rule gains a matcher its `implemented`
+// flips and the `browserDependent` flag has to be removed by hand, in the same
+// edit - the two are one decision. A test-side list would let them drift: a
+// browser rule could be implemented by adding a matcher, and the list in the test
+// would keep claiming it unimplemented.
+const BROWSER_DEPENDENT_IDS = [
+  'low-contrast',
+  'tiny-text',
+  'undersized-ui-text',
+  'text-occlusion',
+  'line-length',
+  'text-overflow',
+  'cramped-padding',
+  'body-text-viewport-edge',
+  'tight-leading',
+  'justified-text',
+  'straggler',
+  'unbalanced-heading',
+  'heading-rhythm',
+  'edge-flush-cards',
+  'first-viewport-column-overflow',
+  'broken-image',
+  'script-error',
+  'content-hidden-at-rest',
+];
+
+test('the unimplemented stubs split into code-level and browser-dependent by a pinned inventory', async () => {
+  const ports = await portsPromise;
+  const unimplemented = ports.filter((port) => !isImplemented(port));
+
+  const browserDependent = unimplemented.filter((port) => port.browserDependent === true).map((port) => port.id).sort();
+  const codeLevel = unimplemented.filter((port) => port.browserDependent !== true);
+
+  // The split invariant: browser-dependent is exactly the pinned set, and
+  // code-level is the remainder. Asserted as sets, so a rule gaining or losing
+  // the flag fails by id, and the counts follow instead of being typed in.
+  assert.deepEqual(browserDependent, [...BROWSER_DEPENDENT_IDS].sort(),
+    `the registry's browser-dependent set is not the pinned inventory: registry has ${browserDependent.join(', ')}`);
+  assert.equal(codeLevel.length + browserDependent.length, unimplemented.length,
+    'every unimplemented stub must be classified exactly once');
+
+  // reference/limits.md is the doc that tells a reader which rules need a
+  // browser, and it must name every browser-dependent id and no others. The
+  // code-level ids it names are examples of the prose sentence, not an inventory,
+  // so the check is one-directional: every flag carries a doc mention.
+  const limits = read(path.join(SKILL_DIR, 'reference', 'limits.md'));
+  const undocumented = browserDependent.filter((id) => !limits.includes(id));
+  assert.deepEqual(undocumented, [],
+    `browser-dependent rules reference/limits.md does not name: ${undocumented.join(', ')}`);
+
+  // The CURRENT code-level number, pinned separately: in Task V2-2 that is
+  // 52 - 18 = 34, and a batch task that ports one of the 34 updates this one
+  // number. The invariant above it holds either way.
+  const CODE_LEVEL_TODAY = 34;
+  assert.equal(codeLevel.length, CODE_LEVEL_TODAY,
+    `code-level TODO count moved from ${CODE_LEVEL_TODAY}: a batch task implemented a code-level rule, update the pinned number here`);
+
+  console.log(
+    `unimplemented inventory: ${unimplemented.length} stubs = ${codeLevel.length} code-level TODO `
+    + `+ ${browserDependent.length} browser-dependent TODO; limits.md names every browser-dependent id`,
+  );
+});
