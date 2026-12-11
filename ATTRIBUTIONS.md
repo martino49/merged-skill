@@ -1,0 +1,48 @@
+# Attributions
+
+tastecheck merges two upstream skills into one voice. This file names both, records what each contributed, carries the notice obligations their licenses place on this repository, and keeps the checklist for the day one of them drifts.
+
+## unslop-anything (MIT)
+
+- Upstream: <https://github.com/erkamyaman/unslop-anything>, by Erkam Yaman.
+- License: MIT. The full license text, copied verbatim from the vendored upstream, is in [licenses/unslop-anything-MIT.txt](licenses/unslop-anything-MIT.txt); the vendored original is `vendor/unslop/LICENSE`.
+- Copyright notice carried forward: Copyright (c) 2026 Erkam Yaman (https://github.com/erkamyaman).
+- What it contributed:
+  - The detector engine this skill forks: the scanner, the rule registry's 45 forked rules and their matchers, the project-kind inference and platform gate, the ignore-directive machinery, and the exit-code contract.
+  - The treatment ordering and the fix-cost ladder (delete, platform element, existing token, corrected value, new token last).
+  - The four style presets: `material-you`, `ios-native`, `monochrome`, `editorial`.
+  - The visit record (`.tastecheck/wiring.json`, written by the `record` command) and the edit hook.
+  - The scored report's /24 axis, the workflow's twelve steps and the `treat`/`critique` verb split the merged skill kept.
+- Where it lives in this repository: `vendor/unslop/` (a pinned read-only copy), forked into `skills/tastecheck/scripts/engine/` with rename-only changes (the state directory `.tastecheck/` stands where upstream's `.unslop-anything/` did).
+
+## impeccable (Apache 2.0)
+
+- Upstream: <https://github.com/pbakaus/impeccable>, by Paul Bakaus.
+- License: Apache License 2.0 (<https://www.apache.org/licenses/LICENSE-2.0>). The vendored copy under `vendor/impeccable-skill/` carries no license file of its own, so no license text is reproduced here for it: the Apache 2.0 terms apply to the impeccable portion, and the canonical text is at the link above. Nothing has been invented in its place.
+- What it contributed:
+  - The command vocabulary and the command structure the merged skill's `SKILL.md` keeps (critique, audit, treat, style, chart; follow-up comes from upstream's own verb list).
+  - The critique rubric and the P0-P3 priority ordering.
+  - The audit's technical dimensions (accessibility, native fit, performance leads, truthfulness, implementation integrity).
+  - The context model: the standing project context file with its brand waivers (`.tastecheck/context.md`, ported from impeccable's `init` context).
+  - Its 62-rule spec, saved as `vendor/impeccable-rules.txt` from the installed engine's `--list-rules` output: 8 ports are implemented in place in the merged registry, 2 ids the fork already implements are recorded as covered by the fork, and the remaining 52 are registered as TODO stubs, each cited to that spec.
+- Where it lives in this repository: `vendor/impeccable-skill/` and `vendor/impeccable-rules.txt` (pinned read-only copies), ported into `skills/tastecheck/scripts/engine/rules-impeccable.mjs`.
+
+## The router note
+
+The opencode router (`AGENT.md`) used to route UI-slop work to `impeccable`. It now routes that row to `tastecheck`, and its catalog keeps `impeccable` installed but unrouted:
+
+> `impeccable` remains installed for reference but is no longer the routed skill - the UI-slop row points at `tastecheck` instead.
+
+Full removal of the installed `impeccable` folder is the user's call; nothing in this repository depends on it either way (the vendored copy under `vendor/` is the reference this skill was built against).
+
+## License of this merged skill
+
+This repository is licensed under the Apache License 2.0 - see [LICENSE](LICENSE). The merged skill is a derivative of both upstreams, so two obligations travel with it: the Apache 2.0 basis stated in `LICENSE`, and the MIT notice of the unslop-anything portion, reproduced in [licenses/unslop-anything-MIT.txt](licenses/unslop-anything-MIT.txt) and named in the sections above. Anyone redistributing a copy keeps `LICENSE`, this file and the license file together.
+
+## Upgrade checklist (when an upstream drifts)
+
+1. Refresh the pinned copy: replace `vendor/unslop/` (or `vendor/impeccable-skill/` and `vendor/impeccable-rules.txt`) with the new upstream version, and record the version in this file.
+2. Re-run the fork parity suite: `node --test test/`. `test/fork.test.js` compares the forked engine with the vendored one on the fixtures; a drift shows up there, not in a review.
+3. Re-check the port counts against the spec: `test/impeccable-coverage.test.js` parses `vendor/impeccable-rules.txt` independently, so a changed spec fails there by name. Update the README's counts only after the registry itself changed - `test/docs-consistency.test.js` fails if they diverge.
+4. Re-verify against the installed skill copy after any change under `skills/tastecheck/`: the installed copy at `~/.config/opencode/skills/tastecheck/` is what an agent actually runs.
+5. Re-save the side-by-side evidence in `docs/verification/` when the rule set changes materially, so the comparison stays re-checkable without re-running anything.
