@@ -24,13 +24,14 @@
  * here, so all 62 are registered and the 16 advisory ones carry
  * `advisory: true`. The advisory ids: bounce-easing, blinking-cursor, shape-assembled-illustration, numbered-section-labels, em-dash-overuse, gpt-thin-border-wide-shadow, repeating-stripes-gradient, codex-grid-background, theater-slop-phrase, hard-offset-shadow, straggler, unbalanced-heading, clipped-overflow-container, design-system-color, design-system-radius, design-system-font-size.
  *
- * Carried, not repaired (the spec is the authority and vendor/ is read-only):
- *  - its typographic dashes are double-encoded (an em dash reads as
- *    "ΓÇö"), so the descriptions below match the file byte for
- *    byte, mojibake included - fix the characters when the docs are written,
- *    not in this data;
- *  - the "(advisory)" tag after a spec id becomes the `advisory` flag and never
- *    enters the id itself.
+ * Repaired (Task 9): the spec's typographic characters are double-encoded, so a
+ * faithful transcription read an em dash as the three characters U+0393 U+00C7
+ * U+00F6, an en dash as U+0393 U+00C7 U+00F4, and a multiplication sign as
+ * U+251C U+00F9. The records below now carry the real characters the spec means.
+ * The repair is confined to text - no matcher, family, id or label changed -
+ * and a test over the whole registry pins those code points out of rule text.
+ * Still carried, not changed: the "(advisory)" tag after a spec id becomes the
+ * `advisory` flag and never enters the id itself.
  *
  * Stub schema (Task 4's merged schema, relaxed while a rule has no matcher):
  *   {id, label, description, specGroup, family, advisory?, implemented, match}
@@ -68,7 +69,7 @@ export const impeccablePorts = [
   {
     id: "border-accent-on-rounded",
     label: "Border accent on rounded element",
-    description: "Thick accent border on a rounded card ΓÇö the border clashes with the rounded corners. Remove the border or the border-radius.",
+    description: "Thick accent border on a rounded card — the border clashes with the rounded corners. Remove the border or the border-radius.",
     specGroup: "slop",
     family: "looks-generated",
     implemented: true,
@@ -96,7 +97,7 @@ export const impeccablePorts = [
   {
     id: "flat-type-hierarchy",
     label: "Flat type hierarchy",
-    description: "Dominant heading and body roles are separated by less than 1.25├ù at every step, leaving the size hierarchy flat. Add at least one stronger size step.",
+    description: "Dominant heading and body roles are separated by less than 1.25× at every step, leaving the size hierarchy flat. Add at least one stronger size step.",
     specGroup: "slop",
     family: "looks-generated",
     implemented: false, // registered TODO: no matcher yet (Task 6)
@@ -105,7 +106,7 @@ export const impeccablePorts = [
   {
     id: "gradient-text",
     label: "Gradient text",
-    description: "Gradient text is decorative rather than meaningful ΓÇö a common AI tell, especially on headings and metrics. Use solid colors for text.",
+    description: "Gradient text is decorative rather than meaningful — a common AI tell, especially on headings and metrics. Use solid colors for text.",
     specGroup: "slop",
     family: "looks-generated",
     implemented: "covered-by:gradient-text", // the fork already implements this id
@@ -137,7 +138,7 @@ export const impeccablePorts = [
   {
     id: "nested-cards",
     label: "Nested cards",
-    description: "Cards inside cards create visual noise and excessive depth. Flatten the hierarchy ΓÇö use spacing, typography, and dividers instead of nesting containers.",
+    description: "Cards inside cards create visual noise and excessive depth. Flatten the hierarchy — use spacing, typography, and dividers instead of nesting containers.",
     specGroup: "slop",
     family: "looks-generated",
     implemented: "covered-by:nested-cards", // the fork already implements this id
@@ -146,7 +147,7 @@ export const impeccablePorts = [
   {
     id: "monotonous-spacing",
     label: "Monotonous spacing",
-    description: "The same spacing value used everywhere ΓÇö no rhythm, no variation. Use tight groupings for related items and generous separations between sections.",
+    description: "The same spacing value used everywhere — no rhythm, no variation. Use tight groupings for related items and generous separations between sections.",
     specGroup: "slop",
     family: "looks-generated",
     implemented: false, // registered TODO: no matcher yet (Task 6)
@@ -155,7 +156,7 @@ export const impeccablePorts = [
   {
     id: "bounce-easing",
     label: "Bounce or elastic easing",
-    description: "Bounce and elastic easing feel dated and tacky. Real objects decelerate smoothly ΓÇö use exponential easing (ease-out-quart/quint/expo) instead.",
+    description: "Bounce and elastic easing feel dated and tacky. Real objects decelerate smoothly — use exponential easing (ease-out-quart/quint/expo) instead.",
     specGroup: "slop",
     family: "motion",
     advisory: true,
@@ -194,7 +195,7 @@ export const impeccablePorts = [
   {
     id: "dark-glow",
     label: "Glowing shadow accents",
-    description: "Colored glow shadows ΓÇö a zero-offset chromatic halo (box- or text-shadow) on any background, or any colored blurred shadow on a dark background ΓÇö are the default \"cool\" look of AI-generated UIs. Use neutral elevation shadows and subtle, purposeful lighting instead.",
+    description: "Colored glow shadows — a zero-offset chromatic halo (box- or text-shadow) on any background, or any colored blurred shadow on a dark background — are the default \"cool\" look of AI-generated UIs. Use neutral elevation shadows and subtle, purposeful lighting instead.",
     specGroup: "slop",
     family: "looks-generated",
     implemented: false, // registered TODO: no matcher yet (Task 6)
@@ -203,7 +204,7 @@ export const impeccablePorts = [
   {
     id: "radial-halo",
     label: "Radial-gradient background halo",
-    description: "A chromatic radial-gradient wash ΓÇö saturated at the center, fading to transparent ΓÇö used as a decorative background glow on a dark page. Same tell as glowing shadows, drawn with a gradient instead of a shadow. Ground the surface with a solid or subtly shifted background instead.",
+    description: "A chromatic radial-gradient wash — saturated at the center, fading to transparent — used as a decorative background glow on a dark page. Same tell as glowing shadows, drawn with a gradient instead of a shadow. Ground the surface with a solid or subtly shifted background instead.",
     specGroup: "slop",
     family: "looks-generated",
     implemented: false, // registered TODO: no matcher yet (Task 6)
@@ -212,7 +213,7 @@ export const impeccablePorts = [
   {
     id: "radial-spotlight-glow",
     label: "Decorative radial spotlight glow",
-    description: "An accent-colored radial gradient fading to transparent, dropped behind a hero or section as a \"spotlight\" and bright enough against that surface to read as a cloud floating over the copy. It is a reflex AI decoration ΓÇö the translucent cousin of the saturated radial halo. Let the surface stand on its own, or light the composition with a deliberate material accent rather than a floating colored haze.",
+    description: "An accent-colored radial gradient fading to transparent, dropped behind a hero or section as a \"spotlight\" and bright enough against that surface to read as a cloud floating over the copy. It is a reflex AI decoration — the translucent cousin of the saturated radial halo. Let the surface stand on its own, or light the composition with a deliberate material accent rather than a floating colored haze.",
     specGroup: "slop",
     family: "looks-generated",
     implemented: false, // registered TODO: no matcher yet (Task 6)
@@ -230,7 +231,7 @@ export const impeccablePorts = [
   {
     id: "icon-tile-stack",
     label: "Icon tile stacked above heading",
-    description: "A small rounded-square icon container above a heading is the universal AI feature-card template ΓÇö every generator outputs this exact shape. Try a side-by-side icon and heading, or let the icon sit in flow without its own container.",
+    description: "A small rounded-square icon container above a heading is the universal AI feature-card template — every generator outputs this exact shape. Try a side-by-side icon and heading, or let the icon sit in flow without its own container.",
     specGroup: "slop",
     family: "tasteful-default",
     implemented: true,
@@ -244,7 +245,7 @@ export const impeccablePorts = [
   {
     id: "italic-serif-display",
     label: "Italic serif display headline",
-    description: "Oversized italic serif (Fraunces, Recoleta, Playfair, Newsreader-italic) as the primary hero headline reads as taste in isolation but has become the universal AI-startup landing page hero. Set roman, or move to a non-serif display face. Editorial / magazine register may legitimately want this ΓÇö judge by context.",
+    description: "Oversized italic serif (Fraunces, Recoleta, Playfair, Newsreader-italic) as the primary hero headline reads as taste in isolation but has become the universal AI-startup landing page hero. Set roman, or move to a non-serif display face. Editorial / magazine register may legitimately want this — judge by context.",
     specGroup: "slop",
     family: "tasteful-default",
     implemented: false, // registered TODO: no matcher yet (Task 6)
@@ -253,7 +254,7 @@ export const impeccablePorts = [
   {
     id: "hero-eyebrow-chip",
     label: "Hero eyebrow / pill chip",
-    description: "A tiny uppercase letter-spaced label sitting immediately above an oversized hero headline ΓÇö or the same shape rendered as a pill chip ΓÇö is now the default AI SaaS hero. Drop the eyebrow, integrate the kicker into the headline, or run it as a navigation breadcrumb instead.",
+    description: "A tiny uppercase letter-spaced label sitting immediately above an oversized hero headline — or the same shape rendered as a pill chip — is now the default AI SaaS hero. Drop the eyebrow, integrate the kicker into the headline, or run it as a navigation breadcrumb instead.",
     specGroup: "slop",
     family: "tasteful-default",
     implemented: false, // registered TODO: no matcher yet (Task 6)
@@ -271,7 +272,7 @@ export const impeccablePorts = [
   {
     id: "numbered-section-labels",
     label: "Tiny numbered section labels",
-    description: "Small numeric index labels riding next to section headings, repeated section after section, are AI editorial scaffolding ΓÇö a page numbering its own chapters instead of earning structure. Let hierarchy, content, and rhythm carry the sequence.",
+    description: "Small numeric index labels riding next to section headings, repeated section after section, are AI editorial scaffolding — a page numbering its own chapters instead of earning structure. Let hierarchy, content, and rhythm carry the sequence.",
     specGroup: "slop",
     family: "tasteful-default",
     advisory: true,
@@ -281,7 +282,7 @@ export const impeccablePorts = [
   {
     id: "em-dash-overuse",
     label: "Em-dash overuse",
-    description: "Em-dash saturation in body copy is an AI cadence tell. Advisory only: humans use em-dashes legitimately, so this fires only on saturation ΓÇö at least 8 em-dashes (ΓÇö or --) at a density near one per 500 characters of body text ΓÇö never on a long article that uses a few. Prefer commas, colons, periods, or parentheses.",
+    description: "Em-dash saturation in body copy is an AI cadence tell. Advisory only: humans use em-dashes legitimately, so this fires only on saturation — at least 8 em-dashes (— or --) at a density near one per 500 characters of body text — never on a long article that uses a few. Prefer commas, colons, periods, or parentheses.",
     specGroup: "slop",
     family: "copy",
     advisory: true,
@@ -309,7 +310,7 @@ export const impeccablePorts = [
   {
     id: "oversized-h1",
     label: "Oversized hero headline",
-    description: "A full-sentence headline set at display size ends up dominating the viewport, leaving no room for anything else above the fold. A punchy one- or two-word headline at that size is fine ΓÇö the problem is a long headline blown up too large. Set long headlines smaller, or tighten the copy.",
+    description: "A full-sentence headline set at display size ends up dominating the viewport, leaving no room for anything else above the fold. A punchy one- or two-word headline at that size is fine — the problem is a long headline blown up too large. Set long headlines smaller, or tighten the copy.",
     specGroup: "slop",
     family: "looks-generated",
     implemented: true,
@@ -486,7 +487,7 @@ export const impeccablePorts = [
   {
     id: "cramped-padding",
     label: "Cramped padding",
-    description: "Text is too close to the edge of its container. Two shapes: (1) an element with its own text where the space between the rendered text and the border box is too small for the font size, and (2) a wrapper whose children's text lands flush against a visible boundary (border, outline, or non-transparent background) with nothing to inset it. Add at least 8px (ideally 12ΓÇô16px) of space inside bordered, outlined, or colored containers.",
+    description: "Text is too close to the edge of its container. Two shapes: (1) an element with its own text where the space between the rendered text and the border box is too small for the font size, and (2) a wrapper whose children's text lands flush against a visible boundary (border, outline, or non-transparent background) with nothing to inset it. Add at least 8px (ideally 12–16px) of space inside bordered, outlined, or colored containers.",
     specGroup: "quality",
     family: "a11y",
     implemented: false, // registered TODO: no matcher yet (Task 6)
@@ -610,7 +611,7 @@ export const impeccablePorts = [
   {
     id: "repeated-container-text",
     label: "Same text repeated inside one container",
-    description: "The same literal text rendered three or more times in structurally different spots inside a single card or panel is redundant messaging ΓÇö usually a status or label wired into every slot of a template. Say it once, in the slot where it matters most.",
+    description: "The same literal text rendered three or more times in structurally different spots inside a single card or panel is redundant messaging — usually a status or label wired into every slot of a template. Say it once, in the slot where it matters most.",
     specGroup: "quality",
     family: "copy",
     implemented: false, // registered TODO: no matcher yet (Task 6)

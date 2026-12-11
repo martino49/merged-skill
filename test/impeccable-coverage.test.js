@@ -42,6 +42,25 @@ function normalize(text) {
   return text.replace(/\r\n/g, '\n');
 }
 
+// Task 9: the spec file double-encodes three typographic characters - an em
+// dash reads as the three characters U+0393 U+00C7 U+00F6, an en dash as
+// U+0393 U+00C7 U+00F4, and a multiplication sign as U+251C U+00F9. The
+// module's rule text was repaired to the real characters the spec means, and
+// vendor/ (so the spec and the generator) stays untouched, so the two tests
+// below compare the spec side after this exact repair. The repair is the only
+// tolerated difference: any other character of drift fails the same as before.
+const MOJIBAKE_PAIRS = [
+  ['\u0393\u00c7\u00f6', '\u2014'], // a double-encoded em dash
+  ['\u0393\u00c7\u00f4', '\u2013'], // a double-encoded en dash
+  ['\u251c\u00f9', '\u00d7'], // a double-encoded multiplication sign
+];
+
+function specText(text) {
+  let out = text;
+  for (const [encoded, real] of MOJIBAKE_PAIRS) out = out.split(encoded).join(real);
+  return normalize(out);
+}
+
 // An independent parse of the spec file, written from the file's shape rather
 // than shared with the generator:
 //
@@ -162,13 +181,15 @@ test('every spec id is registered exactly once, label and description verbatim',
     assert.ok(port, `spec id ${expected.id} is not registered`);
     assert.equal(port.id, expected.id, `${expected.id}: id is not the spec id`);
     assert.equal(port.label, expected.label, `${expected.id}: label is not the spec's title`);
-    assert.equal(port.description, expected.description, `${expected.id}: description is not the spec's text`);
+    // specText, not the raw spec text: Task 9 repaired the double-encoded
+    // characters in the module's rule text and left the spec file alone.
+    assert.equal(port.description, specText(expected.description), `${expected.id}: description is not the spec's text`);
     assert.equal(port.specGroup, expected.specGroup, `${expected.id}: specGroup must be ${expected.specGroup}`);
     assert.equal(port.advisory === true, expected.advisory, `${expected.id}: the advisory tag must match the spec`);
   }
   const stubs = impeccablePorts.filter((port) => port.implemented === false);
   console.log(
-    `${spec.length} spec ids registered once each, label/description/specGroup verbatim; `
+    `${spec.length} spec ids registered once each, label/description/specGroup verbatim (description modulo the Task 9 mojibake repair); `
     + `${stubs.length} registered-TODO stubs, ${impeccablePorts.length - stubs.length} already implemented by the fork`,
   );
 });
@@ -333,7 +354,9 @@ test('the module carries the spec\'s stub facts (id, label, description, specGro
   for (const port of impeccablePorts) {
     const expected = byId.get(port.id);
     for (const field of ['label', 'description', 'specGroup']) {
-      assert.equal(normalize(port[field]), normalize(expected[field]), `${port.id}: ${field} is not the spec's own text`);
+      // specText, not normalize: Task 9 repaired the double-encoded characters
+      // in the module's rule text and left the spec file alone.
+      assert.equal(normalize(port[field]), specText(expected[field]), `${port.id}: ${field} is not the spec's own text`);
     }
     assert.equal(port.advisory === true, expected.advisory, `${port.id}: the advisory tag must match the spec`);
   }
@@ -363,7 +386,10 @@ test('regenerating the stub facts cannot clobber the hand-maintained module: sam
     for (const fact of stubFacts) {
       const port = byId.get(fact.id);
       for (const field of ['label', 'description', 'specGroup', 'family']) {
-        assert.deepEqual(fact[field], port[field], `${fact.id}: the generated ${field} differs from the module's`);
+        // The generator renders the spec's text, mojibake included (Task 9
+        // repaired only the module's rule text), so the generated side goes
+        // through the same documented repair before the comparison.
+        assert.deepEqual(specText(fact[field]), normalize(port[field]), `${fact.id}: the generated ${field} differs from the module's`);
       }
       assert.equal(fact.advisory === true, port.advisory === true, `${fact.id}: the generated advisory flag differs from the module's`);
       if (typeof port.implemented === 'string') {

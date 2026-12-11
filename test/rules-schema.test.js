@@ -21,7 +21,7 @@ const LIST_RULES_SCRIPT = path.join(ENGINE_DIR, 'list-rules.js');
 const FORK_SCRIPT = path.join(ENGINE_DIR, 'detect.js');
 const FIXTURES_DIR = path.join(REPO_ROOT, 'vendor', 'unslop', 'test', 'fixtures');
 
-const { rules, formatRules } = require(LIST_RULES_SCRIPT);
+const { rules, formatRules, loadPorts, mergedRegistry } = require(LIST_RULES_SCRIPT);
 const { runEngine, relFromRepo } = require('./fork.test.js');
 
 // The merged schema, pinned from the plan (not imported from the implementation,
@@ -216,10 +216,21 @@ test('list-rules prints the full registry, every id included', () => {
   console.log(`list-rules prints all ${rules.length} ids; --json agrees`);
 });
 
-test('docs under the skill reference no rule id that is not registered', () => {
+test('docs under the skill reference no rule id that is not registered', async () => {
   const docs = [path.join(SKILL_DIR, 'SKILL.md'), ...markdownFiles(path.join(SKILL_DIR, 'reference'))];
   assert.ok(docs.length > 0, 'expected SKILL.md to exist');
-  const ids = new Set(rules.map((rule) => rule.id));
+  // The registry, not only the fork (Task 9): the docs cite ported impeccable
+  // rules as well as the forked ones - the engine ships both - so an id
+  // resolves against every registered rule: the 45 fork rules, the 8
+  // implemented ports and the 52 registered-TODO stubs. An id outside that set
+  // fails exactly as before; the universe is wider, never shorter, and the fork
+  // side is asserted present below so the check cannot be weakened by dropping
+  // ids from it.
+  const registered = mergedRegistry(await loadPorts());
+  const ids = new Set(registered.map((rule) => rule.id));
+  for (const rule of rules) {
+    assert.ok(ids.has(rule.id), `the merged registry lost the fork rule ${rule.id}`);
+  }
   const unknown = [];
   for (const doc of docs) {
     for (const token of backtickedTokens(fs.readFileSync(doc, 'utf8'))) {
@@ -227,7 +238,56 @@ test('docs under the skill reference no rule id that is not registered', () => {
     }
   }
   assert.deepEqual(unknown, [], `backticked rule-id-shaped tokens that are not registered rules:\n${unknown.join('\n')}`);
-  console.log(`doc consistency ok across ${docs.length} file(s): ${docs.map((d) => relFromRepo(d)).join(', ')}`);
+  console.log(`doc consistency ok across ${docs.length} file(s) against ${ids.size} registered ids: ${docs.map((d) => relFromRepo(d)).join(', ')}`);
+});
+
+// Task 9: the ported rules were transcribed from vendor/impeccable-rules.txt,
+// whose typographic characters are double-encoded in the spec file itself (an
+// em dash reads as the three characters U+0393 U+00C7 U+00F6). The Task 9
+// repair rewrote every rule text to the characters the spec means. These are
+// the offending code points, pinned here explicitly so a re-transcription, a
+// bad merge or a regenerated stub brings them back as a failing test rather
+// than as quiet mojibake in a user-facing rule description.
+const MOJIBAKE_SEQUENCES = [
+  { text: '\u0393\u00c7\u00f6', name: 'a double-encoded em dash' },
+  { text: '\u0393\u00c7\u00f4', name: 'a double-encoded en dash' },
+  { text: '\u251c\u00f9', name: 'a double-encoded multiplication sign' },
+];
+
+test('no rule text in the registry carries the double-encoded characters', async () => {
+  const { pathToFileURL } = require('node:url');
+  const portsPath = pathToFileURL(path.join(ENGINE_DIR, 'rules-impeccable.mjs')).href;
+  const { impeccablePorts } = await import(portsPath);
+  // Every field a user can read as rule text: the fork rules' message and fix,
+  // the ports' label, description, message and fix. Ids and enums are ASCII
+  // kebab-case and are not rule text.
+  const fields = [];
+  for (const rule of rules) {
+    fields.push([`fork ${rule.id} message`, rule.message]);
+    fields.push([`fork ${rule.id} fix`, rule.fix]);
+  }
+  for (const port of impeccablePorts) {
+    fields.push([`port ${port.id} label`, port.label]);
+    fields.push([`port ${port.id} description`, port.description]);
+    if (port.message) fields.push([`port ${port.id} message`, port.message]);
+    if (port.fix) fields.push([`port ${port.id} fix`, port.fix]);
+  }
+  const offenders = [];
+  for (const [where, text] of fields) {
+    for (const sequence of MOJIBAKE_SEQUENCES) {
+      if (typeof text === 'string' && text.includes(sequence.text)) {
+        offenders.push(`${where}: ${sequence.name}`);
+      }
+    }
+  }
+  assert.deepEqual(offenders, [], `double-encoded characters in rule text:\n${offenders.join('\n')}`);
+  // The repair itself, pinned on the two rules that carried the non-dash
+  // sequences: the real characters now stand where the mojibake was.
+  const flat = impeccablePorts.find((port) => port.id === 'flat-type-hierarchy');
+  assert.ok(flat.description.includes('\u00d7'), 'flat-type-hierarchy must carry a real multiplication sign');
+  const border = impeccablePorts.find((port) => port.id === 'border-accent-on-rounded');
+  assert.ok(border.description.includes('\u2014'), 'border-accent-on-rounded must carry a real em dash');
+  console.log(`rule text clean: ${fields.length} text fields over ${rules.length} fork rules and ${impeccablePorts.length} ports, no ${MOJIBAKE_SEQUENCES.length} mojibake sequences`);
 });
 
 test('the Task 3 baseline fixture counts still hold for the fork-original rules (no matcher drift)', () => {

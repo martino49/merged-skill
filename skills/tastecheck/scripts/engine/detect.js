@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 "use strict";
 
-// Dr. Unslopovich's static detector. Reads mobile source (SwiftUI, UIKit,
+// tastecheck's static detector. Reads mobile source (SwiftUI, UIKit,
 // Jetpack Compose, Android XML, React Native, Expo, Flutter, Ionic) and flags
 // patterns that make an app look generated or behave like a website.
 // No dependencies, no network, no model. It reads code; it never runs the app.
@@ -7806,7 +7806,7 @@ function formatText(result) {
   if (findings.length === 0) {
     out.push(filesScanned === 0 && result.message
       ? result.message
-      : `Dr. Unslopovich found nothing in ${counted(filesScanned, "file")}. Suspicious, but fine.`);
+      : `tastecheck found nothing in ${counted(filesScanned, "file")}. Suspicious, but fine.`);
   } else {
     const count = (s) => findings.filter((f) => f.severity === s).length;
     const files = new Set(findings.map((f) => f.file)).size;
@@ -7890,7 +7890,7 @@ function toSarif(result) {
       tool: {
         driver: {
           name: "tastecheck",
-          // The rules fork from Dr. Unslopovich's detector, so the SARIF tool
+          // The rules fork from unslop-anything's detector, so the SARIF tool
           // keeps pointing at the upstream repository it came from.
           informationUri: "https://github.com/erkamyaman/unslop-anything",
           rules: rules.map((r) => ({
