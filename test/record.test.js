@@ -30,10 +30,18 @@ const UPSTREAM_STATE_DIR = '.unslop-anything';
 const { extract } = require(RECORD_SCRIPT);
 
 // The fixture project as a throwaway copy, so a run can record, edit and check
-// inside it without touching the fixture itself.
+// inside it without touching the fixture itself. The copy itself runs before
+// the caller's try, so it cleans up after itself: a cpSync failure rethrows
+// with the half-made directory removed, or every caller would leak a temp dir
+// it never got the chance to delete.
 function fixtureCopy(name) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), `tastecheck-record-${name}-`));
-  fs.cpSync(FIXTURE, dir, { recursive: true });
+  try {
+    fs.cpSync(FIXTURE, dir, { recursive: true });
+  } catch (err) {
+    fs.rmSync(dir, { recursive: true, force: true });
+    throw err;
+  }
   return dir;
 }
 

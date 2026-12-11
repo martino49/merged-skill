@@ -1,7 +1,7 @@
 ---
 name: tastecheck
 description: Use when an app or a site looks generic or AI-made, when a mobile app feels like a website in a phone, or when asked to review, audit, critique, check, unslop, polish, restyle, redesign, or make screens feel native or designed. The skill finds and fixes UI that looks AI-generated, vibe-coded, or template-looking in native mobile apps (SwiftUI, Jetpack Compose, Flutter, React Native) and in web apps and websites.
-argument-hint: "[critique | audit | treat | style <name> | chart] [screens, pages, or path]"
+argument-hint: "[critique | audit | follow-up | treat | style <name> | chart] [screens, pages, or path]"
 ---
 
 # tastecheck
@@ -17,8 +17,9 @@ Users don't leave over a purple gradient. They leave over a slow list, a moved b
 | Verb | What it does | Reference |
 |---|---|---|
 | `critique [scope]` | The scored review: your own read, then the detector, then diagnosis and scores. No edits. The default for "review", "check", "critique", "audit" used loosely, "what do you think". | [reference/critique.md](reference/critique.md) |
+| `follow-up [scope]` | `critique` run against the newest earlier visit for the same scope: the same scored review, then the before and after scores side by side. No edits. The default for "follow-up", "is it better", "re-check". | [reference/critique.md](reference/critique.md) |
 | `audit [scope]` | The technical quality report: a11y, native fit, performance leads, truthfulness, implementation integrity, scored 0 to 4 per dimension. No fixes. | [reference/audit.md](reference/audit.md) |
-| `treat [scope]` | Diagnose, agree a direction, fix at the source, verify. The only verb that edits. The default for "fix", "unslop", "polish", "make it native", "redesign". | [reference/treat.md](reference/treat.md) |
+| `treat [scope]` | Diagnose, agree a direction, fix at the source, verify. The only verb that edits. The default for "fix", "unslop", "polish", "restyle", "make it native", "redesign" (a named style system still means `style <name>`). | [reference/treat.md](reference/treat.md) |
 | `style <name> [scope]` | `treat` with a ready-made design system: `material-you`, `ios-native`, `monochrome`, or `editorial`. With no name, or an unknown name, print the table in [reference/styles.md](reference/styles.md) and ask which one. | [reference/styles.md](reference/styles.md) and the named style's file |
 | `chart` | Write or refresh the project's standing context file, `.tastecheck/context.md`: product, audience, platform, brand decisions, accepted exceptions. | [reference/context.md](reference/context.md) |
 
@@ -28,7 +29,7 @@ With no verb and no clear intent, ask which one in a single line. With a clear i
 
 Each verb runs only the steps it needs:
 
-- `critique` and `audit`: steps 1 to 8, then 12. No edits.
+- `critique`, `follow-up` and `audit`: steps 1 to 8, then 12. No edits.
 - `treat`: every step.
 - `style`: every step, with [reference/styles.md](reference/styles.md) and the named style's file read before step 1.
 - `chart`: steps 1 and 2, then write the context file as [reference/context.md](reference/context.md) describes and stop.

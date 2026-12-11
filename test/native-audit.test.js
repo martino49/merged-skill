@@ -333,7 +333,7 @@ test('every native fixture file matches the vendored engine record for record', 
       ported,
       [],
       `REVIEW-FOCUS-#1: a ported impeccable rule fired on the native fixture ${rel} ` +
-      `(${JSON.stringify(forkOriginalRecords(ported))}). The ports are web-platform-gated; ` +
+      `(${ported.map((finding) => finding.rule).join(', ')}). The ports are web-platform-gated; ` +
       `a native fixture must never reach them.`,
     );
 

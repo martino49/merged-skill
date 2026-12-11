@@ -245,7 +245,7 @@ test('docs under the skill reference no rule id that is not registered', async (
 // whose typographic characters are double-encoded in the spec file itself (an
 // em dash reads as the three characters U+0393 U+00C7 U+00F6). The Task 9
 // repair rewrote every rule text to the characters the spec means. These are
-// the offending code points, pinned here explicitly so a re-transcription, a
+// the offending sequences, pinned here explicitly so a re-transcription, a
 // bad merge or a regenerated stub brings them back as a failing test rather
 // than as quiet mojibake in a user-facing rule description.
 const MOJIBAKE_SEQUENCES = [
@@ -254,40 +254,67 @@ const MOJIBAKE_SEQUENCES = [
   { text: '\u251c\u00f9', name: 'a double-encoded multiplication sign' },
 ];
 
-test('no rule text in the registry carries the double-encoded characters', async () => {
+// The class guard (Task 14, carried fix-wave): pinning three sequences only
+// catches the mojibake we already know about. The registry's rule text carries
+// exactly three non-ASCII characters in total, so the honest check is a class
+// check - any non-ASCII code point outside this allowlist fails, by location.
+// The allowlist is enumerated from the live registry, not guessed: the
+// multiplication sign (1.25×), the en dash and the em dash of the spec's own
+// prose, transcribed correctly after the Task 9 repair. No rule text carries
+// a curly quote, an accent or a CJK character, and none may start.
+const LEGITIMATE_NON_ASCII = ['\u00d7', '\u2013', '\u2014'];
+
+test('no rule text in the registry carries the double-encoded characters, nor any non-ASCII outside the allowlist', async () => {
   const { pathToFileURL } = require('node:url');
   const portsPath = pathToFileURL(path.join(ENGINE_DIR, 'rules-impeccable.mjs')).href;
   const { impeccablePorts } = await import(portsPath);
-  // Every field a user can read as rule text: the fork rules' message and fix,
-  // the ports' label, description, message and fix. Ids and enums are ASCII
-  // kebab-case and are not rule text.
+  // Every field a user can read as rule text, by walking every string field
+  // of every record (fork and port alike): label, description, message, fix,
+  // and any text field a future rule adds, so the check cannot be dodged by
+  // putting mojibake in a field this test used not to name.
   const fields = [];
-  for (const rule of rules) {
-    fields.push([`fork ${rule.id} message`, rule.message]);
-    fields.push([`fork ${rule.id} fix`, rule.fix]);
-  }
-  for (const port of impeccablePorts) {
-    fields.push([`port ${port.id} label`, port.label]);
-    fields.push([`port ${port.id} description`, port.description]);
-    if (port.message) fields.push([`port ${port.id} message`, port.message]);
-    if (port.fix) fields.push([`port ${port.id} fix`, port.fix]);
-  }
+  const collect = (record, where) => {
+    const visit = (value, at) => {
+      if (typeof value === 'string') fields.push([`${where} ${at}`, value]);
+      else if (Array.isArray(value)) value.forEach((entry, i) => visit(entry, `${at}[${i}]`));
+    };
+    for (const [key, value] of Object.entries(record)) visit(value, key);
+  };
+  rules.forEach((rule) => collect(rule, `fork ${rule.id}`));
+  impeccablePorts.forEach((port) => collect(port, `port ${port.id}`));
+
+  // 1. The class check: any non-ASCII outside the allowlist is either the
+  //    mojibake class (its pieces are U+0393, U+00C7, U+00F6, U+251C, U+00F9)
+  //    or an uninvited character, and each is named with its location.
   const offenders = [];
   for (const [where, text] of fields) {
-    for (const sequence of MOJIBAKE_SEQUENCES) {
-      if (typeof text === 'string' && text.includes(sequence.text)) {
-        offenders.push(`${where}: ${sequence.name}`);
+    for (const ch of text) {
+      if (ch.codePointAt(0) > 127 && !LEGITIMATE_NON_ASCII.includes(ch)) {
+        offenders.push(`${where}: U+${ch.codePointAt(0).toString(16).toUpperCase().padStart(4, '0')} ${JSON.stringify(ch)}`);
       }
     }
   }
-  assert.deepEqual(offenders, [], `double-encoded characters in rule text:\n${offenders.join('\n')}`);
+  assert.deepEqual(offenders, [], `non-ASCII outside the allowlist in rule text:\n${offenders.join('\n')}`);
+
+  // 2. The three repaired sequences stay pinned by name, exactly as before.
+  const mojibake = [];
+  for (const [where, text] of fields) {
+    for (const sequence of MOJIBAKE_SEQUENCES) {
+      if (typeof text === 'string' && text.includes(sequence.text)) {
+        mojibake.push(`${where}: ${sequence.name}`);
+      }
+    }
+  }
+  assert.deepEqual(mojibake, [], `double-encoded characters in rule text:\n${mojibake.join('\n')}`);
+
   // The repair itself, pinned on the two rules that carried the non-dash
   // sequences: the real characters now stand where the mojibake was.
   const flat = impeccablePorts.find((port) => port.id === 'flat-type-hierarchy');
   assert.ok(flat.description.includes('\u00d7'), 'flat-type-hierarchy must carry a real multiplication sign');
   const border = impeccablePorts.find((port) => port.id === 'border-accent-on-rounded');
   assert.ok(border.description.includes('\u2014'), 'border-accent-on-rounded must carry a real em dash');
-  console.log(`rule text clean: ${fields.length} text fields over ${rules.length} fork rules and ${impeccablePorts.length} ports, no ${MOJIBAKE_SEQUENCES.length} mojibake sequences`);
+  console.log(`rule text clean: ${fields.length} text fields over ${rules.length} fork rules and ${impeccablePorts.length} ports, ` +
+    `no ${MOJIBAKE_SEQUENCES.length} mojibake sequences, and every non-ASCII code point is one of the ${LEGITIMATE_NON_ASCII.length} allowed characters`);
 });
 
 test('the Task 3 baseline fixture counts still hold for the fork-original rules (no matcher drift)', () => {

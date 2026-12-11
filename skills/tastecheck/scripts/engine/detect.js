@@ -7656,11 +7656,13 @@ function inlineIgnoreDirectives(text, file, registry) {
       const rules = m[1] ? m[1].split(/\s*,\s*|\s+/) : null;
       // A directive naming rule ids silences one of them when at least one is
       // real. A bare directive silences the line when the comment closes right
-      // after it, which lineMatchesIgnoreDirective already decides (the rule
-      // id it is handed does not matter on the bare path).
+      // after it, which lineMatchesIgnoreDirective already decides. The id
+      // handed over on the bare path is deliberately one no rule can ever
+      // carry - "__probe__" - because the bare path never reads it: the probe
+      // is only about whether the comment closes right after the directive.
       const capable = rules
         ? rules.some((id) => known.has(id))
-        : lineMatchesIgnoreDirective(line, registry.length ? registry[0].id : "any-rule");
+        : lineMatchesIgnoreDirective(line, "__probe__");
       if (!capable) continue;
       out.push({
         kind: "inline",
@@ -8050,7 +8052,12 @@ function sarifUri(file) {
 // naming a ported rule id resolves against the driver's own rule list instead
 // of dangling without a ruleIndex. main() hands it the fork rules plus the
 // implemented ports; callers that pass nothing keep the fork-only default.
-function toSarif(result, registry = rules) {
+// `audit` is the waiver audit's verdict when --report-unused-ignores is on:
+// {refused, stale} counts. It is the one thing that can fail a scan that has
+// no findings at all, so the log has to say so - an empty results array with
+// executionSuccessful true is exactly "clean" to a code-scanning consumer,
+// and a run the CLI exits 2 on is not clean.
+function toSarif(result, registry = rules, audit = null) {
   const index = new Map(registry.map((r, i) => [r.id, i]));
   const notifications = result.unreadable.map((file) => ({
     level: "error",
@@ -8059,6 +8066,22 @@ function toSarif(result, registry = rules) {
   }));
   if (result.filesScanned === 0 && !result.unreadable.length) {
     notifications.push({ level: "error", message: { text: result.message } });
+  }
+  if (audit && audit.refused) {
+    // A reason-less inline ignore is bad input: the run exits 1, so the log
+    // reads as failed too, with the same refused count the stderr block names.
+    notifications.push({
+      level: "error",
+      message: { text: `${audit.refused} inline ignore(s) refused (no reason). Say why each rule stays.` },
+    });
+  }
+  if (audit && audit.stale) {
+    // Stale waivers exit 2 with zero findings: mark the invocation failed so
+    // the log can never be read as a clean run, and name the problem.
+    notifications.push({
+      level: "error",
+      message: { text: `${audit.stale} ignore waiver(s) no longer swallow any finding. Delete each one, or say why it stays.` },
+    });
   }
   const invocation = { executionSuccessful: !notifications.length };
   const skippedNotes = result.skipped.map((file) => ({
@@ -8189,8 +8212,6 @@ async function main(argv) {
         return 1;
       }
       ignoreRules.push(...ids);
-    } else if (a === "--report-unused-ignores") {
-      // A flag with no value: the audit itself switches it on.
     } else if (a === "--sarif") {
       // The value is a file only when it looks like one, so `--sarif src/` still scans src/.
       if (sarifSeen) {
@@ -8201,7 +8222,10 @@ async function main(argv) {
       const value = args[i + 1];
       if (value && !value.startsWith("--") && /\.(sarif|json)$/i.test(value)) sarifFile = args[++i];
     } else if (!a.startsWith("-")) targets.push(a);
-    else if (!["--json", "--include-tests"].includes(a)) {
+    // The flags with no value: --json and --include-tests switch output on,
+    // --report-unused-ignores switches the waiver audit on (read from argv
+    // above, before this loop).
+    else if (!["--json", "--include-tests", "--report-unused-ignores"].includes(a)) {
       console.error(`Unknown option ${a}\n\n${USAGE}`);
       return 1;
     }
@@ -8225,10 +8249,19 @@ async function main(argv) {
     console.error(result.message);
     return 1;
   }
+  // The ignore audit's verdict, decided once here and read by both the SARIF
+  // writer below and the exit path further down, so a log written for an
+  // exit-2 (stale waivers, zero findings) run can never read as a clean one.
+  const auditVerdict = reportUnusedIgnores && result.unusedIgnores
+    ? {
+        refused: result.unusedIgnores.filter((entry) => entry.refused).length,
+        stale: result.unusedIgnores.filter((entry) => entry.stale).length,
+      }
+    : null;
   if (sarif) {
     // The log declares the registry the scan ran: fork rules plus the
     // implemented ports, so a ported rule's result resolves in the driver.
-    const text = toSarif(result, portRules.length ? rules.concat(portRules) : rules);
+    const text = toSarif(result, portRules.length ? rules.concat(portRules) : rules, auditVerdict);
     if (sarifFile) {
       const temp = `${sarifFile}.${process.pid}.tmp`;
       try {
@@ -8256,7 +8289,9 @@ async function main(argv) {
   // error exit. A reason-less inline ignore is refused as bad input (exit 1,
   // like every other malformed waiver); a waiver that swallowed nothing fails
   // the run (exit 2) whatever --fail-on says, because it is a hygiene failure
-  // about the waiver, not a finding about the code.
+  // about the waiver, not a finding about the code. The stderr block needs
+  // the entries themselves; the counts it derives here are the ones the SARIF
+  // writer above already carried, so the two surfaces cannot disagree.
   if (reportUnusedIgnores && result.unusedIgnores) {
     const refused = result.unusedIgnores.filter((entry) => entry.refused);
     const stale = result.unusedIgnores.filter((entry) => entry.stale);

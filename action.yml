@@ -6,7 +6,7 @@ branding:
 
 inputs:
   path:
-    description: "Space-separated paths to scan, relative to the workspace. Default: ."
+    description: "Space-separated paths to scan, relative to the workspace. A path with a space in it is not supported; glob characters (*, ?, [) are passed to the detector literally, not expanded by the shell. Default: ."
     required: false
     default: "."
   fail-on:
@@ -50,8 +50,14 @@ runs:
       run: |
         CLI="$GITHUB_ACTION_PATH/skills/tastecheck/scripts/cli.js"
         set -- detect
-        # Space-separated: a path with a space in it is not supported.
+        # Space-separated: word splitting gives the paths, and -f turns the
+        # shell's globbing off around the loop so a path that happens to hold
+        # a glob character (*, ?, [) reaches the detector literally instead of
+        # expanding against the workspace. A path with a space in it is not
+        # supported either way (the input is space-separated by contract).
+        set -f
         for entry in $INPUT_PATH; do set -- "$@" "$entry"; done
+        set +f
         set -- "$@" --fail-on "$INPUT_FAIL_ON"
         if [ -n "$INPUT_PLATFORM" ]; then
           set -- "$@" --platform "$INPUT_PLATFORM"
