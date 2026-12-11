@@ -263,31 +263,41 @@ test('--sarif to stdout stays parseable on exit 2', () => {
 // the stale waivers, exactly like the unscanable-target log below.
 test('a stale-waiver SARIF log never reads as clean: failed invocation, empty results, named notification', () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'tastecheck-cli-sarif-stale-'));
-  const stale = slopProject('stale-sarif', INLINE_STALE);
-  const log = path.join(dir, 'stale.sarif');
-  const run = runCli(['detect', stale, '--sarif', log, '--report-unused-ignores']);
-  assert.equal(run.status, 2, run.stderr);
-  assert.ok(fs.existsSync(log), 'the log is written even when the exit comes from the waiver audit');
+  let stale = null;
+  let refused = null;
+  try {
+    stale = slopProject('stale-sarif', INLINE_STALE);
+    const log = path.join(dir, 'stale.sarif');
+    const run = runCli(['detect', stale, '--sarif', log, '--report-unused-ignores']);
+    assert.equal(run.status, 2, run.stderr);
+    assert.ok(fs.existsSync(log), 'the log is written even when the exit comes from the waiver audit');
 
-  const sarif = JSON.parse(fs.readFileSync(log, 'utf8'));
-  assert.equal(sarif.version, '2.1.0');
-  assert.equal(sarif.runs[0].results.length, 0, 'the stale waiver is not a code finding: no results');
-  const [invocation] = sarif.runs[0].invocations;
-  assert.equal(invocation.executionSuccessful, false, 'a run the CLI exits 2 on must not claim a successful invocation');
-  assert.ok(Array.isArray(invocation.toolExecutionNotifications) && invocation.toolExecutionNotifications.length > 0,
+    const sarif = JSON.parse(fs.readFileSync(log, 'utf8'));
+    assert.equal(sarif.version, '2.1.0');
+    assert.equal(sarif.runs[0].results.length, 0, 'the stale waiver is not a code finding: no results');
+    const [invocation] = sarif.runs[0].invocations;
+    assert.equal(invocation.executionSuccessful, false, 'a run the CLI exits 2 on must not claim a successful invocation');
+    assert.ok(Array.isArray(invocation.toolExecutionNotifications) && invocation.toolExecutionNotifications.length > 0,
     'the failed invocation must carry a notification');
-  const text = JSON.stringify(invocation.toolExecutionNotifications);
-  assert.match(text, /no longer swallow any finding/, 'the notification names the stale-waiver problem');
-  assert.equal(JSON.stringify(sarif).includes('executionSuccessful":true'), false);
+    const text = JSON.stringify(invocation.toolExecutionNotifications);
+    assert.match(text, /no longer swallow any finding/, 'the notification names the stale-waiver problem');
+    assert.equal(JSON.stringify(sarif).includes('executionSuccessful":true'), false);
 
-  // A refused reason-less ignore is bad input (exit 1): its log fails too.
-  const refused = slopProject('refused-sarif', INLINE_REASONLESS);
-  const refusedLog = path.join(dir, 'refused.sarif');
-  const refusedRun = runCli(['detect', refused, '--sarif', refusedLog, '--report-unused-ignores']);
-  assert.equal(refusedRun.status, 1, refusedRun.stderr);
-  const refusedSarif = JSON.parse(fs.readFileSync(refusedLog, 'utf8'));
-  assert.equal(refusedSarif.runs[0].invocations[0].executionSuccessful, false);
-  assert.match(JSON.stringify(refusedSarif.runs[0].invocations[0].toolExecutionNotifications), /refused \(no reason\)/);
+    // A refused reason-less ignore is bad input (exit 1): its log fails too.
+    refused = slopProject('refused-sarif', INLINE_REASONLESS);
+    const refusedLog = path.join(dir, 'refused.sarif');
+    const refusedRun = runCli(['detect', refused, '--sarif', refusedLog, '--report-unused-ignores']);
+    assert.equal(refusedRun.status, 1, refusedRun.stderr);
+    const refusedSarif = JSON.parse(fs.readFileSync(refusedLog, 'utf8'));
+    assert.equal(refusedSarif.runs[0].invocations[0].executionSuccessful, false);
+    assert.match(JSON.stringify(refusedSarif.runs[0].invocations[0].toolExecutionNotifications), /refused \(no reason\)/);
+  } finally {
+    // Both the log directory and the two throwaway projects are this test's
+    // own temp: the fix-wave's temp-leak rule applies to the test it added too.
+    fs.rmSync(dir, { recursive: true, force: true });
+    if (stale) fs.rmSync(stale, { recursive: true, force: true });
+    if (refused) fs.rmSync(refused, { recursive: true, force: true });
+  }
 });
 
 // ---------- 3. stale waivers ----------

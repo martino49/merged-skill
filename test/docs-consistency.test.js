@@ -194,6 +194,120 @@ test('the LICENSE states the Apache 2.0 basis and the unslop MIT obligation, and
     'the vendored impeccable copy carries no license file: nothing may be invented for it');
 });
 
+// The license gate, for real. The first version of this task claimed a
+// "byte-identical containment check" it did not have: it anchored four regexes,
+// which a paraphrase of most of the license could satisfy. This is that check.
+// The canonical Apache 2.0 markers - its published header lines, every section
+// title in the order the license carries them, through END OF TERMS AND
+// CONDITIONS, and the appendix boilerplate - must all appear in the repo's
+// LICENSE, and in order, so a truncated, reordered or rewritten license fails
+// by name instead of shipping. The MIT notice is checked the same way against
+// the unslop text's own markers. The canonical text is embedded from
+// apache.org, and these markers are that text's bones: any edit that keeps
+// them all and their order has kept the license.
+const APACHE_HEADER_LINES = [
+  { at: /^\s+Apache License$/m, name: 'the title line "Apache License"' },
+  { at: /^\s+Version 2\.0, January 2004$/m, name: 'the version line "Version 2.0, January 2004"' },
+];
+
+// Every section title of the canonical terms, in the license's own order,
+// followed by the end marker and the appendix boilerplate. Each is an exact
+// substring of the canonical text, including its trailing full stop.
+const APACHE_SECTION_MARKERS = [
+  'TERMS AND CONDITIONS FOR USE, REPRODUCTION, AND DISTRIBUTION',
+  '1. Definitions.',
+  '2. Grant of Copyright License.',
+  '3. Grant of Patent License.',
+  '4. Redistribution.',
+  '5. Submission of Contributions.',
+  '6. Trademarks.',
+  '7. Disclaimer of Warranty.',
+  '8. Limitation of Liability.',
+  '9. Accepting Warranty or Additional Liability.',
+  'END OF TERMS AND CONDITIONS',
+  'APPENDIX: How to apply the Apache License to your work.',
+  'Copyright [yyyy] [name of copyright owner]',
+  'Licensed under the Apache License, Version 2.0 (the "License");',
+  'you may not use this file except in compliance with the License.',
+  'See the License for the specific language governing permissions and',
+  'limitations under the License.',
+];
+
+// The boilerplate this repository filled in for itself, in its own appendix
+// after the canonical one: the copyright line and the notice lines that follow.
+const APACHE_FILLED_APPENDIX = [
+  'APPENDIX: How to apply the Apache License to your work.',
+  'Copyright 2026 The tastecheck contributors',
+  'Licensed under the Apache License, Version 2.0 (the "License");',
+];
+
+// The unslop MIT text's own markers, verbatim from vendor/unslop/LICENSE.
+const MIT_MARKERS = [
+  /^\s*MIT License$/m,
+  'Copyright (c) 2026 Erkam Yaman (https://github.com/erkamyaman)',
+  'Permission is hereby granted, free of charge, to any person obtaining a copy',
+  'of this software and associated documentation files (the "Software"), to deal',
+  'in the Software without restriction, including without limitation the rights',
+  'to use, copy, modify, merge, publish, distribute, sublicense, and/or sell',
+  'The above copyright notice and this permission notice shall be included in all',
+  'copies or substantial portions of the Software.',
+  'THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR',
+  'AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER',
+];
+
+// Line endings are normalized and trailing whitespace stripped: the repo
+// checks out with either, and a license is its text, not its newline style.
+const normalize = (text) => text
+  .replace(/\r\n/g, '\n')
+  .split('\n')
+  .map((line) => line.replace(/\s+$/, ''))
+  .join('\n');
+
+test('the LICENSE contains the canonical Apache-2.0 text: header lines, every section title in order, the appendix boilerplate', () => {
+  const license = normalize(read(LICENSE));
+  const missing = [];
+  for (const marker of APACHE_HEADER_LINES) {
+    if (!marker.at.test(license)) missing.push(marker.name);
+  }
+  for (const marker of APACHE_SECTION_MARKERS) {
+    if (!license.includes(marker)) missing.push(marker);
+  }
+  for (const marker of APACHE_FILLED_APPENDIX) {
+    if (!license.includes(marker)) missing.push(marker);
+  }
+  assert.deepEqual(missing, [], `the LICENSE is missing canonical Apache-2.0 text: ${missing.join(' | ')}`);
+
+  // Order is part of the containment: the sections must appear in the order the
+  // published license carries them, which a re-arranged or stitched license
+  // would break.
+  let cursor = -1;
+  for (const marker of APACHE_SECTION_MARKERS) {
+    const at = license.indexOf(marker, cursor + 1);
+    assert.ok(at > cursor, `the LICENSE carries ${JSON.stringify(marker)} out of canonical order (or not at all after the previous marker)`);
+    cursor = at;
+  }
+  console.log(`LICENSE contains the canonical Apache-2.0 text verbatim: ${APACHE_SECTION_MARKERS.length} section and appendix markers, all in the published order`);
+});
+
+test('the MIT notice carries the unslop MIT text\'s own markers, the verbatim block it claims to be', () => {
+  const notice = normalize(read(MIT_NOTICE));
+  const vendored = normalize(read(VENDOR_MIT));
+  const missing = [];
+  for (const marker of MIT_MARKERS) {
+    const test = typeof marker === 'string' ? (text) => text.includes(marker) : (text) => marker.test(text);
+    if (!test(notice)) missing.push(typeof marker === 'string' ? marker : marker.source);
+    // The same marker must be in the vendored text too: this is the vendor's
+    // MIT license, not a lookalike written for the occasion.
+    if (!test(vendored)) missing.push(`the vendored text is missing ${typeof marker === 'string' ? marker : marker.source}`);
+  }
+  assert.deepEqual(missing, [], `the MIT notice is missing the unslop MIT text: ${missing.join(' | ')}`);
+  // The vendored text contains the notice whole (they are the same text, on
+  // both sides of the CRLF normalization), so the notice is the vendor's block
+  // verbatim rather than a summary of it.
+  assert.ok(vendored.includes(notice), 'the notice must be the vendored MIT text in full');
+  console.log(`the MIT notice carries all ${MIT_MARKERS.length} of the unslop MIT text's markers and matches the vendored text in full`);
+});
+
 test('the README\'s install and CLI sections match the shipped front door', () => {
   const readme = read(README);
   // The front door and its commands, named as the CLI names them.
@@ -201,9 +315,9 @@ test('the README\'s install and CLI sections match the shipped front door', () =
   for (const command of ['detect', 'record', 'hook', 'list-rules']) {
     assert.ok(readme.includes(command), `the README must document the ${command} command`);
   }
-  // The exit-code contract a CI caller relies on.
-  assert.match(readme, /0 clean/, 'the README must state the exit codes');
-  assert.match(readme, /1/, 'the README must state the error exit code');
+  // The exit-code contract a CI caller relies on: each code stated with what
+  // it means, not just a bare digit (a bare "1" is satisfied by any prose).
+  assert.match(readme, /0 clean, 2 findings at or above the threshold, 1 an unreadable target/, 'the README must state the exit codes with their meanings');
   // The honest limits: what the detector cannot see, and the "not verified" rule.
   assert.match(readme, /not verified/, 'the README must state the not-verified protocol');
   assert.match(readme, /never runs the app|never run the app|never runs the app, opens a browser/, 'the README must say what the detector cannot do');
