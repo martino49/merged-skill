@@ -1,0 +1,248 @@
+{
+  "version": 1,
+  "filesScanned": 8,
+  "unreadable": [],
+  "skipped": [],
+  "findings": [
+    {
+      "rule": "slop-gradient",
+      "family": "looks-generated",
+      "severity": "noticeable",
+      "file": "merged-skill\\skills\\tastecheck\\scripts\\engine\\detect.js",
+      "line": 3153,
+      "snippet": "for (const m of matches(/(?<!<\\/)(?:LinearGradient|linearGradient|RadialGradient|radialGradient|SweepGradient|AngularGra",
+      "message": "Purple, indigo, or pink gradient: the default AI palette.",
+      "fix": "Use a flat surface from the theme. Keep a gradient only if it comes from the brand (logo, icon) and record that as a Keep line under Brand in .tastecheck/chart.md."
+    },
+    {
+      "rule": "gradient-text",
+      "family": "looks-generated",
+      "severity": "noticeable",
+      "file": "merged-skill\\skills\\tastecheck\\scripts\\engine\\detect.js",
+      "line": 3203,
+      "snippet": "const re = /<MaskedView|\\bShaderMask\\s*\\(|\\.foregroundStyle\\(\\s*(?:LinearGradient|\\.linearGradient)|\\.foregroundStyle\\([",
+      "message": "Gradient-filled text.",
+      "fix": "Emphasize with weight or size from the type scale, in a solid theme color."
+    },
+    {
+      "rule": "template-theme",
+      "family": "looks-generated",
+      "severity": "noticeable",
+      "file": "merged-skill\\skills\\tastecheck\\scripts\\engine\\detect.js",
+      "line": 3290,
+      "snippet": ": /seedColor:\\s*Colors\\.deepPurple|0x[fF]{2}(?:6650[aA]4|[dD]0[bB][cC][fF][fF]|6200[eE][eE]|3700[bB]3|[bB][bB]86[fF][cC]",
+      "message": "The project template's default color is still the theme.",
+      "fix": "Pick the brand's own accent and define semantic roles (background, surface, text, accent, destructive). Ask first if that purple has become the brand."
+    },
+    {
+      "rule": "drawer-nav",
+      "family": "native-fit",
+      "severity": "noticeable",
+      "file": "merged-skill\\skills\\tastecheck\\scripts\\engine\\detect.js",
+      "line": 4568,
+      "snippet": "const re = /[\"']line\\.(?:3\\.horizontal|horizontal\\.3)[\"']|\\bIcons\\.(?:(?:AutoMirrored\\.)?(?:Default\\.|Filled\\.|Outlined\\",
+      "message": "Hamburger menu or navigation drawer. It hides the top destinations behind a tap.",
+      "fix": "Ask first. Use tabs for three to five peer destinations; keep a drawer only for many destinations or a large-screen rail."
+    },
+    {
+      "rule": "oops-error",
+      "family": "copy",
+      "severity": "noticeable",
+      "file": "merged-skill\\skills\\tastecheck\\scripts\\engine\\detect.js",
+      "line": 6419,
+      "snippet": "id: \"oops-error\",",
+      "message": "\"Oops\" or \"Something went wrong\": no cause, no next step.",
+      "fix": "Say what failed in the product's words and what the user can do: retry, check the connection, contact support."
+    },
+    {
+      "rule": "oops-error",
+      "family": "copy",
+      "severity": "noticeable",
+      "file": "merged-skill\\skills\\tastecheck\\scripts\\engine\\detect.js",
+      "line": 6424,
+      "snippet": "message: \"\\\"Oops\\\" or \\\"Something went wrong\\\": no cause, no next step.\",",
+      "message": "\"Oops\" or \"Something went wrong\": no cause, no next step.",
+      "fix": "Say what failed in the product's words and what the user can do: retry, check the connection, contact support."
+    },
+    {
+      "rule": "oops-error",
+      "family": "copy",
+      "severity": "noticeable",
+      "file": "merged-skill\\skills\\tastecheck\\scripts\\engine\\detect.js",
+      "line": 6437,
+      "snippet": "for (const m of matches(/\\b(?:wh)?oops\\b|something(?: went| has gone|['\\u2019]s gone) wrong|\\boh no\\b|\\buh[- ]?oh\\b|\\ban",
+      "message": "\"Oops\" or \"Something went wrong\": no cause, no next step.",
+      "fix": "Say what failed in the product's words and what the user can do: retry, check the connection, contact support."
+    },
+    {
+      "rule": "placeholder-content",
+      "family": "truthfulness",
+      "severity": "noticeable",
+      "file": "merged-skill\\skills\\tastecheck\\scripts\\engine\\detect.js",
+      "line": 7074,
+      "snippet": "message: \"Placeholder people or content: a random-avatar service, a placeholder image, Lorem ipsum, John Doe, Acme, or 1",
+      "message": "Placeholder people or content: a random-avatar service, a placeholder image, Lorem ipsum, John Doe, Acme, or 123,456.",
+      "fix": "Use the real person, picture, or number, or mark the slot as a placeholder for the owner to fill. Never put a made-up face beside a quote."
+    },
+    {
+      "rule": "placeholder-content",
+      "family": "truthfulness",
+      "severity": "noticeable",
+      "file": "merged-skill\\skills\\tastecheck\\scripts\\engine\\detect.js",
+      "line": 7088,
+      "snippet": "/\\b(?:John|Jane) Doe\\b|(?<![\\w-])Acme\\s(?:Inc|Corp|Corporation|Co|Ltd|LLC)\\b|(?<![\\w.,])\\$?(?:123,456|1,234,567)(?![\\d,]",
+      "message": "Placeholder people or content: a random-avatar service, a placeholder image, Lorem ipsum, John Doe, Acme, or 123,456.",
+      "fix": "Use the real person, picture, or number, or mark the slot as a placeholder for the owner to fill. Never put a made-up face beside a quote."
+    },
+    {
+      "rule": "img-no-alt",
+      "family": "a11y",
+      "severity": "noticeable",
+      "file": "merged-skill\\skills\\tastecheck\\scripts\\engine\\rules-impeccable.mjs",
+      "line": 404,
+      "snippet": "description: \"<img> tags with empty src, missing src, or placeholder values ship as broken-image boxes. Use real images,",
+      "message": "Image without alt text.",
+      "fix": "Describe what the image shows, or use alt=\"\" for pure decoration."
+    },
+    {
+      "rule": "status-dot",
+      "family": "tasteful-default",
+      "severity": "minor",
+      "file": "merged-skill\\skills\\tastecheck\\scripts\\engine\\detect.js",
+      "line": 3522,
+      "snippet": "for (const b of matches(/[\"'][^\"'\\n]*\\b(?:ant-badge-status-dot|p-badge-dot|el-badge__content)\\b[^\"'\\n]*[\"']/g, code)) hi",
+      "message": "Small colored dot. Decorative dots next to labels are a common generated tell.",
+      "fix": "Keep it only if it shows a real status the user acts on, with a text label or shape, never color alone. Otherwise delete it."
+    },
+    {
+      "rule": "glass-everywhere",
+      "family": "looks-generated",
+      "severity": "minor",
+      "file": "merged-skill\\skills\\tastecheck\\scripts\\engine\\detect.js",
+      "line": 3878,
+      "snippet": "const base = [...matches(/\\.(?:ultraThin|thin|regular|thick|ultraThick)Material\\b|<BlurView\\b|(?<![\\w$])<GlassView\\b|\\bU",
+      "message": "Blur and glass used on several surfaces in one file.",
+      "fix": "Keep system materials behind bars and sheets. Make content surfaces opaque."
+    },
+    {
+      "rule": "sparkle-icon",
+      "family": "looks-generated",
+      "severity": "minor",
+      "file": "merged-skill\\skills\\tastecheck\\scripts\\engine\\detect.js",
+      "line": 3924,
+      "snippet": "message: \"Sparkle icon. It usually marks an AI feature or stands in for meaning.\",",
+      "message": "Sparkle icon. It usually marks an AI feature or stands in for meaning.",
+      "fix": "Use an icon that names the action, or a text label. If it marks an AI feature, make sure that feature is not in the way of the core task."
+    },
+    {
+      "rule": "sparkle-icon",
+      "family": "looks-generated",
+      "severity": "minor",
+      "file": "merged-skill\\skills\\tastecheck\\scripts\\engine\\detect.js",
+      "line": 3946,
+      "snippet": "const mdi = /(?<![\\w-])mdi-creation(?:-outline)?(?![\\w-])|\\bmdiCreation(?:Outline)?\\b|\\b(name|icon)\\s*=\\s*(?:[\"']creatio",
+      "message": "Sparkle icon. It usually marks an AI feature or stands in for meaning.",
+      "fix": "Use an icon that names the action, or a text label. If it marks an AI feature, make sure that feature is not in the way of the core task."
+    },
+    {
+      "rule": "sparkle-icon",
+      "family": "looks-generated",
+      "severity": "minor",
+      "file": "merged-skill\\skills\\tastecheck\\scripts\\engine\\detect.js",
+      "line": 3952,
+      "snippet": "const re = /\\bauto_awesome(?:_(?:rounded|outlined|sharp))?\\b|\\bAutoAwesome(?:Outlined|Rounded|Sharp|TwoTone)?(?:Icon)?\\b",
+      "message": "Sparkle icon. It usually marks an AI feature or stands in for meaning.",
+      "fix": "Use an icon that names the action, or a text label. If it marks an AI feature, make sure that feature is not in the way of the core task."
+    },
+    {
+      "rule": "sparkle-icon",
+      "family": "looks-generated",
+      "severity": "minor",
+      "file": "merged-skill\\skills\\tastecheck\\scripts\\engine\\detect.js",
+      "line": 3968,
+      "snippet": ".filter((m) => !(stack === \"swift\" && m[0] === \"Sparkle\"",
+      "message": "Sparkle icon. It usually marks an AI feature or stands in for meaning.",
+      "fix": "Use an icon that names the action, or a text label. If it marks an AI feature, make sure that feature is not in the way of the core task."
+    },
+    {
+      "rule": "sparkle-icon",
+      "family": "looks-generated",
+      "severity": "minor",
+      "file": "merged-skill\\skills\\tastecheck\\scripts\\engine\\detect.js",
+      "line": 3976,
+      "snippet": "for (const m of matches(/(?<![\\w-])ti-sparkles(?![\\w-])/, code)) {",
+      "message": "Sparkle icon. It usually marks an AI feature or stands in for meaning.",
+      "fix": "Use an icon that names the action, or a text label. If it marks an AI feature, make sure that feature is not in the way of the core task."
+    },
+    {
+      "rule": "sparkle-icon",
+      "family": "looks-generated",
+      "severity": "minor",
+      "file": "merged-skill\\skills\\tastecheck\\scripts\\engine\\detect.js",
+      "line": 4202,
+      "snippet": "if ((m[1] || m[2]) === \"✨\") continue; // reported by sparkle-icon",
+      "message": "Sparkle icon. It usually marks an AI feature or stands in for meaning.",
+      "fix": "Use an icon that names the action, or a text label. If it marks an AI feature, make sure that feature is not in the way of the core task."
+    },
+    {
+      "rule": "breadcrumbs-in-app",
+      "family": "native-fit",
+      "severity": "minor",
+      "file": "merged-skill\\skills\\tastecheck\\scripts\\engine\\detect.js",
+      "line": 4622,
+      "snippet": "for (const m of matches(/<Breadcrumbs?\\b|<Breadcrumb(?:Item|Link|Separator)\\b|\\bBreadcrumbs?\\s*[({]/, code)) {",
+      "message": "Breadcrumbs in a phone app.",
+      "fix": "Show the page title and a plain back button. A trail of links belongs to a website."
+    },
+    {
+      "rule": "transition-all",
+      "family": "motion",
+      "severity": "minor",
+      "file": "merged-skill\\skills\\tastecheck\\scripts\\engine\\detect.js",
+      "line": 5298,
+      "snippet": "id: \"transition-all\",",
+      "message": "Transition on every property (first use in this file).",
+      "fix": "Name the properties: transition-colors, or transition-[transform,opacity]. Never animate width, height, top, or left."
+    },
+    {
+      "rule": "buzzword-copy",
+      "family": "copy",
+      "severity": "minor",
+      "file": "merged-skill\\skills\\tastecheck\\scripts\\engine\\detect.js",
+      "line": 6468,
+      "snippet": "const re = /\\bunlock(?:s|ed|ing)?\\s+(?:(?:your|the)\\s+(?:full\\s+)?potential|the\\s+(?:full\\s+)?power\\s+of\\b)|\\bseamless(?",
+      "message": "Marketing filler in the interface.",
+      "fix": "Say what the screen does in plain words, or delete the line."
+    },
+    {
+      "rule": "buzzword-copy",
+      "family": "copy",
+      "severity": "minor",
+      "file": "merged-skill\\skills\\tastecheck\\scripts\\engine\\detect.js",
+      "line": 6486,
+      "snippet": "if (/^unleash(?:es|ed|ing)?$/i.test(m[0]) && /\\b(?:const|let|var|new)\\s+$/.test(before)) continue;",
+      "message": "Marketing filler in the interface.",
+      "fix": "Say what the screen does in plain words, or delete the line."
+    },
+    {
+      "rule": "buzzword-copy",
+      "family": "copy",
+      "severity": "minor",
+      "file": "merged-skill\\skills\\tastecheck\\scripts\\engine\\detect.js",
+      "line": 6489,
+      "snippet": "if (/^unleash(?:es|ed|ing)?$/.test(m[0]) && (/^\\.[A-Za-z_$]/.test(after) || (/\\{[^{}]*$/.test(before) && /[{,]\\s*$/.test",
+      "message": "Marketing filler in the interface.",
+      "fix": "Say what the screen does in plain words, or delete the line."
+    },
+    {
+      "rule": "buzzword-copy",
+      "family": "copy",
+      "severity": "minor",
+      "file": "merged-skill\\skills\\tastecheck\\scripts\\engine\\rules-impeccable.mjs",
+      "line": 295,
+      "snippet": "description: \"Generic SaaS phrases (streamline / empower / supercharge / world-class / enterprise-grade / next-generatio",
+      "message": "Marketing filler in the interface.",
+      "fix": "Say what the screen does in plain words, or delete the line."
+    }
+  ]
+}

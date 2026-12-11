@@ -1,0 +1,72 @@
+[
+  {
+    "antipattern": "overused-font",
+    "name": "Overused font",
+    "description": "Inter, Roboto, Fraunces, Geist, Plus Jakarta Sans, and Space Grotesk are used on so many sites they no longer feel distinctive. Each new wave of AI-generated UIs converges on the same handful of faces. Choose a face that gives your interface personality.",
+    "severity": "warning",
+    "category": "slop",
+    "file": "C:\\Users\\ADMIN\\merged-skill\\test\\cli-contract.test.js",
+    "line": 327,
+    "snippet": "Google Fonts: inter"
+  },
+  {
+    "antipattern": "ai-color-palette",
+    "name": "AI color palette",
+    "description": "Purple/violet gradients and cyan-on-dark are the most recognizable tells of AI-generated UIs. A gradient in one of those hues is the tell on its own; flat neon ink on a dark ground is charged once a second tell hue joins it. Choose a distinctive, intentional palette.",
+    "severity": "warning",
+    "category": "slop",
+    "file": "C:\\Users\\ADMIN\\merged-skill\\test\\fixtures\\web\\clean\\gradient-text-clean.tsx",
+    "line": 4,
+    "snippet": "text-indigo-600 on heading"
+  },
+  {
+    "antipattern": "gradient-text",
+    "name": "Gradient text",
+    "description": "Gradient text is decorative rather than meaningful — a common AI tell, especially on headings and metrics. Use solid colors for text.",
+    "severity": "warning",
+    "category": "slop",
+    "file": "C:\\Users\\ADMIN\\merged-skill\\test\\fixtures\\web\\slop\\gradient-text-slop.tsx",
+    "line": 4,
+    "snippet": "bg-clip-text + bg-gradient"
+  },
+  {
+    "antipattern": "ai-color-palette",
+    "name": "AI color palette",
+    "description": "Purple/violet gradients and cyan-on-dark are the most recognizable tells of AI-generated UIs. A gradient in one of those hues is the tell on its own; flat neon ink on a dark ground is charged once a second tell hue joins it. Choose a distinctive, intentional palette.",
+    "severity": "warning",
+    "category": "slop",
+    "file": "C:\\Users\\ADMIN\\merged-skill\\test\\fixtures\\web\\slop\\gradient-text-slop.tsx",
+    "line": 4,
+    "snippet": "from-violet-600 gradient"
+  },
+  {
+    "antipattern": "overused-font",
+    "name": "Overused font",
+    "description": "Inter, Roboto, Fraunces, Geist, Plus Jakarta Sans, and Space Grotesk are used on so many sites they no longer feel distinctive. Each new wave of AI-generated UIs converges on the same handful of faces. Choose a face that gives your interface personality.",
+    "severity": "warning",
+    "category": "slop",
+    "file": "C:\\Users\\ADMIN\\merged-skill\\test\\fixtures\\web\\slop\\overused-font-slop.tsx",
+    "line": 4,
+    "snippet": "Google Fonts: inter"
+  },
+  {
+    "antipattern": "side-tab",
+    "name": "Side-tab accent border",
+    "description": "A bar down one side of a rounded box. Use a full border, a background tint, or a leading icon or label instead.",
+    "severity": "warning",
+    "category": "slop",
+    "file": "C:\\Users\\ADMIN\\merged-skill\\test\\fixtures\\web\\slop\\side-tab-slop.tsx",
+    "line": 3,
+    "snippet": "border-l-4"
+  },
+  {
+    "antipattern": "overused-font",
+    "name": "Overused font",
+    "description": "Inter, Roboto, Fraunces, Geist, Plus Jakarta Sans, and Space Grotesk are used on so many sites they no longer feel distinctive. Each new wave of AI-generated UIs converges on the same handful of faces. Choose a face that gives your interface personality.",
+    "severity": "warning",
+    "category": "slop",
+    "file": "C:\\Users\\ADMIN\\merged-skill\\test\\ports.test.js",
+    "line": 238,
+    "snippet": "Google Fonts: inter"
+  }
+]

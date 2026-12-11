@@ -1,0 +1,53 @@
+[
+  {
+    "antipattern": "gradient-text",
+    "name": "Gradient text",
+    "description": "Gradient text is decorative rather than meaningful — a common AI tell, especially on headings and metrics. Use solid colors for text.",
+    "severity": "warning",
+    "category": "slop",
+    "file": "C:\\Users\\ADMIN\\merged-skill\\vendor\\unslop\\test\\fixtures\\slop\\web\\Landing.tsx",
+    "line": 13,
+    "snippet": "bg-clip-text + bg-gradient"
+  },
+  {
+    "antipattern": "ai-color-palette",
+    "name": "AI color palette",
+    "description": "Purple/violet gradients and cyan-on-dark are the most recognizable tells of AI-generated UIs. A gradient in one of those hues is the tell on its own; flat neon ink on a dark ground is charged once a second tell hue joins it. Choose a distinctive, intentional palette.",
+    "severity": "warning",
+    "category": "slop",
+    "file": "C:\\Users\\ADMIN\\merged-skill\\vendor\\unslop\\test\\fixtures\\slop\\web\\Landing.tsx",
+    "line": 13,
+    "snippet": "from-violet-600 gradient"
+  },
+  {
+    "antipattern": "overused-font",
+    "name": "Overused font",
+    "description": "Inter, Roboto, Fraunces, Geist, Plus Jakarta Sans, and Space Grotesk are used on so many sites they no longer feel distinctive. Each new wave of AI-generated UIs converges on the same handful of faces. Choose a face that gives your interface personality.",
+    "severity": "warning",
+    "category": "slop",
+    "file": "C:\\Users\\ADMIN\\merged-skill\\vendor\\unslop\\test\\fixtures\\slop\\web\\styles.css",
+    "line": 2,
+    "snippet": "font-family: 'Inter"
+  },
+  {
+    "antipattern": "gradient-text",
+    "name": "Gradient text",
+    "description": "Gradient text is decorative rather than meaningful — a common AI tell, especially on headings and metrics. Use solid colors for text.",
+    "severity": "warning",
+    "category": "slop",
+    "file": "C:\\Users\\ADMIN\\merged-skill\\vendor\\unslop\\test\\fixtures\\slop\\web\\styles.css",
+    "line": 22,
+    "snippet": "background-clip: text + gradient"
+  },
+  {
+    "antipattern": "bounce-easing",
+    "name": "Bounce or elastic easing",
+    "description": "Bounce and elastic easing feel dated and tacky. Real objects decelerate smoothly — use exponential easing (ease-out-quart/quint/expo) instead.",
+    "severity": "advisory",
+    "category": "slop",
+    "file": "C:\\Users\\ADMIN\\merged-skill\\vendor\\unslop\\test\\fixtures\\slop\\web\\styles.css",
+    "line": 28,
+    "snippet": "animation: bounce",
+    "advisory": true
+  }
+]
