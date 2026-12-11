@@ -7,10 +7,18 @@
 // ones; what changed is naming: the record lives in this skill's own state
 // directory, .tastecheck/wiring.json (the upstream .unslop-anything name is
 // gone here), and the engine it reads is tastecheck's fork next to this file.
+//
+// The config and the project's context file are the detector's, read through
+// detect.js's own loadConfig() - against the same registry the detect command
+// scans with (the fork rules plus the implemented impeccable ports, loaded
+// here the same way detect loads them), so a project that waived a ported rule
+// id can still record. Validating against the fork rules alone would refuse
+// that waiver as an unknown rule and break step 10's pre-edit snapshot for
+// exactly the projects that carry one.
 
 const fs = require("fs");
 const path = require("path");
-const { walk, loadConfig, ignoredPath, stackForFile, blankComments, blankTemplateComments } = require("./detect.js");
+const { rules, walk, loadConfig, loadPortRules, ignoredPath, stackForFile, blankComments, blankTemplateComments } = require("./detect.js");
 
 // The merged skill's state directory: .tastecheck/ holds the project's context
 // (Task 8), its config and this wiring record.
@@ -126,10 +134,23 @@ function extract(text, file) {
   return items;
 }
 
-function collect(targets) {
+// The full registry the detector scans with: the fork rules plus the
+// implemented impeccable ports. loadConfig validates a config's ignoreRules and
+// every context waiver against it, so this is the registry the record must
+// hand it - the one `detect` uses - or a project that waived a ported id cannot
+// record at all. loadPortRules is detect.js's own loader (it refuses to run
+// with the ports silently absent), so a ports module that is missing fails
+// here exactly as it fails a scan.
+async function scanRegistry() {
+  const portRules = await loadPortRules();
+  return portRules.length ? rules.concat(portRules) : rules;
+}
+
+async function collect(targets) {
   const cwd = process.cwd();
   const items = [];
   const files = new Set();
+  const registry = await scanRegistry();
   for (const target of targets) {
     const root = path.resolve(target);
     let stat;
@@ -138,7 +159,7 @@ function collect(targets) {
     } catch {
       throw new Error(`Cannot read ${target}`);
     }
-    const config = loadConfig(stat.isDirectory() ? root : path.dirname(root));
+    const config = loadConfig(stat.isDirectory() ? root : path.dirname(root), registry);
     for (const file of walk(root, {})) {
       if (ignoredPath(file, config, file)) continue;
       const rel = path.relative(cwd, file).split(path.sep).join("/") || file;
@@ -171,7 +192,10 @@ function summary(items) {
   return KINDS.map(([kind, plural]) => `${items.filter((i) => i.kind === kind).length} ${plural}`).join(", ");
 }
 
-function main(argv) {
+// main() is async for the same reason detect's is: loading the ports registry
+// is a dynamic import (a CommonJS require cannot load an ESM module on Node
+// 18), and the record validates the project's rules against it.
+async function main(argv) {
   const args = [...argv];
   if (args.includes("--help") || args.includes("-h")) {
     console.log(usage);
@@ -199,7 +223,7 @@ function main(argv) {
   if (!check) {
     let items;
     try {
-      items = collect(targets.length ? targets : ["."]);
+      items = await collect(targets.length ? targets : ["."]);
     } catch (e) {
       console.error(e.message);
       return 1;
@@ -221,7 +245,7 @@ function main(argv) {
   }
   let items;
   try {
-    items = collect(targets.length ? targets : record.targets || ["."]);
+    items = await collect(targets.length ? targets : record.targets || ["."]);
   } catch (e) {
     console.error(e.message);
     return 1;
@@ -255,4 +279,9 @@ function main(argv) {
 
 module.exports = { extract, main };
 
-if (require.main === module) process.exitCode = main(process.argv.slice(2));
+if (require.main === module) {
+  main(process.argv.slice(2)).then(
+    (code) => { process.exitCode = code; },
+    (error) => { console.error(error.message); process.exitCode = 1; },
+  );
+}

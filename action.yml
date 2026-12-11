@@ -10,7 +10,7 @@ inputs:
     required: false
     default: "."
   fail-on:
-    description: "The lowest severity that fails the run: critical, noticeable or minor."
+    description: "The lowest severity that fails the run: critical, noticeable or minor. Intentionally stricter than the detector's own default (minor) when a workflow sets nothing."
     required: false
     default: "noticeable"
   platform:

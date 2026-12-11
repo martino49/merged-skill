@@ -22,10 +22,16 @@ const { spawnSync } = require('node:child_process');
 
 const REPO_ROOT = path.join(__dirname, '..');
 const RECORD_SCRIPT = path.join(REPO_ROOT, 'skills', 'tastecheck', 'scripts', 'engine', 'record.js');
+const CLI_SCRIPT = path.join(REPO_ROOT, 'skills', 'tastecheck', 'scripts', 'cli.js');
 const HOOK_SCRIPT = path.join(REPO_ROOT, 'skills', 'tastecheck', 'scripts', 'hook.js');
 const FIXTURE = path.join(__dirname, 'fixtures', 'project');
 const FIXTURE_FILE = path.join('src', 'App.tsx');
 const UPSTREAM_STATE_DIR = '.unslop-anything';
+
+// An implemented impeccable port id: a rule the record can only validate against
+// the ports registry, which is the whole point of the tests at the end of this
+// file. all-caps-body is one of the eight the fork does not implement.
+const PORTED_ID = 'all-caps-body';
 
 const { extract } = require(RECORD_SCRIPT);
 
@@ -47,6 +53,25 @@ function fixtureCopy(name) {
 
 const runRecord = (cwd, args = []) =>
   spawnSync(process.execPath, [RECORD_SCRIPT, ...args], { cwd, encoding: 'utf8' });
+
+// Through the front door: the record is step 10 of SKILL.md, and the command a
+// person or a hook types is the CLI's.
+const runCliRecord = (cwd, args = []) =>
+  spawnSync(process.execPath, [CLI_SCRIPT, 'record', ...args], { cwd, encoding: 'utf8' });
+
+const writeFile = (root, rel, text) => {
+  fs.mkdirSync(path.dirname(path.join(root, rel)), { recursive: true });
+  fs.writeFileSync(path.join(root, rel), text);
+};
+
+// A throwaway project with a .tastecheck state directory the caller fills, so
+// the record validates a real waiver the way a live project does. Everything
+// under the OS temp directory, cleaned up by the caller's finally.
+function waiverProject(name) {
+  const root = fixtureCopy(name);
+  fs.mkdirSync(path.join(root, '.tastecheck'), { recursive: true });
+  return root;
+}
 
 const runHook = (payload, args = []) =>
   spawnSync(process.execPath, [HOOK_SCRIPT, ...args], {
@@ -200,6 +225,71 @@ test('the hook stays quiet on a clean file, a non-UI file, a missing file and a 
       const out = runHook(bad, ['--always']);
       assert.equal(out.stdout, '', `a ${JSON.stringify(bad)} payload was not ignored`);
     }
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+// ---------- the registry the record validates against ----------
+
+// The pre-edit snapshot is SKILL.md step 10, and it cannot refuse a project the
+// detector itself scans happily: a waiver naming an implemented impeccable port
+// (the eight ported rules) is a waiver the detector honours, so the record must
+// validate against the same registry detect runs - the fork rules plus the
+// ports - or every project carrying one is locked out of the step.
+test('record accepts a context waiver of a ported rule id, through the front door', () => {
+  const root = waiverProject('waiver-port');
+  try {
+    writeFile(root, '.tastecheck/context.md',
+      '## Product\n\n- product: Ledger\n\n## Waivers\n\n'
+      + `- ${PORTED_ID}: all-caps section headers are the brand voice\n`);
+
+    const recorded = runCliRecord(root);
+    assert.equal(recorded.status, 0, recorded.stderr);
+    assert.match(recorded.stdout, /Wiring recorded/);
+    assert.ok(fs.existsSync(path.join(root, '.tastecheck', 'wiring.json')),
+      'the record must be written even when the project waived a ported rule');
+
+    // And --check works right after it, which is step 11's check.
+    const checked = runCliRecord(root, ['--check']);
+    assert.equal(checked.status, 0, checked.stdout);
+    assert.match(checked.stdout, /Wiring kept/);
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('record accepts a config ignoreRules entry naming a ported rule id, through the front door', () => {
+  const root = waiverProject('waiver-port-config');
+  try {
+    writeFile(root, '.tastecheck/config.json', `{ "ignoreRules": ["${PORTED_ID}"] }\n`);
+
+    const recorded = runCliRecord(root);
+    assert.equal(recorded.status, 0, recorded.stderr);
+    assert.match(recorded.stdout, /Wiring recorded/);
+    assert.ok(fs.existsSync(path.join(root, '.tastecheck', 'wiring.json')));
+
+    const checked = runCliRecord(root, ['--check']);
+    assert.equal(checked.status, 0, checked.stdout);
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('record still refuses a waiver naming a rule that is not in the registry, and names the id', () => {
+  // The negative stays exactly what it was: a typo'd or invented id is an error
+  // that names the id, because a waiver that silently waives nothing is worse
+  // than one that fails.
+  const root = waiverProject('waiver-unknown');
+  try {
+    writeFile(root, '.tastecheck/context.md', '## Waivers\n\n- not-a-real-rule-id: a typo\n');
+
+    const recorded = runCliRecord(root);
+    assert.equal(recorded.status, 1, recorded.stdout);
+    assert.match(recorded.stderr, /Unknown rule|unknown rule/);
+    assert.match(recorded.stderr, /not-a-real-rule-id/, 'the error must name the id it refused');
+    assert.equal(fs.existsSync(path.join(root, '.tastecheck', 'wiring.json')), false,
+      'a refused project must leave no record behind');
   } finally {
     fs.rmSync(root, { recursive: true, force: true });
   }

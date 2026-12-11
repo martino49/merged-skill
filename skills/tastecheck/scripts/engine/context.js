@@ -139,7 +139,7 @@ function parseContext(text, file, knownIds) {
           continue;
         }
         if (!knownIds.has(ruleId)) {
-          problems.push(at(`unknown rule "${ruleId}" in a waiver. See --list-rules for the rule ids.`));
+          problems.push(at(`unknown rule "${ruleId}" in a waiver. See tastecheck list-rules for the rule ids.`));
           continue;
         }
         if (!value) {

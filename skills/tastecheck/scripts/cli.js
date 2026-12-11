@@ -17,9 +17,10 @@
 //   tastecheck list-rules [--all | --include-ports] [--json]
 //
 // Exit codes are the engine's, unchanged here: 0 clean, 1 unscanable target or
-// bad input, 2 findings at or above --fail-on (and, with
-// --report-unused-ignores, stale or reason-less waivers). The hook always
-// exits 0: it can only report.
+// bad input - which is where a refused (reason-less) waiver lands - 2 findings
+// at or above --fail-on, and 2 as well for a waiver that no longer swallows any
+// finding under --report-unused-ignores. The hook always exits 0: it can only
+// report.
 //
 // Node >= 18, CommonJS, no dependency, no network, no subprocess: Windows and
 // POSIX alike, with forward slashes in every committed path. Requiring this

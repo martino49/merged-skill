@@ -67,8 +67,8 @@ usual spelling), one bullet per line:
 A waiver is `- <rule-id>: <reason>`:
 
 - `<rule-id>` must be a rule the detector knows - the 45 forked rules plus the
-  implemented impeccable ports. `--list-rules` prints every id, and
-  `--list-rules --include-ports` the ported ones too. A waiver naming an id that
+  implemented impeccable ports. `tastecheck list-rules` prints every fork id,
+  and `tastecheck list-rules --all` the ported ones too. A waiver naming an id that
   is not in that registry is an error that names the id, because a typo'd waiver
   that silently applies to nothing is a waived rule that keeps firing with
   everyone believing it was waived. An impeccable spec id that is still a
@@ -141,7 +141,7 @@ A context waiver and a config `ignoreRules` entry are the same mechanism inside
 the engine: the waivers are merged into the config's `ignoreRules` and both are
 dropped by the same filter in the scan path. That is why a waived rule's findings
 disappear exactly where a config-suppressed rule's would, and why both can be
-checked with `--list-rules` and the exit code. `context.md` adds the reason the
+checked with `tastecheck list-rules` and the exit code. `context.md` adds the reason the
 config format has no room for.
 
 The inline directive is narrower, and it keeps its upstream spellings so an

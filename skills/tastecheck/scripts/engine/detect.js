@@ -7410,7 +7410,7 @@ function loadConfig(root, registry = rules) {
     }
     const unknown = unknownRuleIds(ignoreRules, registry);
     if (unknown.length) {
-      throw new Error(`Config ${file}: Unknown rule: ${unknown.join(", ")}. See --list-rules.`);
+      throw new Error(`Config ${file}: Unknown rule: ${unknown.join(", ")}. See tastecheck list-rules.`);
     }
     const dir = path.dirname(path.dirname(file));
     const compiled = ignorePaths.map((p) => compileIgnorePath(p, dir));
@@ -8006,7 +8006,7 @@ function formatText(result) {
       const where = `${f.file}:${f.line}`.padEnd(f.file.length + 1 + longestLine.get(f.file));
       out.push(`${where}  ${f.severity.padEnd(10)}  ${f.rule.padEnd(18)}  ${f.message}`);
     }
-    out.push("", "Fixes: tastecheck detect --list-rules");
+    out.push("", "Fixes: tastecheck list-rules --all");
   }
   if (result.skipped.length && filesScanned > 0) {
     const n = result.skipped.length;
@@ -8200,7 +8200,7 @@ async function main(argv) {
       const value = args[i + 1];
       if (!value || value.startsWith("--")) {
         console.error(
-          "Missing value for --ignore. Pass rule ids separated by commas; see --list-rules."
+          "Missing value for --ignore. Pass rule ids separated by commas; see tastecheck list-rules."
         );
         return 1;
       }
@@ -8208,7 +8208,7 @@ async function main(argv) {
       // Trim whitespace around commas so prose-style lists like "a, b" work (issue #1036).
       const ids = value.split(",").map((id) => id.trim()).filter(Boolean);
       if (!ids.length) {
-        console.error("Missing value for --ignore. Pass rule ids separated by commas; see --list-rules.");
+        console.error("Missing value for --ignore. Pass rule ids separated by commas; see tastecheck list-rules.");
         return 1;
       }
       ignoreRules.push(...ids);
@@ -8235,7 +8235,7 @@ async function main(argv) {
   const portRules = await loadPortRules();
   const unknown = unknownRuleIds(ignoreRules, portRules.length ? rules.concat(portRules) : rules);
   if (unknown.length) {
-    console.error(`Unknown rule: ${unknown.join(", ")}. See --list-rules.`);
+    console.error(`Unknown rule: ${unknown.join(", ")}. See tastecheck list-rules.`);
     return 1;
   }
   let result;

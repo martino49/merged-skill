@@ -22,6 +22,11 @@
 //     contributed, the LICENSE states the Apache 2.0 basis and the MIT
 //     obligation of the unslop portion, and the MIT notice is carried in a
 //     license file that matches the vendored upstream's text byte for byte.
+//  5. Every doc spelling of the list-rules family is the front door's command
+//     with a flag the CLI really accepts: `tastecheck list-rules [--all]`, not
+//     the `--list-rules` dialect, which is a detect alias that dead-ends for a
+//     ported rule id. The engine's own footer and remediation strings are held
+//     to the same contract, so a stale spelling fails here instead of shipping.
 //
 // Node 18, zero dependencies: the registry is loaded through the engine's own
 // list-rules module, the docs are read as text, and nothing here writes.
@@ -327,4 +332,81 @@ test('the README\'s install and CLI sections match the shipped front door', () =
   // Provenance in one voice: both upstreams named in the README itself.
   assert.match(readme, /unslop-anything/, 'the README must name the unslop upstream');
   assert.match(readme, /[Ii]mpeccable/, 'the README must name the impeccable upstream');
+});
+
+// ---------- 4. the docs' command spellings are the front door's ----------
+
+// The docs a person reads. reference/ is the skill's own reference set; the
+// README is the repo's front door.
+const DOC_FILES = [
+  README,
+  path.join(SKILL_DIR, 'SKILL.md'),
+  ...fs.readdirSync(path.join(SKILL_DIR, 'reference')).map((name) => path.join(SKILL_DIR, 'reference', name)),
+].filter((file) => fs.statSync(file).isFile() && file.endsWith('.md'));
+
+// The flags the list-rules command really accepts, parsed from its own
+// implementation. list-rules.js prints no usage text of its own - main() is the
+// flag table, one `argv.includes(...)` call per flag - and the CLI dispatches
+// to it by command name, so the includes table is the source of record. An
+// empty parse fails closed: every flagged spelling below would then read as an
+// unknown flag, which is the safe direction for a guard.
+const LIST_RULES_FLAGS = new Set(
+  [...read(path.join(ENGINE_DIR, 'list-rules.js')).matchAll(/argv\.includes\((['"])([^'"]+)\1\)/g)].map((m) => m[2]),
+);
+
+// A doc line's spelling of the family. Two shapes are checked:
+//   - the stale `--list-rules` dialect anywhere on the line, which is not a
+//     front-door command (it is the detect alias, and it lists the fork rules
+//     only, so it dead-ends for a ported id a report can carry);
+//   - a `list-rules` invocation inside a code span (every command is spelled
+//     in backticks in these docs), whose flags must all be real. The window is
+//     the span, so a bracket-and-pipe list such as `[--all | --json]` is read
+//     in full and another command's flags later on the line are not.
+const STALE_DIALECT = /--list-rules\b/;
+const INLINE_CODE = /\blist-rules\b/;
+
+function listRulesFlagsIn(line) {
+  const flags = [];
+  line.split('`').forEach((segment, index) => {
+    if (index % 2 === 0 || !INLINE_CODE.test(segment)) return;
+    for (const flag of segment.matchAll(/--[\w-]+/g)) flags.push(flag[0]);
+  });
+  return flags;
+}
+
+test('every doc spelling of list-rules is the front door\'s command, with a flag the CLI accepts', () => {
+  assert.ok(LIST_RULES_FLAGS.size > 0, 'the list-rules flag table must parse out of list-rules.js');
+  const problems = [];
+  for (const file of DOC_FILES) {
+    const lines = read(file).split(/\r?\n/);
+    for (let i = 0; i < lines.length; i++) {
+      const where = `${path.relative(REPO_ROOT, file)}:${i + 1}`;
+      if (STALE_DIALECT.test(lines[i])) {
+        problems.push(`${where}: names the \`--list-rules\` dialect, which is not a front-door command`);
+        continue;
+      }
+      for (const flag of listRulesFlagsIn(lines[i])) {
+        if (!LIST_RULES_FLAGS.has(flag)) {
+          problems.push(`${where}: \`list-rules ${flag}\` is not a flag the list-rules command accepts`);
+        }
+      }
+    }
+  }
+  assert.deepEqual(problems, [], `stale or invented list-rules spellings:\n${problems.join('\n')}`);
+  console.log(`the docs spell list-rules only as the front door, against the parsed flags ${[...LIST_RULES_FLAGS].join(', ')}`);
+});
+
+// The same contract, in the engine's own user-facing strings: the report
+// footer must name the command a reader can actually type (and --all, because a
+// report can carry a ported rule id the fork-only list does not show), and a
+// remediation message must not dead-end on a flag that is not a command.
+test('the engine\'s footer and remediation strings name the front door', () => {
+  const detectSource = read(path.join(ENGINE_DIR, 'detect.js'));
+  const contextSource = read(path.join(ENGINE_DIR, 'context.js'));
+  assert.match(detectSource, /Fixes: tastecheck list-rules --all/,
+    'the report footer must name tastecheck list-rules --all: a report can name a ported rule id');
+  for (const source of [detectSource, contextSource]) {
+    assert.equal(/see --list-rules/i.test(source), false,
+      'a remediation string must not point at --list-rules, which is not a front-door command');
+  }
 });
