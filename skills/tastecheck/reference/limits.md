@@ -2,6 +2,8 @@
 
 `detect` reads source files. It never runs the app, opens a browser, or looks at a screen. This doc says where that stops being enough, and what to do instead.
 
+Provenance: the fork's engine reads source files, while impeccable's spec carries browser-executed rules among its 62. This doc records the gap between the two so a review never claims a check it did not run.
+
 ## What the detector cannot see
 
 It reads code, not screens. Every question that needs a rendered page is outside it:
@@ -9,8 +11,8 @@ It reads code, not screens. Every question that needs a rendered page is outside
 - Contrast as computed. The ratio between rendered text and what is actually behind it depends on what draws beneath: an image, a translucent layer, a gradient. `gray-on-color` reads two colors out of the source and approximates; the computed read, `low-contrast`, is a registered TODO with no matcher.
 - Computed font size: what the user's text-size setting and browser zoom turn a declared size into. `fixed-text-size` reads the declaration only, and `tiny-text` and `undersized-ui-text` are registered TODOs.
 - Occlusion: one element covering another, text under a sticky bar or the keyboard, a toast over a focused input. `text-occlusion` is a registered TODO.
-- Layout at a real viewport: reflow at 375 and at 1920, clipping at 200% zoom, a line that runs long, padding that is too tight, justified text. `line-length`, `text-overflow`, `cramped-padding`, `body-text-viewport-edge`, `tight-leading`, `justified-text`, `straggler` and `unbalanced-heading` are registered TODOs.
-- Whatever only exists at runtime: a broken image (`broken-image`), an uncaught script error (`script-error`), a failed load drawn as an empty list. The last one is critical on sight and has no rule at all; the registry lists it as a TODO rather than scanning for it.
+- Layout at a real viewport: reflow at 375 and at 1920, clipping at 200% zoom, a line that runs long, padding that is too tight, justified text, a heading crowded against the block above it, cards flush against the scroller edge, a column that stretches the first viewport. `line-length`, `text-overflow`, `cramped-padding`, `body-text-viewport-edge`, `tight-leading`, `justified-text`, `straggler`, `unbalanced-heading`, `heading-rhythm`, `edge-flush-cards` and `first-viewport-column-overflow` are registered TODOs.
+- Whatever only exists at runtime: a broken image (`broken-image`), an uncaught script error (`script-error`), content left invisible until a script reveals it (`content-hidden-at-rest`), a failed load drawn as an empty list. The last one is critical on sight and has no rule at all; the registry lists it as a TODO rather than scanning for it.
 
 A registered TODO is a gap with a name, not a finding. It never fires, so a clean run carries no evidence about it either way. A rule id named in a report resolves in the registry, or it is not a rule.
 
@@ -18,7 +20,7 @@ A registered TODO is a gap with a name, not a finding. It never fires, so a clea
 
 `node <skill-dir>/scripts/cli.js list-rules --all` prints the whole registry, one row per rule: the 45 rules forked from unslop-anything and the 8 impeccable ports implemented in place, each with its family, severity, platforms and fix, then the 52 impeccable ids still registered without a matcher, flagged `TODO (no matcher yet)`. `--json` gives the same in machine-readable form.
 
-The impeccable engine this port came from carried 62 rules, including ones that need a browser to execute. Ours runs the code-level subset. Every one of those 62 ids is registered so a report can name one honestly; the unimplemented ones are the rendered-page rules above, and they stay visibly marked. A port that does fire is an approximation: it matches the source shapes that produce the tell (a hex pair that will render low-contrast, a fixed pixel size), and the rendered page stays the authority.
+The impeccable engine this port came from carried 62 rules, including ones that need a browser to execute. Ours runs the code-level subset. Every one of those 62 ids is registered so a report can name one honestly, and each stays visibly marked. Among the unimplemented ones, the browser-dependent rules are the rendered-page rules listed above; the rest are unmetered code-level tells that simply have no matcher yet, such as `em-dash-overuse`, `marketing-buzzword`, `aphoristic-cadence`, `theater-slop-phrase`, `cream-palette`, `dark-glow`, `radial-halo`, `codex-grid-background`, `organic-clip-path`, `repeating-stripes-gradient`, `marquee`, and the four `design-system-*` token checks. `node <skill-dir>/scripts/cli.js list-rules --all` is the live list of which are still TODO. A port that does fire is an approximation: it matches the source shapes that produce the tell (a hex pair that will render low-contrast, a fixed pixel size), and the rendered page stays the authority.
 
 The detector skips build output, dependency folders, test and story files, and files over 1,000,000 characters, so a clean run is not a clean repo.
 
