@@ -104,7 +104,8 @@ const FORK_FAMILY = {
 
 // The families the ports implement in place. A port keeps the family its spec
 // id was generated with, so this map is also the spec's own grouping: the Task 6
-// eight, then batch 1 (Task V2-3) which closed `bounce-easing` and five more.
+// eight, then batch 1 (Task V2-3) which closed `bounce-easing` and five more,
+// then batch 2 (Task V2-4), the visual-effects cluster.
 const PORT_FAMILY = {
   'side-tab': 'looks-generated',
   'border-accent-on-rounded': 'looks-generated',
@@ -120,6 +121,14 @@ const PORT_FAMILY = {
   'bounce-easing': 'motion',
   marquee: 'motion',
   'skipped-heading': 'a11y',
+  'pulsing-dot': 'motion',
+  'dark-glow': 'looks-generated',
+  'radial-halo': 'looks-generated',
+  'radial-spotlight-glow': 'looks-generated',
+  'repeating-stripes-gradient': 'looks-generated',
+  'organic-clip-path': 'looks-generated',
+  'hard-offset-shadow': 'looks-generated',
+  'gpt-thin-border-wide-shadow': 'looks-generated',
 };
 
 // Task 3's baseline, re-asserted through the forked CLI: one row per fixture
@@ -228,8 +237,8 @@ test('docs under the skill reference no rule id that is not registered', async (
   assert.ok(docs.length > 0, 'expected SKILL.md to exist');
   // The registry, not only the fork (Task 9): the docs cite ported impeccable
   // rules as well as the forked ones - the engine ships both - so an id
-  // resolves against every registered rule: the 45 fork rules, the 8
-  // implemented ports and the 52 registered-TODO stubs. An id outside that set
+  // resolves against every registered rule: the 45 fork rules, the 22
+  // implemented ports and the 38 registered-TODO stubs. An id outside that set
   // fails exactly as before; the universe is wider, never shorter, and the fork
   // side is asserted present below so the check cannot be weakened by dropping
   // ids from it.

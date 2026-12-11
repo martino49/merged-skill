@@ -12,13 +12,14 @@
  * 31 in the "slop" group and 31 in "quality" - and this module registers exactly
  * those 62 ids, none added, none dropped, none renamed, with every label and
  * description parsed from the spec byte for byte. From Task 6 on the records are
- * hand-maintained: 14 rules are implemented in place (matcher plus severity,
- * platforms, fix, message) - the 8 Task 6 ported, then batch 1 (Task V2-3) which
- * closed the `bounce-easing` gap the v1 side-by-side recorded and five more
- * code-level rules with it - 2 (gradient-text, nested-cards) are ids the unslop
- * fork already implements and are recorded as `implemented: "covered-by:<id>"`
- * so the merged registry keeps one rule per id, and the remaining 46 are
- * registered-TODO stubs with no matcher yet.
+ * hand-maintained: 22 rules are implemented in place (matcher plus severity,
+ * platforms, fix, message) - the 8 Task 6 ported, then batch 1 (Task V2-3)
+ * which closed the `bounce-easing` gap the v1 side-by-side recorded and five
+ * more code-level rules with it, then batch 2 (Task V2-4) which took the
+ * visual-effects cluster down - 2 (gradient-text, nested-cards) are ids the
+ * unslop fork already implements and are recorded as
+ * `implemented: "covered-by:<id>"` so the merged registry keeps one rule per
+ * id, and the remaining 38 are registered-TODO stubs with no matcher yet.
  *
  * Counting note, kept loud on purpose: the implementation plan recorded 46
  * rules, which is the spec's non-advisory subset (62 - 16 advisory). The spec
@@ -39,8 +40,9 @@
  * them (Task V2-2): `browserDependent: true` marks the 18 registered-TODO rules
  * whose tell only exists on a rendered page - computed contrast, rendered font
  * size, occlusion, layout at a real viewport, and whatever only happens at
- * runtime - which no static-source matcher can decide. Batch 1 (Task V2-3) took
- * six of those code-level rules down, leaving 28 of the 46 still registered. The
+ * runtime - which no static-source matcher can decide. Batch 1 (Task V2-3)
+ * took six of those code-level rules down and batch 2 (Task V2-4) took eight
+ * more, leaving 20 of the 46 still registered. The
  * flag is removed in the same hand edit that gives the rule its matcher, so an
  * implemented rule never carries it, and a test in test/docs-consistency.test.js
  * pins the split against the ids the plan named and reference/limits.md records.
@@ -202,8 +204,13 @@ export const impeccablePorts = [
     description: "Small pulsing status dots simulate liveness decoratively. Reserve pulse animation for indicators tied to genuinely live, changing data; a static indicator with clear labeling is honest and calmer.",
     specGroup: "slop",
     family: "motion",
-    implemented: false, // registered TODO: no matcher yet (Task 6)
-    match: null,
+    implemented: true,
+    severity: "minor",
+    platforms: ["web"],
+    stacks: ["js","web","css"],
+    message: "Pulsing status dot: a small round indicator that loops a pulse where nothing is live.",
+    fix: "Show the status with a static indicator and a text label; keep pulse animation for genuinely live, changing data.",
+    match: pulsingDotMatch,
   },
   {
     id: "blinking-cursor",
@@ -231,8 +238,13 @@ export const impeccablePorts = [
     description: "Colored glow shadows — a zero-offset chromatic halo (box- or text-shadow) on any background, or any colored blurred shadow on a dark background — are the default \"cool\" look of AI-generated UIs. Use neutral elevation shadows and subtle, purposeful lighting instead.",
     specGroup: "slop",
     family: "looks-generated",
-    implemented: false, // registered TODO: no matcher yet (Task 6)
-    match: null,
+    implemented: true,
+    severity: "minor",
+    platforms: ["web"],
+    stacks: ["js","web","css"],
+    message: "Colored glow shadow: a zero-offset chromatic halo, or a colored blur on a dark surface.",
+    fix: "Use neutral elevation shadows and subtle, purposeful lighting instead of a colored glow.",
+    match: darkGlowMatch,
   },
   {
     id: "radial-halo",
@@ -240,8 +252,13 @@ export const impeccablePorts = [
     description: "A chromatic radial-gradient wash — saturated at the center, fading to transparent — used as a decorative background glow on a dark page. Same tell as glowing shadows, drawn with a gradient instead of a shadow. Ground the surface with a solid or subtly shifted background instead.",
     specGroup: "slop",
     family: "looks-generated",
-    implemented: false, // registered TODO: no matcher yet (Task 6)
-    match: null,
+    implemented: true,
+    severity: "minor",
+    platforms: ["web"],
+    stacks: ["js","web","css"],
+    message: "Chromatic radial-gradient halo: a saturated wash fading to transparent on a dark surface.",
+    fix: "Ground the surface with a solid or subtly shifted background instead of a chromatic halo.",
+    match: radialHaloMatch,
   },
   {
     id: "radial-spotlight-glow",
@@ -249,8 +266,13 @@ export const impeccablePorts = [
     description: "An accent-colored radial gradient fading to transparent, dropped behind a hero or section as a \"spotlight\" and bright enough against that surface to read as a cloud floating over the copy. It is a reflex AI decoration — the translucent cousin of the saturated radial halo. Let the surface stand on its own, or light the composition with a deliberate material accent rather than a floating colored haze.",
     specGroup: "slop",
     family: "looks-generated",
-    implemented: false, // registered TODO: no matcher yet (Task 6)
-    match: null,
+    implemented: true,
+    severity: "minor",
+    platforms: ["web"],
+    stacks: ["js","web","css"],
+    message: "Translucent accent radial glow behind the hero or section: a colored haze floating over the copy.",
+    fix: "Let the surface stand on its own, or light the composition with a deliberate material accent.",
+    match: radialSpotlightGlowMatch,
   },
   {
     id: "marquee",
@@ -375,8 +397,13 @@ export const impeccablePorts = [
     specGroup: "slop",
     family: "looks-generated",
     advisory: true,
-    implemented: false, // registered TODO: no matcher yet (Task 6)
-    match: null,
+    implemented: true,
+    severity: "minor",
+    platforms: ["web"],
+    stacks: ["js","web","css"],
+    message: "Hairline border paired with a wide, diffuse shadow: the generated card-row signature (advisory).",
+    fix: "Across the row, commit to one edge treatment: a defined border or a soft elevation, not both on every card.",
+    match: gptThinBorderWideShadowMatch,
   },
   {
     id: "repeating-stripes-gradient",
@@ -385,8 +412,13 @@ export const impeccablePorts = [
     specGroup: "slop",
     family: "looks-generated",
     advisory: true,
-    implemented: false, // registered TODO: no matcher yet (Task 6)
-    match: null,
+    implemented: true,
+    severity: "minor",
+    platforms: ["web"],
+    stacks: ["js","web","css"],
+    message: "Repeating-gradient stripes used as surface decoration.",
+    fix: "Reach for a deliberate texture, or leave the surface plain.",
+    match: repeatingStripesGradientMatch,
   },
   {
     id: "codex-grid-background",
@@ -414,8 +446,13 @@ export const impeccablePorts = [
     description: "A clip-path polygon with many arbitrary vertices, or a curved clip-path path(), is CSS approximating a torn edge, blob, or silhouette. It reads as the cheap version of the effect and is usually a produced or photographic material replaced with code. Derive an alpha matte from the real image, or ship the shape as a cut-out raster; keep clip-path for geometry (cut corners, diagonals, hexagons).",
     specGroup: "quality",
     family: "looks-generated",
-    implemented: false, // registered TODO: no matcher yet (Task 6)
-    match: null,
+    implemented: true,
+    severity: "minor",
+    platforms: ["web"],
+    stacks: ["js","web","css"],
+    message: "Organic contour drawn in CSS: a many-vertex polygon, or a curved clip-path path().",
+    fix: "Derive an alpha matte from the real image, or ship the shape as a cut-out raster; keep clip-path for geometry.",
+    match: organicClipPathMatch,
   },
   {
     id: "buried-raster",
@@ -433,8 +470,13 @@ export const impeccablePorts = [
     specGroup: "quality",
     family: "looks-generated",
     advisory: true,
-    implemented: false, // registered TODO: no matcher yet (Task 6)
-    match: null,
+    implemented: true,
+    severity: "minor",
+    platforms: ["web"],
+    stacks: ["js","web","css"],
+    message: "Hard offset shadow: an unblurred shadow displaced by 4px or more. Advisory: check it fits the intended direction; waive an intentional use.",
+    fix: "Keep it only where the neobrutalist direction is intended and waive it there; otherwise soften it into an elevation shadow.",
+    match: hardOffsetShadowMatch,
   },
   {
     id: "broken-image",
@@ -1546,6 +1588,456 @@ function skippedHeadingMatch({ code }) {
     previous = level;
   }
   return hits;
+}
+
+// ---------- ported matchers, batch 2 (Task V2-4) ----------
+// Eight more rules implemented in place: pulsing-dot, dark-glow, radial-halo,
+// radial-spotlight-glow, repeating-stripes-gradient, organic-clip-path,
+// hard-offset-shadow and gpt-thin-border-wide-shadow - the visual-effects
+// cluster the controller's ranking put next. Same contract as the batches
+// above: the engine calls each matcher with {code, stack, file}, the matcher
+// returns indexes into the comment-blanked code, one per finding's line, and
+// every port declares the stacks it reads.
+
+// Every opening tag in the file, with its own attribute slice. The class list
+// and the inline style are read off the tag itself, so a value in another
+// element never lends itself to this one.
+function* portTags(code) {
+  for (const m of code.matchAll(/<([A-Za-z][\w:.-]*)/g)) {
+    const end = portTagEnd(code, m.index + m[1].length);
+    if (end === -1) continue;
+    yield { name: m[1], attrs: code.slice(m.index + m[1].length, end - 1), index: m.index, end };
+  }
+}
+
+// A selector this port will read as CSS. A `function X() {` or a `const x = {`
+// in markup is JavaScript wearing a brace, and reading it as a stylesheet
+// rule charges the file's first line with whatever its body happens to hold;
+// no real selector states an assignment or a statement keyword.
+function portIsCssSelector(selector) {
+  return !/=/.test(selector)
+    && !/\b(?:function|const|let|var|return|export|import|class|extends)\b/.test(selector);
+}
+
+// The class attribute's value off a tag's attribute slice, or "" when the tag
+// carries none. JSX writes it as class= or className=.
+function portClassOf(attrs) {
+  return portAttrValue(attrs, 'className') || portAttrValue(attrs, 'class') || '';
+}
+
+// The inline style off a tag's attribute slice: style="...", style={{ ... }}
+// or a style object. RN's style array is not read.
+function portStyleValue(attrs) {
+  const m = /(?<![\w-])style\s*=\s*(?:"([^"]*)"|'([^']*)'|\{\{([\s\S]*?)\}\})/i.exec(attrs);
+  if (!m) return '';
+  return m[1] || m[2] || m[3] || '';
+}
+
+// The alpha of one color token, or null when the token states none: the last
+// pair of an 8-digit hex, or the fourth component of rgb()/hsl().
+function portColorAlpha(token) {
+  const hex = /^#([0-9a-fA-F]{8})\b/.exec(token.trim());
+  if (hex) return parseInt(hex[1].slice(6), 16) / 255;
+  const call = /^rgba?\(([^)]*)\)$/i.exec(token.trim());
+  if (!call) return null;
+  const parts = call[1].split(/[\s,/]+/).filter(Boolean);
+  if (parts.length < 4) return null;
+  const raw = parts[3];
+  const n = Number(raw.replace('%', ''));
+  if (Number.isNaN(n)) return null;
+  return raw.endsWith('%') ? n / 100 : n;
+}
+
+// True when a gradient's own stops end in nothing: a `transparent` stop, or a
+// color stop at zero alpha. A gradient that stays opaque lands on a surface
+// and is not the decorative glow this port reads.
+function portFadesOut(stops) {
+  if (/(?:^|[,\s])transparent(?:$|[,\s])/i.test(stops)) return true;
+  const tokens = portColorTokens(stops);
+  if (tokens.some((token) => portColorAlpha(token) === 0)) return true;
+  return /rgba?\(\s*[\d.\s,%]+?[\s,]0\s*\)/i.test(stops);
+}
+
+// A stop a reader would call saturated: a hue with real chroma, opaque enough
+// to reach the screen as itself.
+function portIsSaturatedStop(token) {
+  const hsl = portHslOfToken(token);
+  if (!hsl || hsl.s < 0.45 || hsl.l < 0.35) return false;
+  const alpha = portColorAlpha(token);
+  return alpha === null || alpha >= 0.9;
+}
+
+// A stop a reader would call translucent: it carries a hue and an alpha, and
+// the alpha lets the surface under it through. This is what tells the
+// spotlight haze apart from the saturated halo: the haze is a tint, not a
+// paint.
+function portIsTranslucentStop(token) {
+  const hsl = portHslOfToken(token);
+  if (!hsl || hsl.s < 0.2) return false;
+  const alpha = portColorAlpha(token);
+  return alpha !== null && alpha > 0 && alpha <= 0.85;
+}
+
+// Every radial-gradient call in a chunk, with its own stops.
+function* portRadialGradients(chunk) {
+  for (const m of chunk.matchAll(/(?<![\w-])radial-gradient\s*\(/gi)) {
+    const open = m.index + m[0].length - 1;
+    let depth = 1;
+    let i = open + 1;
+    for (; i < chunk.length && depth; i += 1) {
+      if (chunk[i] === '(') depth += 1;
+      else if (chunk[i] === ')') depth -= 1;
+    }
+    yield { index: m.index, stops: chunk.slice(open + 1, Math.max(open + 1, i - 1)) };
+  }
+}
+
+// The positions a decoration sits "behind" per the spec: a hero or a section,
+// under any of the names a landing page gives it. Read off a selector, an
+// element name or a class list.
+const PORT_SPOTLIGHT_NAME = /(?:^|[\s_"'`.#])(?:hero|section|spotlight|panel|banner|masthead|feature|cta)(?![\w-])/i;
+const PORT_SPOTLIGHT_TAG = /^(?:section|header|main|footer)$/i;
+
+// Every background declaration in a chunk, with the value's own start offset
+// inside it: `background` and `background-image`, the two that carry a
+// gradient layer.
+function* portBackgroundDeclarations(chunk, base = 0) {
+  const re = /(?<![\w-])background(?:-image)?\s*:\s*([^;}"']{1,400})/gi;
+  let m;
+  while ((m = re.exec(chunk))) {
+    const start = m.index + m[0].length - m[1].length;
+    yield { index: base + start, value: m[1] };
+  }
+}
+
+// radial-halo: a chromatic radial-gradient wash, saturated at the center and
+// fading to transparent, on a dark surface. The dark ground is read only where
+// the source states it - another layer of the same declaration, the rule's own
+// background, or the element's own background class - so a glow the source
+// never grounds goes unreported rather than guessed at.
+function radialHaloMatch({ code }) {
+  const hits = [];
+  const tells = (chunk, base) => {
+    for (const g of portRadialGradients(chunk)) {
+      if (!portFadesOut(g.stops)) continue;
+      if (!portColorTokens(g.stops).some(portIsSaturatedStop)) continue;
+      hits.push(base + g.index);
+      return;
+    }
+  };
+  for (const rule of portCssRules(code)) {
+    if (!portIsCssSelector(rule.selector)) continue;
+    if (!portIsDark(rule.body) && !portIsDark(rule.selector)) continue;
+    for (const decl of portBackgroundDeclarations(rule.body, rule.index)) tells(decl.value, decl.index);
+  }
+  for (const cls of portClassStrings(code)) {
+    // Tailwind's arbitrary value spells its spaces as underscores; the swap is
+    // one-for-one, so the indexes still point into the file.
+    tells(cls.value.replace(/_/g, ' '), cls.index);
+  }
+  return [...new Set(hits)];
+}
+
+// radial-spotlight-glow: the halo's translucent cousin - an accent radial
+// gradient in alpha-bearing stops, fading to transparent, dropped behind a
+// hero or section. The alpha is what keeps this tell and radial-halo apart:
+// the halo paints, the spotlight hazes.
+function radialSpotlightGlowMatch({ code }) {
+  const hits = [];
+  const tells = (chunk, base) => {
+    for (const g of portRadialGradients(chunk)) {
+      if (!portFadesOut(g.stops)) continue;
+      const tokens = portColorTokens(g.stops);
+      if (!tokens.length) continue;
+      if (!tokens.some(portIsTranslucentStop)) continue;
+      if (tokens.some(portIsSaturatedStop)) continue;
+      hits.push(base + g.index);
+      return;
+    }
+  };
+  for (const rule of portCssRules(code)) {
+    if (!portIsCssSelector(rule.selector)) continue;
+    if (!PORT_SPOTLIGHT_NAME.test(rule.selector)) continue;
+    for (const decl of portBackgroundDeclarations(rule.body, rule.index)) tells(decl.value, decl.index);
+  }
+  for (const tag of portTags(code)) {
+    const cls = portClassOf(tag.attrs);
+    const named = PORT_SPOTLIGHT_TAG.test(tag.name) || PORT_SPOTLIGHT_NAME.test(cls);
+    if (!named) continue;
+    tells(cls.replace(/_/g, ' '), tag.index);
+    tells(portStyleValue(tag.attrs), tag.index);
+  }
+  return [...new Set(hits)];
+}
+
+// A shadow value's layers, split on top-level commas (an rgba() color carries
+// commas of its own).
+function* portShadowLayers(value) {
+  let depth = 0;
+  let start = 0;
+  for (let i = 0; i <= value.length; i += 1) {
+    const c = value[i];
+    if (c === '(') depth += 1;
+    else if (c === ')') depth = Math.max(0, depth - 1);
+    if ((c === ',' && depth === 0) || i === value.length) {
+      yield { value: value.slice(start, i).trim() };
+      start = i + 1;
+    }
+  }
+}
+
+// One shadow layer's lengths and color: the first length is the x offset, the
+// second the y, the third the blur, the fourth the spread, and whatever
+// follows is the color. A layer with no blur is unblurred, which is the
+// hard-offset tell.
+function portShadowParts(layer) {
+  const colorStart = layer.value.search(/(?:rgba?|hsla?|#|0x)[\s(]/i);
+  const head = colorStart === -1 ? layer.value : layer.value.slice(0, colorStart);
+  const lengths = [];
+  for (const m of head.matchAll(/(-?\d*\.?\d+)(px|rem|em)?/gi)) {
+    lengths.push(Number(m[1]) * (m[2] ? (/re/i.test(m[2]) ? 16 : 1) : 1));
+  }
+  return { lengths, color: portColorTokens(layer.value)[0] || null };
+}
+
+// Every shadow declaration in a chunk, with the value's start offset: the CSS
+// longhands, the JS style-object spellings, and Tailwind's arbitrary
+// shadow-[...] class (underscores normalized to spaces).
+function* portShadowDeclarations(chunk) {
+  const re = /(?<![\w-])(?:box|text)[-_]?shadow\s*:\s*(?:"([^"]{1,240})"|'([^']{1,240})'|`([^`]{1,240})`|([^;}"'`]{1,240}))/gi;
+  let m;
+  while ((m = re.exec(chunk))) {
+    const value = m[1] ?? m[2] ?? m[3] ?? m[4];
+    yield { index: m.index + m[0].length - value.length, value };
+  }
+  for (const m of chunk.matchAll(/(?<![\w-])shadow-\[([^\]]{1,160})\]/g)) {
+    yield { index: m.index, value: m[1].replace(/_/g, ' ') };
+  }
+}
+
+// True when a color carries a hue of its own: chroma on the HSL read, bright
+// enough to reach the screen. A neutral (black, gray, white) shadow states no
+// hue and is the elevation shadow the spec recommends.
+function portIsChromatic(token) {
+  const hsl = portHslOfToken(token);
+  return Boolean(hsl && hsl.s >= 0.2 && hsl.l > 0.05);
+}
+
+// dark-glow: a chromatic shadow in the two shapes the spec names. A
+// zero-offset halo - no displacement, so the color reads as a light of its own
+// - fires on any ground; a colored blur fires on a dark surface, which is
+// where the colored glow has become the default look.
+function darkGlowMatch({ code }) {
+  const hits = [];
+  const tells = (chunk, base, ground) => {
+    for (const decl of portShadowDeclarations(chunk)) {
+      for (const layer of [...portShadowLayers(decl.value)].map(portShadowParts)) {
+        if (layer.lengths.length < 2 || !layer.color || !portIsChromatic(layer.color)) continue;
+        const zero = layer.lengths[0] === 0 && layer.lengths[1] === 0;
+        const blurred = layer.lengths.length > 2 && layer.lengths[2] > 0;
+        if (zero || (blurred && ground)) { hits.push(base + decl.index); return; }
+      }
+    }
+  };
+  for (const rule of portCssRules(code)) {
+    if (!portIsCssSelector(rule.selector)) continue;
+    tells(rule.body, rule.index, portIsDark(rule.body) || portIsDark(rule.selector));
+  }
+  for (const cls of portClassStrings(code)) {
+    tells(cls.value.replace(/_/g, ' '), cls.index, portIsDark(cls.value));
+  }
+  for (const tag of portTags(code)) {
+    tells(portStyleValue(tag.attrs), tag.index, portIsDark(tag.attrs));
+  }
+  return [...new Set(hits)];
+}
+
+// A small, fully round shape, read off a class list or a declaration block:
+// Tailwind's rounded-full (or a 9999px / 100% radius) at a size step between
+// 1.5 and 3 (6-12px), an arbitrary px size of 3-12px, or a CSS width or height
+// of 3-12px. A dot that is not small, or not round, is not this shape.
+function portSmallRound(text) {
+  const round = /(?<![\w-])rounded-full(?![\w-])|border-radius\s*:\s*(?:\d{3,4}px|100%|50%|[1-9]\d?rem)/i.test(text);
+  if (!round) return false;
+  if (/(?<![\w-])(?:h|w|size)-(?:1\.5|2|2\.5|3)(?![\w-])/.test(text)) return true;
+  const arbitrary = /(?<![\w-])(?:h|w|size)-\[(\d+(?:\.\d+)?)px\]/.exec(text);
+  if (arbitrary) return Number(arbitrary[1]) >= 3 && Number(arbitrary[1]) <= 12;
+  const css = /(?:^|[;{\s])(?:width|height)\s*:\s*(\d+(?:\.\d+)?)px/i.exec(text);
+  return Boolean(css && Number(css[1]) >= 3 && Number(css[1]) <= 12);
+}
+
+// A looping pulse animation on the same chunk: the animate-pulse / animate-ping
+// utility, or an animation naming a pulse/ping register that runs forever. A
+// pulse anywhere else in the file does not make this element a status dot.
+const PORT_PULSE_NAME = /(?<![\w-])(?:pulse|ping)(?![\w-])/i;
+function portPulsesHere(chunk) {
+  if (/(?<![\w-])animate-(?:pulse|ping)(?![\w-])/.test(chunk)) return true;
+  for (const m of chunk.matchAll(PORT_ANIMATION_DECL)) {
+    if (/\binfinite\b/i.test(m[1]) && PORT_PULSE_NAME.test(m[1])) return true;
+  }
+  return false;
+}
+
+// pulsing-dot: a small round indicator that loops a pulse. The dot shape and
+// the pulse have to sit on the same element or in the same rule, so a pulsing
+// button or a static status dot is not this tell. The spec's carve-out - an
+// indicator tied to genuinely live, changing data - cannot be read from
+// source, so the port reports the shape and the reviewer judges it.
+function pulsingDotMatch({ code }) {
+  const hits = [];
+  for (const tag of portTags(code)) {
+    if (!portSmallRound(tag.attrs) || !portPulsesHere(tag.attrs)) continue;
+    hits.push(tag.index);
+  }
+  for (const rule of portCssRules(code)) {
+    if (!portIsCssSelector(rule.selector)) continue;
+    if (!portSmallRound(`${rule.selector} ${rule.body}`)) continue;
+    if (!portPulsesHere(rule.body)) continue;
+    hits.push(rule.index);
+  }
+  return [...new Set(hits)];
+}
+
+// A hairline border: the 1px default a bare border utility states, or a CSS
+// width of at most 1px. A thicker accent border is a different edge treatment
+// and is not this tell.
+const PORT_HAIRLINE_CLASS = /(?<![\w-])border(?:-[xytblres])?(?![-[\w])/;
+function portHairlineBorder(text) {
+  if (PORT_HAIRLINE_CLASS.test(text)) return true;
+  const css = /(?:^|[;{\s])border(?:-(?:top|right|bottom|left|inline|block)(?:-(?:start|end))?)?(?:-width)?\s*:\s*(\d*\.?\d+)px/i.exec(text);
+  return Boolean(css && Number(css[1]) <= 1);
+}
+
+// True when one of a shadow's layers is wide and diffuse: a blur of 20px or
+// more. A Tailwind named shadow states no blur in the source, so a card that
+// reads its elevation from a named utility is not charged here.
+const PORT_WIDE_BLUR_PX = 20;
+function portWideDiffuseShadow(layers) {
+  return layers.some(({ lengths }) => lengths.length > 2 && lengths[2] >= PORT_WIDE_BLUR_PX);
+}
+
+// gpt-thin-border-wide-shadow: the generated card row, read per card: one
+// hairline border and one wide, diffuse shadow on the same element. The spec's
+// tell is the row wearing both; a source read can only charge the card, so a
+// single card carrying both is what this port reports and the row-wide shape
+// is the reviewer's to confirm.
+function gptThinBorderWideShadowMatch({ code }) {
+  const hits = [];
+  for (const rule of portCssRules(code)) {
+    if (!portIsCssSelector(rule.selector)) continue;
+    if (!portHairlineBorder(rule.body) && !portHairlineBorder(rule.selector)) continue;
+    for (const decl of portShadowDeclarations(rule.body)) {
+      if (portWideDiffuseShadow([...portShadowLayers(decl.value)].map(portShadowParts))) {
+        hits.push(rule.index);
+        break;
+      }
+    }
+  }
+  for (const cls of portClassStrings(code)) {
+    if (!portHairlineBorder(cls.value)) continue;
+    for (const decl of portShadowDeclarations(cls.value.replace(/_/g, ' '))) {
+      if (portWideDiffuseShadow([...portShadowLayers(decl.value)].map(portShadowParts))) {
+        hits.push(cls.index);
+        break;
+      }
+    }
+  }
+  for (const tag of portTags(code)) {
+    if (!portHairlineBorder(tag.attrs)) continue;
+    for (const decl of portShadowDeclarations(portStyleValue(tag.attrs))) {
+      if (portWideDiffuseShadow([...portShadowLayers(decl.value)].map(portShadowParts))) {
+        hits.push(tag.index);
+        break;
+      }
+    }
+  }
+  return [...new Set(hits)];
+}
+
+// hard-offset-shadow: a shadow displaced by 4px or more with no blur. The
+// spec treats it as a review prompt - a neobrutalist direction earns it - so
+// the message says so, and the waiver the spec names goes through the engine's
+// normal ignore machinery.
+const PORT_HARD_OFFSET_PX = 4;
+function hardOffsetShadowMatch({ code }) {
+  const hits = [];
+  const tells = (chunk, base) => {
+    for (const decl of portShadowDeclarations(chunk)) {
+      for (const { lengths } of [...portShadowLayers(decl.value)].map(portShadowParts)) {
+        if (lengths.length < 2) continue;
+        const offset = Math.max(Math.abs(lengths[0]), Math.abs(lengths[1]));
+        const blur = lengths.length > 2 ? lengths[2] : 0;
+        if (blur === 0 && offset >= PORT_HARD_OFFSET_PX) { hits.push(base + decl.index); return; }
+      }
+    }
+  };
+  for (const rule of portCssRules(code)) {
+    if (!portIsCssSelector(rule.selector)) continue;
+    tells(rule.body, rule.index);
+  }
+  for (const cls of portClassStrings(code)) tells(cls.value.replace(/_/g, ' '), cls.index);
+  for (const tag of portTags(code)) tells(portStyleValue(tag.attrs), tag.index);
+  return [...new Set(hits)];
+}
+
+// repeating-stripes-gradient: stripes tiled by a repeating gradient - the
+// three the CSS grammar defines - used as surface decoration. Read in the
+// background positions only: a background or background-image declaration, a
+// Tailwind bg-[...] value, or an inline style. A mask layer is left alone - a
+// repeating gradient that masks an image is a material, not a surface
+// decoration.
+function repeatingStripesGradientMatch({ code }) {
+  const hits = [];
+  const tells = (chunk, base) => {
+    const m = /(?<![\w-])repeating-(?:linear|radial|conic)-gradient\s*\(/i.exec(chunk);
+    if (m) hits.push(base + m.index);
+  };
+  for (const rule of portCssRules(code)) {
+    if (!portIsCssSelector(rule.selector)) continue;
+    for (const decl of portBackgroundDeclarations(rule.body, rule.index)) tells(decl.value, decl.index);
+  }
+  for (const cls of portClassStrings(code)) tells(cls.value.replace(/_/g, ' '), cls.index);
+  for (const tag of portTags(code)) tells(portStyleValue(tag.attrs), tag.index);
+  return [...new Set(hits)];
+}
+
+// A clip-path that approximates an organic contour in two shapes: a polygon
+// with many arbitrary vertices (8 or more), or a path() whose data carries a
+// curve command. Geometry - cut corners, a chamfer, a hexagon, a circle -
+// stays quiet.
+function portIsOrganicClip(value) {
+  const polygon = /(?<![\w-])(?:clip-path|clipPath|clip-\[)\s*:?\s*["']?\s*polygon\(([^)]{1,600})\)/i.exec(value)
+    || /polygon\(([^)]{1,600})\)/i.exec(value);
+  if (polygon) {
+    const vertices = polygon[1].split(/[\s,]+/).filter((token) => /[\d.]/.test(token)).length;
+    return vertices >= 16; // an x and a y for each of 8 or more points
+  }
+  const path = /path\(\s*["']([^"']{1,600})["']/i.exec(value);
+  if (path) return /[csqta]/i.test(path[1].replace(/\s+/g, ''));
+  return false;
+}
+
+// organic-clip-path: a torn edge, blob or silhouette approximated in CSS. The
+// two shapes are read off clip-path declarations, style objects and Tailwind's
+// arbitrary clip-[...] value. A polygon whose vertices are cut by a nested
+// calc() is under-counted, so the read is deliberately conservative.
+function organicClipPathMatch({ code }) {
+  const hits = [];
+  const tells = (chunk, base) => {
+    if (portIsOrganicClip(chunk)) hits.push(base);
+  };
+  for (const rule of portCssRules(code)) {
+    if (!portIsCssSelector(rule.selector)) continue;
+    const re = /(?<![\w-])clip-path\s*:\s*([^;}]{1,400})/gi;
+    let m;
+    while ((m = re.exec(rule.body))) {
+      const start = m.index + m[0].length - m[1].length;
+      tells(m[1], rule.index + start);
+    }
+  }
+  for (const cls of portClassStrings(code)) tells(cls.value.replace(/_/g, ' '), cls.index);
+  for (const tag of portTags(code)) tells(portStyleValue(tag.attrs), tag.index);
+  return [...new Set(hits)];
 }
 
 export const impeccableStubs = impeccablePorts.filter((port) => port.implemented === false);

@@ -1,0 +1,9 @@
+.glow-panel {
+  background: #18181b;
+  box-shadow: 0 0 24px rgba(139, 92, 246, 0.45);
+}
+
+.neon-card {
+  background-color: #0b0c14;
+  box-shadow: 0 8px 24px rgba(56, 189, 248, 0.35);
+}
