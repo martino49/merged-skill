@@ -9,6 +9,12 @@
 const fs = require("fs");
 const path = require("path");
 
+// The project context file (.tastecheck/context.md) with its brand waivers
+// (Task 8), parsed by context.js next to this file. It ships with the engine and
+// is required like the ports module below: a folder missing it fails the scan
+// with the module's path named instead of silently dropping every waiver.
+const { loadContext } = require(path.join(__dirname, "context.js"));
+
 const VERSION = 1;
 // The package version that --version prints. The skill folder ships on its own, without the root package.json, so
 // it keeps its own copy; a test checks that it matches package.json.
@@ -64,7 +70,7 @@ function stackForFile(file) {
 const SKIP_DIRS = new Set([
   "node_modules", ".git", "Pods", "build", "dist", ".expo", ".dart_tool",
   "DerivedData", ".gradle", ".idea", ".vscode", "coverage", "vendor", ".next",
-  "www", ".unslop-anything", ".unslopovich", "Carthage", ".build", "generated", "__generated__",
+  "www", ".unslop-anything", ".unslopovich", ".tastecheck", "Carthage", ".build", "generated", "__generated__",
 ]);
 
 // A bare name such as Story.tsx or Mock.ts is a real component, so a separator is required (issue #453).
@@ -3135,7 +3141,7 @@ const rules = [
     stacks: null,
     platforms: ["universal"],
     message: "Purple, indigo, or pink gradient: the default AI palette.",
-    fix: "Use a flat surface from the theme. Keep a gradient only if it comes from the brand (logo, icon) and record that as a Keep line under Brand in .unslop-anything/chart.md.",
+    fix: "Use a flat surface from the theme. Keep a gradient only if it comes from the brand (logo, icon) and record that as a Keep line under Brand in .tastecheck/chart.md.",
     find({ code, stack, file }) {
       const stem = path.basename(file).replace(/\.[^.]+$/, "");
       const lastWord = stem.replace(/([a-z\d])([A-Z])/g, "$1 $2").replace(/([A-Z]+)([A-Z][a-z])/g, "$1 $2").split(/[^A-Za-z\d]+/).filter(Boolean).pop();
@@ -3304,7 +3310,7 @@ const rules = [
     stacks: ["js", "web", "css"],
     platforms: ["universal"],
     message: "Inter is the only font: the default of generated websites.",
-    fix: "Pick a type system for this product, or use the platform's system stack. Keep it if the brand chose it, and record that in .unslop-anything/chart.md.",
+    fix: "Pick a type system for this product, or use the platform's system stack. Keep it if the brand chose it, and record that in .tastecheck/chart.md.",
     find({ code }) {
       // Every family the file loads or sets first, with where Inter shows up.
       // One finding per file, on the first Inter, and none when a second
@@ -4034,7 +4040,7 @@ const rules = [
     stacks: ["js", "web"],
     platforms: ["universal"],
     message: "Lucide's generic feature icons (Zap, Rocket, Shield...) at the default stroke (first use in this file).",
-    fix: "Pick icons that name the action, not the mood. If the set should stay, give it a house style (stroke width, size) instead of the defaults. If the stroke is already set globally on .lucide in CSS, add default-lucide to ignoreRules in .unslop-anything/config.json.",
+    fix: "Pick icons that name the action, not the mood. If the set should stay, give it a house style (stroke width, size) instead of the defaults. If the stroke is already set globally on .lucide in CSS, add default-lucide to ignoreRules in .tastecheck/config.json.",
     find({ code, stack }) {
       // Reported once per file, like transition-all: the tell is a grid of
       // three or more stock feature icons, not one icon. Sparkles is left
@@ -7368,13 +7374,15 @@ function ignoredPath(file, config, real = file) {
 
 function loadConfig(root, registry = rules) {
   // The nearest project config above the scan target wins; the current
-  // directory's config is the last fallback.
+  // directory's config is the last fallback. .tastecheck/config.json is this
+  // engine's own config name and comes first; the upstream names stay as
+  // candidates behind it so a project that already carries one keeps working.
   const candidates = [];
   for (let dir = path.resolve(root); ; dir = path.dirname(dir)) {
-    candidates.push(path.join(dir, ".unslop-anything", "config.json"), path.join(dir, ".unslopovich", "config.json"));
+    candidates.push(path.join(dir, ".tastecheck", "config.json"), path.join(dir, ".unslop-anything", "config.json"), path.join(dir, ".unslopovich", "config.json"));
     if (path.dirname(dir) === dir) break;
   }
-  candidates.push(path.join(process.cwd(), ".unslop-anything", "config.json"), path.join(process.cwd(), ".unslopovich", "config.json"));
+  candidates.push(path.join(process.cwd(), ".tastecheck", "config.json"), path.join(process.cwd(), ".unslop-anything", "config.json"), path.join(process.cwd(), ".unslopovich", "config.json"));
   for (const file of candidates) {
     let source;
     try {
@@ -7410,9 +7418,25 @@ function loadConfig(root, registry = rules) {
     if (bad !== -1) {
       throw new Error(`Config ${file}: ignorePaths entry ${JSON.stringify(ignorePaths[bad])} does not name a path.`);
     }
-    return { ignoreRules, ignorePaths: compiled, dir };
+    return withContextWaivers({ ignoreRules, ignorePaths: compiled, dir }, root, registry);
   }
-  return { ignoreRules: [], ignorePaths: [], dir: process.cwd() };
+  return withContextWaivers({ ignoreRules: [], ignorePaths: [], dir: process.cwd() }, root, registry);
+}
+
+// The project's brand waivers (.tastecheck/context.md) enter the detector
+// through the same machinery as the config's ignoreRules: they are merged into
+// config.ignoreRules, so scanSource() drops a waived rule's findings exactly
+// where it drops a config-suppressed rule's, with no second suppression path.
+// A missing context file is not an error (the skill asks for one); a malformed
+// waiver, a reason-less waiver or a waiver naming a rule that is not in the
+// registry throws, which main() reports as an error exit - a waiver that parses
+// wrong is a waiver that silently does not apply.
+function withContextWaivers(config, root, registry) {
+  const context = loadContext(root, registry);
+  if (context === null) return config;
+  const waived = context.waivers.map((waiver) => waiver.ruleId);
+  if (!waived.length) return config;
+  return { ...config, ignoreRules: [...config.ignoreRules, ...waived], waivers: context.waivers, contextPath: context.path };
 }
 
 // What the nearest package.json says the code ships to: "mobile", "universal"
@@ -7484,7 +7508,9 @@ function walk(target, opts, out = [], unreadableDirs = []) {
   return out;
 }
 
-const IGNORE_DIRECTIVE_RE = /(?:unslop-anything|unslopovich)-ignore(?:\s+([A-Za-z](?:[\w-]*\w)?(?:(?:\s*,\s*|\s+)[A-Za-z](?:[\w-]*\w)?)*))?/;
+// tastecheck-ignore is this engine's own directive; the upstream spellings stay
+// accepted so a project that already carries them keeps working (Task 8).
+const IGNORE_DIRECTIVE_RE = /(?:tastecheck|unslop-anything|unslopovich)-ignore(?:\s+([A-Za-z](?:[\w-]*\w)?(?:(?:\s*,\s*|\s+)[A-Za-z](?:[\w-]*\w)?)*))?/;
 // Template comment openers too (issue #502): {{--, {{!, {#, <%#, and Liquid's {% comment %} and {% # (issue #832).
 // A line that is ONLY a comment: the comment must close on the line with
 // only whitespace after it (CodeRabbit #537). Content after the closer
@@ -7798,7 +7824,7 @@ function formatText(result) {
       const where = `${f.file}:${f.line}`.padEnd(f.file.length + 1 + longestLine.get(f.file));
       out.push(`${where}  ${f.severity.padEnd(10)}  ${f.rule.padEnd(18)}  ${f.message}`);
     }
-    out.push("", "Fixes: npx unslop-anything detect --list-rules");
+    out.push("", "Fixes: tastecheck detect --list-rules");
   }
   if (result.skipped.length && filesScanned > 0) {
     const n = result.skipped.length;
@@ -7863,7 +7889,9 @@ function toSarif(result) {
     runs: [{
       tool: {
         driver: {
-          name: "unslop-anything",
+          name: "tastecheck",
+          // The rules fork from Dr. Unslopovich's detector, so the SARIF tool
+          // keeps pointing at the upstream repository it came from.
           informationUri: "https://github.com/erkamyaman/unslop-anything",
           rules: rules.map((r) => ({
             id: r.id,
@@ -7892,15 +7920,16 @@ function toSarif(result) {
   }, null, 2);
 }
 
-const USAGE = `Usage: unslop-anything detect [paths...] [--json | --sarif [file.sarif]] [--platform mobile|web|universal] [--fail-on critical|noticeable|minor] [--ignore rule,rule] [--include-tests] [--list-rules] [-v | --version]
+const USAGE = `Usage: tastecheck detect [paths...] [--json | --sarif [file.sarif]] [--platform mobile|web|universal] [--fail-on critical|noticeable|minor] [--ignore rule,rule] [--include-tests] [--list-rules] [-v | --version]
 
 Scans mobile and web source for generated-looking UI, website-in-a-phone patterns,
 and accessibility and motion defaults. The platform comes from the nearest
 package.json; --platform overrides it.
 --sarif prints SARIF 2.1.0 for GitHub code scanning, or writes it to the .sarif or .json file named after it.
 Exit code: 0 clean, 2 findings at or above --fail-on (default minor), 1 error.
-Silence one line with a comment: unslop-anything-ignore <rule-id>
-Project config: .unslop-anything/config.json  { "ignoreRules": [], "ignorePaths": [] }`;
+Silence one line with a comment: tastecheck-ignore <rule-id>
+Project config: .tastecheck/config.json  { "ignoreRules": [], "ignorePaths": [] }
+Project context: .tastecheck/context.md  (product, audience, platform, brand waivers as \`- <rule-id>: <reason>\`)`;
 
 // main() is async from Task 6 on: it awaits the dynamic import of the ESM
 // ports module (a CommonJS require cannot load one on Node 18) and hands the

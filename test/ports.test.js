@@ -28,6 +28,8 @@ const REPO_ROOT = path.join(__dirname, '..');
 const ENGINE_DIR = path.join(REPO_ROOT, 'skills', 'tastecheck', 'scripts', 'engine');
 const FORK_SCRIPT = path.join(ENGINE_DIR, 'detect.js');
 const PORTS_MODULE = path.join(ENGINE_DIR, 'rules-impeccable.mjs');
+// The project-context parser the engine requires next to it (Task 8).
+const CONTEXT_MODULE = path.join(ENGINE_DIR, 'context.js');
 const VENDOR_FIXTURES = path.join(REPO_ROOT, 'vendor', 'unslop', 'test', 'fixtures');
 const WEB_FIXTURES = path.join(REPO_ROOT, 'test', 'fixtures', 'web');
 
@@ -304,6 +306,11 @@ test('a missing or broken ports module fails the scan loudly, naming the path', 
   const copyEngine = (withModule, broken = false) => {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'tastecheck-engine-'));
     fs.copyFileSync(FORK_SCRIPT, path.join(dir, 'detect.js'));
+    // The engine's other required companion (Task 8): context.js parses
+    // .tastecheck/context.md and its brand waivers. Without it the copy cannot
+    // run at all, so it is always copied - the case under test here stays the
+    // one about the ports module.
+    fs.copyFileSync(CONTEXT_MODULE, path.join(dir, 'context.js'));
     if (withModule) {
       const text = broken
         ? fs.readFileSync(PORTS_MODULE, 'utf8').replace('export const impeccablePorts', 'export const broken = ;')
