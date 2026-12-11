@@ -1,0 +1,41 @@
+# The limits: what the detector cannot see
+
+`detect` reads source files. It never runs the app, opens a browser, or looks at a screen. This doc says where that stops being enough, and what to do instead.
+
+## What the detector cannot see
+
+It reads code, not screens. Every question that needs a rendered page is outside it:
+
+- Contrast as computed. The ratio between rendered text and what is actually behind it depends on what draws beneath: an image, a translucent layer, a gradient. `gray-on-color` reads two colors out of the source and approximates; the computed read, `low-contrast`, is a registered TODO with no matcher.
+- Computed font size: what the user's text-size setting and browser zoom turn a declared size into. `fixed-text-size` reads the declaration only, and `tiny-text` and `undersized-ui-text` are registered TODOs.
+- Occlusion: one element covering another, text under a sticky bar or the keyboard, a toast over a focused input. `text-occlusion` is a registered TODO.
+- Layout at a real viewport: reflow at 375 and at 1920, clipping at 200% zoom, a line that runs long, padding that is too tight, justified text. `line-length`, `text-overflow`, `cramped-padding`, `body-text-viewport-edge`, `tight-leading`, `justified-text`, `straggler` and `unbalanced-heading` are registered TODOs.
+- Whatever only exists at runtime: a broken image (`broken-image`), an uncaught script error (`script-error`), a failed load drawn as an empty list. The last one is critical on sight and has no rule at all; the registry lists it as a TODO rather than scanning for it.
+
+A registered TODO is a gap with a name, not a finding. It never fires, so a clean run carries no evidence about it either way. A rule id named in a report resolves in the registry, or it is not a rule.
+
+## Where the registry stands
+
+`node <skill-dir>/scripts/cli.js list-rules --all` prints the whole registry, one row per rule: the 45 rules forked from unslop-anything and the 8 impeccable ports implemented in place, each with its family, severity, platforms and fix, then the 52 impeccable ids still registered without a matcher, flagged `TODO (no matcher yet)`. `--json` gives the same in machine-readable form.
+
+The impeccable engine this port came from carried 62 rules, including ones that need a browser to execute. Ours runs the code-level subset. Every one of those 62 ids is registered so a report can name one honestly; the unimplemented ones are the rendered-page rules above, and they stay visibly marked. A port that does fire is an approximation: it matches the source shapes that produce the tell (a hex pair that will render low-contrast, a fixed pixel size), and the rendered page stays the authority.
+
+The detector skips build output, dependency folders, test and story files, and files over 1,000,000 characters, so a clean run is not a clean repo.
+
+## What the agent does instead: the rendered pass
+
+Computed-style questions are answered by looking at the running product. When the run can reach a browser or a device, capture the screenshots, then check them by eye and with the values the browser itself reports:
+
+1. **Capture.** Web: light and dark at 375, 768, 1280 and 1920 px wide, plus 200% browser zoom on the screen that holds the main action; check 320 px for clipping, which is critical on sight. Mobile: simulator, emulator or device, light and dark, at the largest text size.
+2. **Measure.** Contrast at 4.5:1 for body text and 3:1 for large text and meaningful icons, in light and dark; the text size the user actually gets; touch targets at 44pt on iOS, 48dp on Android, and 24 by 24 CSS pixels on the web (44 for primary targets); nothing clipped at the largest size or 200% zoom; nothing occluded under a bar, a keyboard, or the notch. The browser's own computed values, the devtools contrast readout or `getComputedStyle` for the rendered size, beat an estimate.
+3. **Report.** A rendered check you ran is a finding with its screenshot as evidence. A rendered check you could not run goes under Not checked, worded "not verified", never as a pass: the detector's silence is not evidence either way. When no browser or device is available, say so once where the report states how it was reviewed, and mark the computed-style dimensions estimated: Native fit, States and input and Access carry a `~` on a code-only review, as [critique.md](critique.md) describes.
+
+After a treatment this pass is the verification: re-render every changed screen at every size, appearance and text size the product supports, and tap or tab through every changed control before calling it done.
+
+## What the detector will never do
+
+- Profile. Lag, scroll smoothness, re-render churn, battery: nothing in code proves any of them. Score performance from what was measured; a static read says "Not profiled."
+- Run the app. No build, no server, no browser. It reads the files it is given.
+- Judge taste. Whether the result is beautiful, or right for this product, is the agent's call and the user's. The registry names tells; it has no opinion.
+
+The rest of the rules are the ones that do not bend, in [../SKILL.md](../SKILL.md).
