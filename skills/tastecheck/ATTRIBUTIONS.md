@@ -26,7 +26,7 @@ This file also ships inside the skill folder as `skills/tastecheck/ATTRIBUTIONS.
   - The critique rubric and the P0-P3 priority ordering.
   - The audit's technical dimensions (accessibility, native fit, performance leads, truthfulness, implementation integrity).
   - The context model: the standing project context file with its brand waivers (`.tastecheck/context.md`, ported from impeccable's `init` context).
-  - Its 62-rule spec, saved as `vendor/impeccable-rules.txt` from the installed engine's `--list-rules` output: 22 ports are implemented in place in the merged registry, 2 ids the fork already implements are recorded as covered by the fork, and the remaining 38 are registered as TODO stubs, each cited to that spec.
+  - Its 62-rule spec, saved as `vendor/impeccable-rules.txt` from the installed engine's `--list-rules` output: 30 ports are implemented in place in the merged registry, 2 ids the fork already implements are recorded as covered by the fork, and the remaining 30 are registered as TODO stubs, each cited to that spec.
 - Where it lives in this repository: `vendor/impeccable-skill/` and `vendor/impeccable-rules.txt` (pinned read-only copies), ported into `skills/tastecheck/scripts/engine/rules-impeccable.mjs`.
 
 ## The router note

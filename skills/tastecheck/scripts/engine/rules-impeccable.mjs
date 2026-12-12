@@ -12,14 +12,16 @@
  * 31 in the "slop" group and 31 in "quality" - and this module registers exactly
  * those 62 ids, none added, none dropped, none renamed, with every label and
  * description parsed from the spec byte for byte. From Task 6 on the records are
- * hand-maintained: 22 rules are implemented in place (matcher plus severity,
+ * hand-maintained: 30 rules are implemented in place (matcher plus severity,
  * platforms, fix, message) - the 8 Task 6 ported, then batch 1 (Task V2-3)
  * which closed the `bounce-easing` gap the v1 side-by-side recorded and five
  * more code-level rules with it, then batch 2 (Task V2-4) which took the
- * visual-effects cluster down - 2 (gradient-text, nested-cards) are ids the
- * unslop fork already implements and are recorded as
- * `implemented: "covered-by:<id>"` so the merged registry keeps one rule per
- * id, and the remaining 38 are registered-TODO stubs with no matcher yet.
+ * visual-effects cluster down, then batch 3 (Task V2-5) which took the copy and
+ * chrome cluster and the last two code-level reads whose line a source read can
+ * hold. 2 (gradient-text, nested-cards) are ids the unslop fork already
+ * implements and are recorded as `implemented: "covered-by:<id>"` so the merged
+ * registry keeps one rule per id, and the remaining 30 are registered-TODO
+ * stubs with no matcher yet.
  *
  * Counting note, kept loud on purpose: the implementation plan recorded 46
  * rules, which is the spec's non-advisory subset (62 - 16 advisory). The spec
@@ -41,11 +43,12 @@
  * whose tell only exists on a rendered page - computed contrast, rendered font
  * size, occlusion, layout at a real viewport, and whatever only happens at
  * runtime - which no static-source matcher can decide. Batch 1 (Task V2-3)
- * took six of those code-level rules down and batch 2 (Task V2-4) took eight
- * more, leaving 20 of the 46 still registered. The
- * flag is removed in the same hand edit that gives the rule its matcher, so an
- * implemented rule never carries it, and a test in test/docs-consistency.test.js
- * pins the split against the ids the plan named and reference/limits.md records.
+ * took six of those code-level rules down, batch 2 (Task V2-4) took eight more
+ * and batch 3 (Task V2-5) took eight more still, leaving 12 of the 46 still
+ * registered. The flag is removed in the same hand edit that gives the rule its
+ * matcher, so an implemented rule never carries it, and a test in
+ * test/docs-consistency.test.js pins the split against the ids the plan named
+ * and reference/limits.md records.
  *
  * Stub schema (Task 4's merged schema, relaxed while a rule has no matcher):
  *   {id, label, description, specGroup, family, advisory?, browserDependent?,
@@ -229,8 +232,13 @@ export const impeccablePorts = [
     specGroup: "slop",
     family: "looks-generated",
     advisory: true,
-    implemented: false, // registered TODO: no matcher yet (Task 6)
-    match: null,
+    implemented: true,
+    severity: "minor",
+    platforms: ["web"],
+    stacks: ["js","web"],
+    message: "Shape-assembled illustration: a hero-sized inline SVG built from a pile of primitive shapes (advisory).",
+    fix: "Ship real artwork, a photograph or a deliberately drawn graphic for a hero-sized visual; keep SVG for icons and data graphics at their own scale.",
+    match: shapeAssembledIllustrationMatch,
   },
   {
     id: "dark-glow",
@@ -317,8 +325,13 @@ export const impeccablePorts = [
     description: "A tiny uppercase letter-spaced label sitting immediately above an oversized hero headline — or the same shape rendered as a pill chip — is now the default AI SaaS hero. Drop the eyebrow, integrate the kicker into the headline, or run it as a navigation breadcrumb instead.",
     specGroup: "slop",
     family: "tasteful-default",
-    implemented: false, // registered TODO: no matcher yet (Task 6)
-    match: null,
+    implemented: true,
+    severity: "minor",
+    platforms: ["web"],
+    stacks: ["js","web"],
+    message: "Hero eyebrow: a tiny tracked uppercase label above an oversized hero headline, or the same shape as a pill chip.",
+    fix: "Drop the eyebrow, work its words into the headline, or run it as a navigation breadcrumb.",
+    match: heroEyebrowChipMatch,
   },
   {
     id: "kicker-above-heading",
@@ -326,8 +339,13 @@ export const impeccablePorts = [
     description: "A tiny tracked uppercase or small-caps label sitting as its own block directly above a heading is banned outright, repeated or not. Generated kickers never earn their place: the heading carries its own weight. Delete the label and let the heading speak; if the words matter, work them into the heading or the body.",
     specGroup: "slop",
     family: "tasteful-default",
-    implemented: false, // registered TODO: no matcher yet (Task 6)
-    match: null,
+    implemented: true,
+    severity: "minor",
+    platforms: ["web"],
+    stacks: ["js","web"],
+    message: "Kicker above a heading: a tiny tracked uppercase label sitting as its own block directly above it.",
+    fix: "Delete the label and let the heading speak, or work its words into the heading or the body.",
+    match: kickerAboveHeadingMatch,
   },
   {
     id: "numbered-section-labels",
@@ -336,8 +354,13 @@ export const impeccablePorts = [
     specGroup: "slop",
     family: "tasteful-default",
     advisory: true,
-    implemented: false, // registered TODO: no matcher yet (Task 6)
-    match: null,
+    implemented: true,
+    severity: "minor",
+    platforms: ["web"],
+    stacks: ["js","web"],
+    message: "Numbered section labels: small numeric indexes riding next to heading after heading (advisory).",
+    fix: "Let hierarchy, content and rhythm carry the sequence instead of numbering the page's own chapters.",
+    match: numberedSectionLabelsMatch,
   },
   {
     id: "em-dash-overuse",
@@ -355,8 +378,13 @@ export const impeccablePorts = [
     description: "Generic SaaS phrases (streamline / empower / supercharge / world-class / enterprise-grade / next-generation / cutting-edge / etc) are instant AI tells. Pick a specific verb and noun that says what the product literally does.",
     specGroup: "slop",
     family: "copy",
-    implemented: false, // registered TODO: no matcher yet (Task 6)
-    match: null,
+    implemented: true,
+    severity: "minor",
+    platforms: ["web"],
+    stacks: ["js","web"],
+    message: "Marketing buzzword: a generic SaaS phrase where a specific verb and noun belong.",
+    fix: "Pick a specific verb and noun that says what the product literally does.",
+    match: marketingBuzzwordMatch,
   },
   {
     id: "aphoristic-cadence",
@@ -427,8 +455,13 @@ export const impeccablePorts = [
     specGroup: "slop",
     family: "looks-generated",
     advisory: true,
-    implemented: false, // registered TODO: no matcher yet (Task 6)
-    match: null,
+    implemented: true,
+    severity: "minor",
+    platforms: ["web"],
+    stacks: ["js","web","css"],
+    message: "Decorative grid background: hairline gradient layers tiled by a fixed pixel cell (advisory).",
+    fix: "Leave the surface plain, or reserve the grid overlay for a canvas, map or measurement surface.",
+    match: codexGridBackgroundMatch,
   },
   {
     id: "theater-slop-phrase",
@@ -437,8 +470,13 @@ export const impeccablePorts = [
     specGroup: "slop",
     family: "copy",
     advisory: true,
-    implemented: false, // registered TODO: no matcher yet (Task 6)
-    match: null,
+    implemented: true,
+    severity: "minor",
+    platforms: ["web"],
+    stacks: ["js","web"],
+    message: "Theater framing copy: something dismissed as theater instead of described (advisory).",
+    fix: "Say plainly what the thing does or does not do.",
+    match: theaterSlopPhraseMatch,
   },
   {
     id: "organic-clip-path",
@@ -717,8 +755,13 @@ export const impeccablePorts = [
     description: "The same literal text rendered three or more times in structurally different spots inside a single card or panel is redundant messaging — usually a status or label wired into every slot of a template. Say it once, in the slot where it matters most.",
     specGroup: "quality",
     family: "copy",
-    implemented: false, // registered TODO: no matcher yet (Task 6)
-    match: null,
+    implemented: true,
+    severity: "minor",
+    platforms: ["web"],
+    stacks: ["js","web"],
+    message: "Repeated container text: the same literal text three or more times inside one card or panel.",
+    fix: "Say it once, in the slot where it matters most.",
+    match: repeatedContainerTextMatch,
   },
   {
     id: "clipped-overflow-container",
@@ -2038,6 +2081,455 @@ function organicClipPathMatch({ code }) {
   for (const cls of portClassStrings(code)) tells(cls.value.replace(/_/g, ' '), cls.index);
   for (const tag of portTags(code)) tells(portStyleValue(tag.attrs), tag.index);
   return [...new Set(hits)];
+}
+
+// ---------- ported matchers, batch 3 (Task V2-5) ----------
+// Eight more rules implemented in place: the copy and chrome cluster -
+// hero-eyebrow-chip, kicker-above-heading, numbered-section-labels,
+// marketing-buzzword, theater-slop-phrase and repeated-container-text - then
+// codex-grid-background and shape-assembled-illustration, the two remaining
+// code-level reads whose line a source read can hold. Same contract as the
+// batches above: the engine calls each matcher with {code, stack, file}, the
+// matcher returns indexes into the comment-blanked code, and every port
+// declares the stacks it reads.
+
+// Every element in the file, with the span of its own subtree and the text at
+// its head, so the element after it - the sibling a reader sees under it - can
+// be read. A self-closing tag has no subtree; a void HTML element (br, img,
+// input) declares none, so its elementEnd is -1 and the callers below skip it.
+// The text is read from the first 300 characters of the subtree because a label
+// is short, and a long one would otherwise cost a slice per element.
+function* portElements(code) {
+  for (const tag of portTags(code)) {
+    const end = /\/>$/.test(code.slice(tag.index, tag.end)) ? tag.end : portElementEnd(code, tag.name, tag.end);
+    const text = end === -1 ? '' : code
+      .slice(tag.end, Math.min(end, tag.end + 300))
+      .replace(/<[^>]*>/g, ' ').replace(/\{[^{}]*\}/g, ' ').replace(/\s+/g, ' ').trim();
+    yield { name: tag.name, attrs: tag.attrs, index: tag.index, tagEnd: tag.end, elementEnd: end, text };
+  }
+}
+
+// A heading: the h1-h6 tags, or a component named for one. Three positions a
+// label can ride in relative to one - directly above it, directly below its
+// close, or as its first child.
+const PORT_HEADING_OPEN = /^<(?:h[1-6]|Heading)\b/i;
+const PORT_HEADING_OPEN_END = /<(?:h[1-6]|Heading)\b[^>]*>$/i;
+const PORT_HEADING_CLOSE = /<\/(?:h[1-6]|Heading)\s*>$/i;
+
+// Every font size a chunk states, in px: a class list (Tailwind's named steps
+// and arbitrary values, through the batch-1 reader), an inline style's
+// fontSize, or a CSS font-size declaration. A chunk that states no readable
+// size states none, and the reads below never guess one.
+function portStatedSizes(text) {
+  const out = portClassSizes(text);
+  const inline = /\bfontSize\s*:\s*["']?(\d+(?:\.\d+)?)\s*(rem|px|em)?["']?/i.exec(text);
+  if (inline) out.push(Number(inline[1]) * (inline[2] && /re/i.test(inline[2]) ? 16 : 1));
+  const css = PORT_CSS_SIZE.exec(text);
+  if (css) out.push(Number(css[1]) * (/re/i.test(css[2]) ? 16 : 1));
+  return out.filter((px) => px > 0);
+}
+
+// A tiny label: every size the chunk states is at most 14px, and it states one.
+// A size that comes from a parent, a variable or a stylesheet class the element
+// only names is not readable here, which is the deliberate under-report.
+const PORT_TINY_PX = 14;
+function portIsTiny(text) {
+  const sizes = portStatedSizes(text);
+  return sizes.length > 0 && sizes.every((px) => px <= PORT_TINY_PX);
+}
+
+// A tracked label: letter-spacing wider than the face's own. Tailwind's
+// tracking-wider and tracking-widest, an arbitrary tracking value at 0.05em or
+// more (0.75px or more), or a letter-spacing declaration past the same line.
+// tracking-wide (0.025em) is under the line and is not read.
+function portIsTracked(text) {
+  if (/(?<![\w-])tracking-(?:wider|widest)(?![\w-])/.test(text)) return true;
+  const arbitrary = /(?<![\w-])tracking-\[(\d+(?:\.\d+)?)(em|rem|px)\]/i.exec(text);
+  if (arbitrary) return Number(arbitrary[1]) >= (arbitrary[2] === 'px' ? 0.75 : 0.05);
+  const css = /(?:^|[;{\s])letter-spacing\s*:\s*(-?\d*\.?\d+)(em|rem|px)/i.exec(text);
+  if (!css) return false;
+  return Number(css[1]) >= (css[2] === 'px' ? 0.75 : 0.05);
+}
+
+// An uppercased label: the utility, the CSS keyword, the font-variant spelling,
+// or the element's own text written in capitals. The spec names both registers,
+// and a label the author typed in capitals is as much an uppercase label as one
+// a stylesheet uppercases - the vendored web fixture writes QUICK ACTIONS in the
+// markup and uppercases nothing.
+const PORT_LABEL_LETTERS = 4;
+function portIsUpperOrSmallCaps(text, own = '') {
+  if (/(?<![\w-])uppercase(?![\w-])/i.test(text)) return true;
+  if (/(?:text-transform|font-variant(?:-caps)?)\s*:\s*[^;}]{0,24}small-caps/i.test(text)) return true;
+  const letters = (own.match(/[A-Za-z]/g) || []).length;
+  if (letters < PORT_LABEL_LETTERS) return false;
+  return (own.match(/[A-Z]/g) || []).length / letters >= 0.9;
+}
+
+// The style-carrying part of an element's attribute slice: its class value and
+// its inline style. The readers above parse a class *value*, so handing them the
+// whole slice (class="text-xs ...") would read no size at all; a size, a
+// tracking or a radius stated in another attribute (an id, an aria-label)
+// states nothing about the element's look either.
+function portStyleOf(attrs) {
+  return `${portClassOf(attrs)} ${portStyleValue(attrs)}`;
+}
+
+// The label shape both chrome rules read: tiny, tracked, and set in uppercase
+// or small caps, all three on the same element.
+function portIsKickerLabel(style, text) {
+  return portIsTiny(style) && portIsTracked(style) && portIsUpperOrSmallCaps(style, text);
+}
+
+// A display size - the step a hero headline is set at. The same read
+// oversized-h1 makes, off an attribute slice or a declaration body.
+function portIsDisplaySize(text) {
+  if (/(?<![\w-])text-(?:[5-9]xl)(?![\w-])/.test(text)) return true;
+  const arbitrary = /(?<![\w-])text-\[(\d{2,4})px\]/.exec(text);
+  if (arbitrary && Number(arbitrary[1]) >= 48) return true;
+  const inline = /\bfontSize\s*:\s*["']?(\d+(?:\.\d+)?)(rem|px|em)?["']?/i.exec(text);
+  if (inline) return Number(inline[1]) >= (/re/i.test(inline[2] || '') ? 3 : 48);
+  const css = PORT_CSS_SIZE.exec(text);
+  if (css) return Number(css[1]) * (/re/i.test(css[2]) ? 16 : 1) >= 48;
+  return false;
+}
+
+// A pill: fully rounded ends. Tailwind's rounded-full, a border-radius at or
+// past 999px, or a 50% radius.
+function portIsPill(text) {
+  if (/(?<![\w-])rounded-full(?![\w-])/.test(text)) return true;
+  const radius = /(?:^|[;{\s])border-radius\s*:\s*(\d+(?:\.\d+)?)(px|rem|em|%)/i.exec(text);
+  if (!radius) return false;
+  if (radius[2] === '%') return Number(radius[1]) >= 50;
+  return Number(radius[1]) * (/^re/i.test(radius[2]) ? 16 : 1) >= 999;
+}
+
+// kicker-above-heading: a tiny tracked uppercase label sitting as its own block
+// directly above a heading, repeated or not. The position is part of the read,
+// so a label that sits anywhere else, and a stylesheet that defines the class
+// without ever placing it beside a heading, both go unreported.
+function kickerAboveHeadingMatch({ code }) {
+  const hits = [];
+  for (const el of portElements(code)) {
+    if (el.elementEnd === -1) continue;
+    if (!portIsKickerLabel(portStyleOf(el.attrs), el.text)) continue;
+    const after = code.slice(el.elementEnd, el.elementEnd + 400).replace(/^\s+/, '');
+    if (PORT_HEADING_OPEN.test(after)) hits.push(el.index);
+  }
+  return [...new Set(hits)];
+}
+
+// hero-eyebrow-chip: the same label shape sitting immediately above an
+// oversized hero headline, or the same shape rendered as a pill chip. The two
+// rules overlap where a hero eyebrow sits above an oversized headline: the spec
+// describes one shape twice, so a reviewer sees two ids on that line and reads
+// each for what it says.
+function heroEyebrowChipMatch({ code }) {
+  const hits = [];
+  for (const el of portElements(code)) {
+    if (el.elementEnd === -1) continue;
+    const style = portStyleOf(el.attrs);
+    if (!portIsKickerLabel(style, el.text)) continue;
+    if (portIsPill(style)) {
+      hits.push(el.index);
+      continue;
+    }
+    const after = code.slice(el.elementEnd, el.elementEnd + 400).replace(/^\s+/, '');
+    const heading = PORT_HEADING_OPEN.exec(after);
+    if (!heading) continue;
+    const attrs = after.slice(heading.index, portTagEnd(after, heading.index + heading[0].length));
+    if (portIsDisplaySize(attrs)) hits.push(el.index);
+  }
+  return [...new Set(hits)];
+}
+
+// numbered-section-labels: a small numeric index label riding next to a section
+// heading, repeated section after section. Read as an element whose whole own
+// text is a number, set small, beside a heading; the file has to carry the
+// pattern, because the spec's tell is the repetition and not the one label.
+function numberedSectionLabelsMatch({ code }) {
+  const labels = [];
+  for (const el of portElements(code)) {
+    if (el.elementEnd === -1) continue;
+    const text = code.slice(el.tagEnd, el.elementEnd)
+      .replace(/<[^>]*>/g, ' ').replace(/\{[^{}]*\}/g, ' ').replace(/\s+/g, ' ').trim();
+    if (!/^\d{1,2}\.?$/.test(text)) continue;
+    if (!portIsTiny(portStyleOf(el.attrs))) continue;
+    const before = code.slice(0, el.index).replace(/\s+$/, '');
+    const after = code.slice(el.elementEnd, el.elementEnd + 400).replace(/^\s+/, '');
+    if (!PORT_HEADING_OPEN.test(after)
+      && !PORT_HEADING_CLOSE.test(before)
+      && !PORT_HEADING_OPEN_END.test(before)) continue;
+    labels.push(el.index);
+  }
+  return labels.length >= 2 ? [...new Set(labels)] : [];
+}
+
+// A container a reader would call one card, panel or slot: a tag that names one,
+// or an element whose class names one. The spec's tell is inside a single card
+// or panel, so the read never treats the page or the document as the container.
+const PORT_CONTAINER_TAG = /^(?:section|article|aside|dialog|fieldset|figure|li|td|th|details|form|table|tbody|thead|tr|ul|ol)$/i;
+const PORT_CONTAINER_NAME = /(?:^|[\s_"'`.#-])(?:card|panel|tile|surface|box|sheet|dialog|modal|drawer|popover|tooltip|callout|alert|banner|toast|stat|metric|badge|chip|slot|cell|row|item|section|block|container)(?!\w)/i;
+
+// repeated-container-text: the same literal text three or more times inside one
+// container. Read off the text nodes inside the container's own span, so a
+// string wired through a prop, a map() or a component slot never repeats
+// literally in source and goes unreported - the rendered repeat count is the
+// authority and this is the source read. The innermost container carrying the
+// repeat is charged, not the section around it.
+const PORT_REPEAT_MIN = 3;
+function repeatedContainerTextMatch({ code }) {
+  const containers = [];
+  for (const el of portElements(code)) {
+    if (el.elementEnd === -1) continue;
+    if (!PORT_CONTAINER_TAG.test(el.name) && !PORT_CONTAINER_NAME.test(portClassOf(el.attrs))) continue;
+    const counts = new Map();
+    for (const m of code.slice(el.tagEnd, el.elementEnd).matchAll(/(?<=>)([^<>{}]{1,300})(?=<)/g)) {
+      const text = m[1].replace(/\s+/g, ' ').trim();
+      if (text.length < 3) continue;
+      counts.set(text, (counts.get(text) || 0) + 1);
+    }
+    if ([...counts.values()].some((count) => count >= PORT_REPEAT_MIN)) {
+      containers.push({ index: el.index, end: el.elementEnd });
+    }
+  }
+  return containers
+    .filter((one) => !containers.some((other) => other.index > one.index && other.end <= one.end))
+    .map((one) => one.index);
+}
+
+// Every text run in the file, with where it starts: a text node between tags,
+// and a quoted string. Those are the two places prose lives in source, so a
+// phrase inside a class name, an identifier or a comment counts for nothing.
+function* portTextRuns(code) {
+  for (const m of code.matchAll(/(?<=>)([^<>{}]{1,600})(?=<)/g)) yield { index: m.index, value: m[1] };
+  for (const m of code.matchAll(/"([^"\n]{1,300})"|'([^'\n]{1,300})'|`([^`\n]{1,300})`/g)) {
+    const value = m[1] ?? m[2] ?? m[3];
+    yield { index: m.index + m[0].length - value.length, value };
+  }
+}
+
+// The generic SaaS phrases, read as phrases. The spec names single verbs
+// (streamline, empower, supercharge) alongside its compounds, but a bare
+// generic verb turns up in ordinary product copy - the vendored native fixture
+// says "Unlock your potential with seamless planning" and means it - so the
+// port reads two-word-and-longer cliches and leaves the bare verbs to a
+// reviewer. The list is the spec's own examples plus the canonical
+// generated-landing cliches.
+const PORT_BUZZWORD_PHRASES = [
+  'streamline your', 'streamline the', 'streamlined workflow', 'streamlined workflows',
+  'streamline operations', 'streamline processes',
+  'empower your', 'empowering your',
+  'supercharge your',
+  'world-class', 'enterprise-grade', 'next-generation', 'next generation',
+  'cutting-edge', 'state-of-the-art', 'best-in-class', 'bleeding-edge',
+  'seamless integration', 'seamlessly integrate', 'seamlessly integrates',
+  'seamless experience', 'seamless workflow',
+  'all-in-one', 'all in one',
+  'fast-paced world', 'ever-evolving landscape', 'ever-changing landscape',
+  'revolutionize your', 'revolutionize the way',
+  'game-changing', 'game changer',
+  'harness the power', 'leverage the power', 'unlock the power', 'unlock the full',
+  'to the next level',
+  'actionable insights',
+  'deep dive', 'dive deep', 'delve into',
+  'future-proof', 'mission-critical', 'frictionless',
+  'at your fingertips',
+  'say goodbye to',
+  'designed to help', 'built to scale',
+  'elevate your', 'transform your', 'transform the way',
+  'robust and scalable', 'highly scalable', 'infinitely scalable',
+];
+const PORT_BUZZWORD_RE = new RegExp(
+  `(?<![\\w-])(?:${PORT_BUZZWORD_PHRASES
+    .map((phrase) => phrase.split(/\s+/).map((word) => word.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('\\s+'))
+    .join('|')})(?![\\w-])`,
+  'i',
+);
+
+// marketing-buzzword: a generic SaaS phrase in a text position. One finding per
+// run, however many phrases the run carries.
+function marketingBuzzwordMatch({ code }) {
+  const hits = [];
+  for (const run of portTextRuns(code)) {
+    const m = PORT_BUZZWORD_RE.exec(run.value);
+    if (m) hits.push(run.index + m.index);
+  }
+  return [...new Set(hits)];
+}
+
+// The word, both spellings, and the two reads that make it a dismissal rather
+// than a place: a dismissal marker in the run before it, or one of the domains
+// the tic names in a "<domain> theater" compound. Every literal theater - a
+// movie theater, the operating theater, the theatre of war - is absent from
+// both reads, so none of them is charged.
+const PORT_THEATER_WORD = /(?<![\w-])(?:theater|theatre)(?![\w-])/gi;
+const PORT_THEATER_DISMISSAL = /(?<![\w-])(?:not|no|nothing|isn'?t|aren'?t|beyond|more|less|just|merely|hardly|rather|instead|without|pure|mere|only|simply|stop|quit|cheap|fake|nonsense|pointless)(?![\w-])[^.;!?\n]{0,40}$/i;
+const PORT_THEATER_DOMAIN = /(?<![\w-])(?:security|compliance|product|growth|venture|marketing|design|roadmap|release|data|feature|launch|brand|procurement|enterprise|platform|process|demo|deck|meeting|workshop|standup|agile|innovation|transformation)(?![\w-])\s$/i;
+
+function theaterSlopPhraseMatch({ code }) {
+  const hits = [];
+  for (const run of portTextRuns(code)) {
+    for (const m of run.value.matchAll(PORT_THEATER_WORD)) {
+      const before = run.value.slice(Math.max(0, m.index - 60), m.index);
+      if (PORT_THEATER_DISMISSAL.test(before) || PORT_THEATER_DOMAIN.test(before)) {
+        hits.push(run.index + m.index);
+        break;
+      }
+    }
+  }
+  return [...new Set(hits)];
+}
+
+// Every linear-gradient call in a chunk, with its own argument list, paren
+// matched the way portRadialGradients matches a radial-gradient.
+function* portLinearGradients(chunk) {
+  for (const m of chunk.matchAll(/(?<![\w-])(?:repeating-)?linear-gradient\s*\(/gi)) {
+    const open = m.index + m[0].length - 1;
+    let depth = 1;
+    let i = open + 1;
+    for (; i < chunk.length && depth; i += 1) {
+      if (chunk[i] === '(') depth += 1;
+      else if (chunk[i] === ')') depth -= 1;
+    }
+    yield { index: m.index, args: chunk.slice(open + 1, Math.max(open + 1, i - 1)) };
+  }
+}
+
+// A hairline layer: a gradient whose stops step a line of at most 2px. The
+// codex grid recipe paints one vertical and one horizontal line this way and
+// tiles the pair with a fixed pixel cell.
+function portIsHairlineGradient(args) {
+  for (const m of args.matchAll(/(\d+(?:\.\d+)?)px/gi)) {
+    if (Number(m[1]) <= 2) return true;
+  }
+  return false;
+}
+
+// The surfaces the spec reserves a grid overlay for: a canvas, a map, a
+// blueprint, a chart. Named out, so the rule reads a decorative background and
+// not a working instrument panel.
+const PORT_GRID_SURFACE = /(?:^|[\s_"'`.#-])(?:canvas|map|blueprint|chart|plot|graph|floorplan|survey|cad|gis|measurement|isometric)(?!\w)/i;
+
+// Tailwind's arbitrary background value, which carries no `background:` keyword:
+// bg-[linear-gradient(...) linear-gradient(...)]. The underscores Tailwind spells
+// its spaces with are normalized by the caller before this reads.
+function* portArbitraryBackgrounds(chunk, base = 0) {
+  for (const m of chunk.matchAll(/(?<![\w-])bg-\[([^\]]{1,400})\]/g)) {
+    yield { index: base + m.index, value: m[1] };
+  }
+}
+
+// Every background position in a chunk, in the spellings a style object uses as
+// well as the two a stylesheet does. The batch-2 declaration reader covers
+// `background:` and `background-image:`; a camelCase `backgroundImage:` in a
+// style object is the same position and is added here rather than by widening
+// that reader, so the batch-2 rules keep the read they were proven with.
+function* portBackgroundPositions(chunk, base = 0) {
+  yield* portBackgroundDeclarations(chunk, base);
+  for (const m of chunk.matchAll(/(?<![\w-])backgroundImage\s*:\s*["']([^"']{1,400})["']/gi)) {
+    yield { index: base + m.index, value: m[1] };
+  }
+}
+
+// A fixed pixel cell: a background-size that states a length in px, in a
+// declaration or in Tailwind's arbitrary size spellings. A percentage, cover or
+// contain tiles nothing and is not the recipe.
+function portStatesPixelCell(text) {
+  const size = /(?:^|[;{\s,])(?:background-size|backgroundSize)\s*:\s*["']?([^;}"']{1,60})/i.exec(text);
+  if (size && /\d+(?:\.\d+)?px/i.test(size[1])) return true;
+  return /\[(?:background-)?(?:size|length):[^\]]{0,40}\d+(?:\.\d+)?px/i.test(text);
+}
+
+// codex-grid-background: a decorative grid drawn with two hairline
+// linear-gradient layers tiled by a fixed pixel cell. Read in a background
+// position - a declaration, a Tailwind arbitrary value, an inline style - with
+// the cell stated in the same chunk that carries the layers: the rule's body,
+// the class list, or the element's own style. A grid whose layers sit in the
+// class list and whose cell sits in an inline style (or the other way round) is
+// two reads apart and goes unreported. A single hairline layer is stripes, which
+// repeating-stripes-gradient reads; a repeating gradient that tiles itself
+// states no cell and is not this tell either.
+function codexGridBackgroundMatch({ code }) {
+  const hits = [];
+  const tells = (chunk, base) => {
+    const backgrounds = [
+      ...portBackgroundPositions(chunk, base),
+      ...portArbitraryBackgrounds(chunk, base),
+    ];
+    for (const decl of backgrounds) {
+      const layers = [...portLinearGradients(decl.value)].filter((layer) => portIsHairlineGradient(layer.args));
+      if (layers.length >= 2 && portStatesPixelCell(chunk)) {
+        hits.push(base + decl.index);
+        return;
+      }
+    }
+  };
+  for (const rule of portCssRules(code)) {
+    if (!portIsCssSelector(rule.selector)) continue;
+    if (PORT_GRID_SURFACE.test(rule.selector)) continue;
+    tells(rule.body, rule.index);
+  }
+  for (const cls of portClassStrings(code)) {
+    if (PORT_GRID_SURFACE.test(cls.value)) continue;
+    tells(cls.value.replace(/_/g, ' '), cls.index);
+  }
+  for (const tag of portTags(code)) {
+    if (PORT_GRID_SURFACE.test(tag.attrs)) continue;
+    tells(portStyleValue(tag.attrs), tag.index);
+  }
+  return [...new Set(hits)];
+}
+
+// The primitives a pictorial scene is assembled from. Icons and logos use these
+// too, which is why both gates below have to be met before this rule fires.
+const PORT_SVG_PRIMITIVE = /<(?:rect|circle|ellipse|path|polygon|polyline|line)(?=[\s/>])/gi;
+
+// The names that keep an SVG out of this read: an icon, a logo, a chart or a
+// data graphic is fine at its own scale, exactly as the spec says.
+const PORT_SVG_CARVED_OUT = /(?:icon|logo|brand|sprite|chart|graph|plot|diagram|avatar|badge|glyph|symbol|flag|payment)/i;
+
+// The largest size an svg states, in px: its own width and height attributes
+// (JSX's numeric spelling included), its viewBox, its class sizes, or its inline
+// style. A size the source never states is not read.
+function portSvgExtent(attrs) {
+  const sizes = [];
+  for (const m of attrs.matchAll(/(?<![\w-])(?:width|height)\s*=\s*(?:\{\s*)?["']?(\d+(?:\.\d+)?)(px|rem|em)?/gi)) {
+    sizes.push(Number(m[1]) * (/re/i.test(m[2] || '') ? 16 : 1));
+  }
+  const viewBox = /viewBox\s*=\s*["']?[-\d.\s]+?\s+([-\d.]+)\s+([-\d.]+)/i.exec(attrs);
+  if (viewBox) sizes.push(Number(viewBox[1]), Number(viewBox[2]));
+  for (const m of attrs.matchAll(/(?<![\w-])[wh]-(\d{1,3})(?![\w/-])/g)) sizes.push(Number(m[1]) * 4);
+  const inline = /(?:width|height)\s*:\s*["']?(\d+(?:\.\d+)?)(px|rem|em)?/gi;
+  let m;
+  while ((m = inline.exec(attrs))) sizes.push(Number(m[1]) * (/re/i.test(m[2] || '') ? 16 : 1));
+  return sizes.filter((px) => px > 0);
+}
+
+// shape-assembled-illustration: a large inline SVG building a pictorial scene
+// from a pile of primitive shapes. Both gates have to be met - eight or more
+// primitives inside the svg, and the largest size it states at 200px or more -
+// so an icon set and a chart stay quiet, and an svg whose size the source never
+// states goes unreported rather than guessed at. The spec marks it advisory: a
+// deliberately assembled graphic is a real direction, so this is a review
+// prompt, not a verdict.
+const PORT_SVG_PILE = 8;
+const PORT_SVG_HERO_PX = 200;
+function shapeAssembledIllustrationMatch({ code }) {
+  const hits = [];
+  const opens = /<svg\b/gi;
+  let open;
+  while ((open = opens.exec(code))) {
+    const tagEnd = portTagEnd(code, open.index);
+    if (tagEnd === -1) continue;
+    const attrs = code.slice(open.index, tagEnd);
+    if (PORT_SVG_CARVED_OUT.test(attrs)) continue;
+    const close = code.slice(tagEnd).search(/<\/svg\s*>/i);
+    if (close === -1) continue;
+    const primitives = (code.slice(tagEnd, tagEnd + close).match(PORT_SVG_PRIMITIVE) || []).length;
+    if (primitives < PORT_SVG_PILE) continue;
+    if (Math.max(0, ...portSvgExtent(attrs)) >= PORT_SVG_HERO_PX) hits.push(open.index);
+  }
+  return hits;
 }
 
 export const impeccableStubs = impeccablePorts.filter((port) => port.implemented === false);

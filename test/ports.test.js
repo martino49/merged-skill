@@ -5,6 +5,8 @@
 // place and proved the same way, so the same three things are checked here
 // across every port, and each is proved with the engine rather than argued.
 // Task V2-4: batch 2 - eight more, the visual-effects cluster, same evidence.
+// Task V2-5: batch 3 - eight more, the copy/chrome cluster and the last two
+// code-level reads, same evidence again.
 //
 //  1. Each ported rule fires on its own slop fixture and stays silent on its
 //     own clean fixture (the IDs the controller named, one pair per rule).
@@ -39,8 +41,10 @@ const portsPromise = import(pathToFileURL(PORTS_MODULE).href);
 
 // The ports implemented in place, each with its fixture pair: the eight Task 6
 // ported, batch 1 (Task V2-3) which closed the `bounce-easing` gap the v1
-// side-by-side recorded and five more code-level rules with it, and batch 2
-// (Task V2-4) which took the visual-effects cluster down.
+// side-by-side recorded and five more code-level rules with it, batch 2
+// (Task V2-4) which took the visual-effects cluster down, and batch 3
+// (Task V2-5) which took the copy/chrome cluster and the two remaining
+// code-level reads.
 const IMPLEMENTED = [
   'overused-font',
   'ai-color-palette',
@@ -64,6 +68,14 @@ const IMPLEMENTED = [
   'organic-clip-path',
   'hard-offset-shadow',
   'gpt-thin-border-wide-shadow',
+  'hero-eyebrow-chip',
+  'kicker-above-heading',
+  'numbered-section-labels',
+  'marketing-buzzword',
+  'theater-slop-phrase',
+  'repeated-container-text',
+  'codex-grid-background',
+  'shape-assembled-illustration',
 ];
 
 // The file extension each port's fixture pair is written in: a rule about a
@@ -75,6 +87,7 @@ const FIXTURE_EXTENSION = {
   marquee: 'css',
   'dark-glow': 'css',
   'radial-halo': 'css',
+  'codex-grid-background': 'css',
 };
 
 const extFor = (id) => FIXTURE_EXTENSION[id] || 'tsx';
@@ -423,6 +436,6 @@ test('the merged registry still counts the ports it implements, honestly', async
   const implemented = impeccablePorts.filter((port) => port.implemented === true).map((port) => port.id).sort();
   assert.deepEqual(implemented, [...IMPLEMENTED].sort(), 'the implemented-port set changed');
   assert.equal(impeccablePorts.length, 62, 'the spec still registers 62 ids');
-  assert.equal(impeccableStubs.length, 38, `unimplemented ports: ${impeccableStubs.length}, expected 38 after batch 2`);
+  assert.equal(impeccableStubs.length, 30, `unimplemented ports: ${impeccableStubs.length}, expected 30 after batch 3`);
   console.log(`62 spec ids: ${implemented.length} implemented in place, 2 covered-by, ${impeccableStubs.length} TODO stubs`);
 });
