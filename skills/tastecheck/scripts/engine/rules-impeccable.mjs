@@ -2267,8 +2267,18 @@ function numberedSectionLabelsMatch({ code }) {
 // A container a reader would call one card, panel or slot: a tag that names one,
 // or an element whose class names one. The spec's tell is inside a single card
 // or panel, so the read never treats the page or the document as the container.
-const PORT_CONTAINER_TAG = /^(?:section|article|aside|dialog|fieldset|figure|li|td|th|details|form|table|tbody|thead|tr|ul|ol)$/i;
+// Table-structure tags (table, thead, tbody, tfoot, tr, td, th) are NOT
+// containers: one status value per column across three rows is a data table
+// reporting a fact, not a label wired into every slot of a template, and the
+// spec's tell is the second one.
+const PORT_CONTAINER_TAG = /^(?:section|article|aside|dialog|fieldset|figure|li|details|form|ul|ol)$/i;
 const PORT_CONTAINER_NAME = /(?:^|[\s_"'`.#-])(?:card|panel|tile|surface|box|sheet|dialog|modal|drawer|popover|tooltip|callout|alert|banner|toast|stat|metric|badge|chip|slot|cell|row|item|section|block|container)(?!\w)/i;
+
+// Table-structure tags: a data table's own elements, in every breadth. The
+// tell is a label wired into every slot of a template; a column of the same
+// status value is a table reporting a fact, so its cells never feed the count
+// below - whether the table sits alone or inside a card.
+const PORT_TABLE_TAG = /^(?:table|thead|tbody|tfoot|tr|td|th)$/i;
 
 // repeated-container-text: the same literal text three or more times inside one
 // container. Read off the text nodes inside the container's own span, so a
@@ -2278,12 +2288,18 @@ const PORT_CONTAINER_NAME = /(?:^|[\s_"'`.#-])(?:card|panel|tile|surface|box|she
 // repeat is charged, not the section around it.
 const PORT_REPEAT_MIN = 3;
 function repeatedContainerTextMatch({ code }) {
+  const elements = [...portElements(code)];
+  const tables = elements
+    .filter((el) => el.elementEnd !== -1 && PORT_TABLE_TAG.test(el.name))
+    .map((el) => [el.index, el.elementEnd]);
+  const inTable = (index) => tables.some(([from, to]) => index > from && index < to);
   const containers = [];
-  for (const el of portElements(code)) {
+  for (const el of elements) {
     if (el.elementEnd === -1) continue;
     if (!PORT_CONTAINER_TAG.test(el.name) && !PORT_CONTAINER_NAME.test(portClassOf(el.attrs))) continue;
     const counts = new Map();
     for (const m of code.slice(el.tagEnd, el.elementEnd).matchAll(/(?<=>)([^<>{}]{1,300})(?=<)/g)) {
+      if (inTable(el.tagEnd + m.index)) continue;
       const text = m[1].replace(/\s+/g, ' ').trim();
       if (text.length < 3) continue;
       counts.set(text, (counts.get(text) || 0) + 1);
@@ -2314,7 +2330,10 @@ function* portTextRuns(code) {
 // says "Unlock your potential with seamless planning" and means it - so the
 // port reads two-word-and-longer cliches and leaves the bare verbs to a
 // reviewer. The list is the spec's own examples plus the canonical
-// generated-landing cliches.
+// generated-landing cliches. Task V2-5's review removed four entries that
+// turned up in ordinary engineering prose ("deep dive", "dive deep", "delve
+// into", "built to scale") and the one bare adjective ("frictionless"); they
+// stay with the reviewer rather than charge a documentation page.
 const PORT_BUZZWORD_PHRASES = [
   'streamline your', 'streamline the', 'streamlined workflow', 'streamlined workflows',
   'streamline operations', 'streamline processes',
@@ -2331,11 +2350,10 @@ const PORT_BUZZWORD_PHRASES = [
   'harness the power', 'leverage the power', 'unlock the power', 'unlock the full',
   'to the next level',
   'actionable insights',
-  'deep dive', 'dive deep', 'delve into',
-  'future-proof', 'mission-critical', 'frictionless',
+  'future-proof', 'mission-critical',
   'at your fingertips',
   'say goodbye to',
-  'designed to help', 'built to scale',
+  'designed to help',
   'elevate your', 'transform your', 'transform the way',
   'robust and scalable', 'highly scalable', 'infinitely scalable',
 ];
@@ -2474,7 +2492,11 @@ function codexGridBackgroundMatch({ code }) {
     tells(cls.value.replace(/_/g, ' '), cls.index);
   }
   for (const tag of portTags(code)) {
-    if (PORT_GRID_SURFACE.test(tag.attrs)) continue;
+    // The carve-out reads the class and the inline style - the places that name
+    // the surface. An aria-label, a data attribute or an id says nothing about
+    // the surface the grid is drawn on, so a decorative grid that carries the
+    // carved word in one of those is still charged.
+    if (PORT_GRID_SURFACE.test(portStyleOf(tag.attrs))) continue;
     tells(portStyleValue(tag.attrs), tag.index);
   }
   return [...new Set(hits)];

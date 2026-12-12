@@ -247,6 +247,68 @@ test('no ported rule fires on any native fixture, gate lifted: only the matchers
   console.log(`${records.length} ports, gate lifted, every native source silent (${offenders.length} findings)`);
 });
 
+// Batch-3 over-reach regressions, from the task review. Each fixture under
+// fixtures/regress carries a shape a reviewer found a batch-3 port charging
+// too eagerly; the port must stay quiet on it (or, where a control is named,
+// charge only the control), while the pair fixtures keep proving the tell is
+// still read at all.
+const REGRESS_FIXTURES = path.join(__dirname, 'fixtures', 'regress');
+const regressFile = (name) => path.join(REGRESS_FIXTURES, name);
+
+test('repeated-container-text does not charge a data table repeating a status value', () => {
+  // The spec's tell is a label wired into every slot of a template. One status
+  // value per column across three rows is a table reporting a fact - bare, or
+  // inside a card-shaped wrapper - and carries no slot repeat.
+  const file = regressFile('status-table.tsx');
+  assert.ok(fs.existsSync(file), `missing regression fixture: ${file}`);
+  const { status, result } = scanDir(file);
+  assert.deepEqual(idsOn(result), [], `status-table.tsx fired: ${idsOn(result).join(', ')}`);
+  assert.equal(status, 0, `status-table.tsx: exit ${status}, expected 0`);
+  // The tell itself is still read: the pair fixture fires where it should.
+  const slop = scanDir(fixture('repeated-container-text', 'slop')).result;
+  assert.ok(findByRule(slop, 'repeated-container-text').length,
+    'repeated-container-text no longer fires on its own slop fixture');
+  console.log('repeated-container-text: 0 findings on a three-row status table (bare and inside a card), still fires on repeated-container-text-slop.tsx');
+});
+
+test('marketing-buzzword does not charge ordinary product prose, and still charges the control', () => {
+  // The four phrases removed from the list ("deep dive", "dive deep", "delve
+  // into", "built to scale") turn up in ordinary engineering prose, so they
+  // stay quiet. One genuine buzzword rides in the same file as the control:
+  // a live matcher is what tells "phrase removed" from "rule dead".
+  const file = regressFile('buzzword-prose.tsx');
+  assert.ok(fs.existsSync(file), `missing regression fixture: ${file}`);
+  const { result } = scanDir(file);
+  const own = findByRule(result, 'marketing-buzzword');
+  assert.deepEqual(own.map((finding) => finding.line), [16],
+    `marketing-buzzword fired outside the control line on buzzword-prose.tsx: ${JSON.stringify(own.map((finding) => finding.line))}`);
+  // The tell itself is still read: the pair fixture fires where it should.
+  const slop = scanDir(fixture('marketing-buzzword', 'slop')).result;
+  assert.deepEqual(findByRule(slop, 'marketing-buzzword').map((finding) => finding.line), [6, 8],
+    'marketing-buzzword no longer fires at 6,8 on its own slop fixture');
+  console.log('marketing-buzzword: quiet on the prose paragraph (line 6), fires on the control buzzword (line 16), still at 6,8 on marketing-buzzword-slop.tsx');
+});
+
+test('codex-grid-background reads the surface name off class and style, not an aria-label', () => {
+  // The carve-out must read the places that name the surface the grid is drawn
+  // on - the class and the inline style. An aria-label, a data attribute or an
+  // id says nothing about that surface, so a decorative grid that carries the
+  // carved word there is still charged.
+  const file = regressFile('grid-aria.tsx');
+  assert.ok(fs.existsSync(file), `missing regression fixture: ${file}`);
+  const { result } = scanDir(file);
+  const own = findByRule(result, 'codex-grid-background');
+  assert.deepEqual(own.map((finding) => finding.line), [26],
+    `codex-grid-background did not fire exactly once, on the aria-labelled decorative grid: ${JSON.stringify(own.map((finding) => finding.line))}`);
+  // The documented carve-out still suppresses where the class names the surface.
+  const clean = scanDir(fixture('codex-grid-background', 'clean')).result;
+  assert.deepEqual(idsOn(clean), [], `codex-grid-background-clean.css fired: ${idsOn(clean).join(', ')}`);
+  const slop = scanDir(fixture('codex-grid-background', 'slop')).result;
+  assert.ok(findByRule(slop, 'codex-grid-background').length,
+    'codex-grid-background no longer fires on its own slop fixture');
+  console.log('codex-grid-background: fires on the decorative grid behind an aria-label="canvas overview" (line 26), still carves out the class-named surface, still fires on codex-grid-background-slop.css');
+});
+
 test('the ports really run: on a web project the vendored web slop set fires them', () => {
   // slop/web is genuinely sloppy web code; the engine only keeps ports off it
   // because its project reads as mobile. Forcing the platform to web proves the
