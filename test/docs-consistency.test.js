@@ -480,10 +480,12 @@ test('the unimplemented stubs split into code-level and browser-dependent by a p
   // The CURRENT code-level number, pinned separately: in Task V2-2 that is
   // 52 - 18 = 34, and a batch task that ports one of the 34 updates this one
   // number. Task V2-3 ported six code-level rules (bounce-easing first, among
-  // them), batch 2 (Task V2-4) ported eight more and batch 3 (Task V2-5) ported
-  // eight more still, so it is 34 - 6 - 8 - 8 = 12 now. The invariant above it
-  // holds either way.
-  const CODE_LEVEL_TODAY = 12;
+  // them), batch 2 (Task V2-4) ported eight more, batch 3 (Task V2-5) ported
+  // eight more still and batch 4 (Task V2-6) took the last eight, so it is
+  // 34 - 6 - 8 - 8 - 8 = 4 now - the four design-system token checks, which
+  // need a DESIGN.md the engine does not read. The invariant above it holds
+  // either way.
+  const CODE_LEVEL_TODAY = 4;
   assert.equal(codeLevel.length, CODE_LEVEL_TODAY,
     `code-level TODO count moved from ${CODE_LEVEL_TODAY}: a batch task implemented a code-level rule, update the pinned number here`);
 

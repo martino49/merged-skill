@@ -12,15 +12,17 @@
  * 31 in the "slop" group and 31 in "quality" - and this module registers exactly
  * those 62 ids, none added, none dropped, none renamed, with every label and
  * description parsed from the spec byte for byte. From Task 6 on the records are
- * hand-maintained: 30 rules are implemented in place (matcher plus severity,
+ * hand-maintained: 38 rules are implemented in place (matcher plus severity,
  * platforms, fix, message) - the 8 Task 6 ported, then batch 1 (Task V2-3)
  * which closed the `bounce-easing` gap the v1 side-by-side recorded and five
  * more code-level rules with it, then batch 2 (Task V2-4) which took the
  * visual-effects cluster down, then batch 3 (Task V2-5) which took the copy and
  * chrome cluster and the last two code-level reads whose line a source read can
- * hold. 2 (gradient-text, nested-cards) are ids the unslop fork already
+ * hold, then batch 4 (Task V2-6) which took the remaining self-contained static
+ * rules and left only the four `design-system-*` token checks without a matcher.
+ * 2 (gradient-text, nested-cards) are ids the unslop fork already
  * implements and are recorded as `implemented: "covered-by:<id>"` so the merged
- * registry keeps one rule per id, and the remaining 30 are registered-TODO
+ * registry keeps one rule per id, and the remaining 22 are registered-TODO
  * stubs with no matcher yet.
  *
  * Counting note, kept loud on purpose: the implementation plan recorded 46
@@ -43,8 +45,9 @@
  * whose tell only exists on a rendered page - computed contrast, rendered font
  * size, occlusion, layout at a real viewport, and whatever only happens at
  * runtime - which no static-source matcher can decide. Batch 1 (Task V2-3)
- * took six of those code-level rules down, batch 2 (Task V2-4) took eight more
- * and batch 3 (Task V2-5) took eight more still, leaving 12 of the 46 still
+ * took six of those code-level rules down, batch 2 (Task V2-4) took eight more,
+ * batch 3 (Task V2-5) took eight more and batch 4 (Task V2-6) took the last
+ * eight, leaving the 4 design-system rules still
  * registered. The flag is removed in the same hand edit that gives the rule its
  * matcher, so an implemented rule never carries it, and a test in
  * test/docs-consistency.test.js pins the split against the ids the plan named
@@ -222,8 +225,13 @@ export const impeccablePorts = [
     specGroup: "slop",
     family: "motion",
     advisory: true,
-    implemented: false, // registered TODO: no matcher yet (Task 6)
-    match: null,
+    implemented: true,
+    severity: "minor",
+    platforms: ["web"],
+    stacks: ["js","web"],
+    message: "Decorative blinking cursor: a caret that blinks where there is no input (advisory).",
+    fix: "Drop the fake prompt, or if the section really invites typing, give it a real field with its own caret.",
+    match: blinkingCursorMatch,
   },
   {
     id: "shape-assembled-illustration",
@@ -316,8 +324,13 @@ export const impeccablePorts = [
     description: "Oversized italic serif (Fraunces, Recoleta, Playfair, Newsreader-italic) as the primary hero headline reads as taste in isolation but has become the universal AI-startup landing page hero. Set roman, or move to a non-serif display face. Editorial / magazine register may legitimately want this — judge by context.",
     specGroup: "slop",
     family: "tasteful-default",
-    implemented: false, // registered TODO: no matcher yet (Task 6)
-    match: null,
+    implemented: true,
+    severity: "minor",
+    platforms: ["web"],
+    stacks: ["js","web"],
+    message: "Italic serif display headline: the oversized italic serif hero the generated landing page reaches for.",
+    fix: "Set the hero in roman, or move to a non-serif display face; an editorial register may keep an italic serif on purpose.",
+    match: italicSerifDisplayMatch,
   },
   {
     id: "hero-eyebrow-chip",
@@ -369,8 +382,13 @@ export const impeccablePorts = [
     specGroup: "slop",
     family: "copy",
     advisory: true,
-    implemented: false, // registered TODO: no matcher yet (Task 6)
-    match: null,
+    implemented: true,
+    severity: "minor",
+    platforms: ["web"],
+    stacks: ["js","web"],
+    message: "Em-dash overuse: eight or more em-dashes at a density near one per 500 characters of body copy (advisory).",
+    fix: "Prefer commas, colons, periods, or parentheses; a few em-dashes in a long piece are legitimate.",
+    match: emDashOveruseMatch,
   },
   {
     id: "marketing-buzzword",
@@ -392,8 +410,13 @@ export const impeccablePorts = [
     description: "Three or more sections landing on a short rebuttal sentence (\"X. No Y.\" / \"X. Just Y.\") or a manufactured-contrast aphorism (\"Not a feature. A platform.\") reads as AI cadence, not voice. Once is fine; the pattern is the tell.",
     specGroup: "slop",
     family: "copy",
-    implemented: false, // registered TODO: no matcher yet (Task 6)
-    match: null,
+    implemented: true,
+    severity: "minor",
+    platforms: ["web"],
+    stacks: ["js","web"],
+    message: "Aphoristic cadence: three or more sections landing on the rebuttal or the manufactured-contrast sentence.",
+    fix: "Say the thing once, plainly. One such sentence is a voice; three of them is a cadence.",
+    match: aphoristicCadenceMatch,
   },
   {
     id: "oversized-h1",
@@ -415,8 +438,13 @@ export const impeccablePorts = [
     description: "Letter-spacing pulled tighter than the point where characters keep their own shapes costs legibility. Tighten display type optically, not destructively.",
     specGroup: "slop",
     family: "a11y",
-    implemented: false, // registered TODO: no matcher yet (Task 6)
-    match: null,
+    implemented: true,
+    severity: "noticeable",
+    platforms: ["web"],
+    stacks: ["js","web","css"],
+    message: "Crushed letter spacing: tracking at or past -0.05em on body copy costs legibility.",
+    fix: "Tighten display type optically rather than destructively; keep body copy at or above -0.05em.",
+    match: extremeNegativeTrackingMatch,
   },
   {
     id: "gpt-thin-border-wide-shadow",
@@ -498,8 +526,13 @@ export const impeccablePorts = [
     description: "A background image under a near-opaque gradient wash, or a raster on an element at near-zero opacity, never reaches the screen: the page shows the wash, and the produced texture or photo ships as a compliance token. Let the material show (a tint under 0.9 alpha, a blend mode, an opacity you can see) or remove the file.",
     specGroup: "quality",
     family: "looks-generated",
-    implemented: false, // registered TODO: no matcher yet (Task 6)
-    match: null,
+    implemented: true,
+    severity: "noticeable",
+    platforms: ["web"],
+    stacks: ["js","web","css"],
+    message: "Raster buried under a wash or opacity: a background image behind a near-opaque gradient, or a raster at near-zero opacity.",
+    fix: "Let the material show - a tint under 0.9 alpha, a blend mode, an opacity you can see - or remove the file.",
+    match: buriedRasterMatch,
   },
   {
     id: "hard-offset-shadow",
@@ -736,8 +769,13 @@ export const impeccablePorts = [
     description: "Letter spacing above 0.05em on body text disrupts natural character groupings and slows reading. Reserve wide tracking for short uppercase labels only.",
     specGroup: "quality",
     family: "a11y",
-    implemented: false, // registered TODO: no matcher yet (Task 6)
-    match: null,
+    implemented: true,
+    severity: "noticeable",
+    platforms: ["web"],
+    stacks: ["js","web","css"],
+    message: "Wide letter spacing on body text: tracking past 0.05em slows reading.",
+    fix: "Keep body copy at or under 0.05em and reserve wide tracking for short uppercase labels.",
+    match: wideTrackingMatch,
   },
   {
     id: "text-overflow",
@@ -770,8 +808,13 @@ export const impeccablePorts = [
     specGroup: "quality",
     family: "looks-generated",
     advisory: true,
-    implemented: false, // registered TODO: no matcher yet (Task 6)
-    match: null,
+    implemented: true,
+    severity: "minor",
+    platforms: ["web"],
+    stacks: ["js","web"],
+    message: "Positioned child clipped by an overflow container: a tooltip, menu or popover that cannot escape (advisory).",
+    fix: "Let the overflow be visible, or move the positioned layer out of the clipping container.",
+    match: clippedOverflowContainerMatch,
   },
   {
     id: "design-system-font",
@@ -929,23 +972,26 @@ function portHueFamily(token) {
   return new RegExp(`^${PORT_TELL_NAMES}$`, 'i').test(named[1]) ? 'tell' : 'cyan';
 }
 
-// Every class attribute string in the file, with where it starts. Covers
-// class=, className= and the quoted string inside a JSX expression container.
+// Every class attribute string in the file, with where it starts and where its
+// value starts. The two differ by the `class="` prefix, and a reader that hands
+// a chunk-relative offset to the attribute's start instead of the value's cites
+// a line a few characters off the one the class sits on.
 function* portClassStrings(code) {
   const attr = /class(?:Name)?\s*=\s*(?:\{\s*)?(["'`])([^"'`\n]+)\1/g;
   let m;
   while ((m = attr.exec(code))) {
-    yield { index: m.index, value: m[2] };
+    yield { index: m.index, valueStart: m.index + m[0].indexOf(m[2]), value: m[2] };
   }
 }
 
-// Every CSS declaration block's body, with the body's own start offset. A
+// Every CSS declaration block's body, with the body's own start offset and the
+// head that opened it, so a caller can check the head reads as a selector. A
 // nested rule is read as a block of its own.
 function* portCssBodies(code) {
   const block = /([^{}]{1,400})\{([^{}]{1,1200})\}/g;
   let m;
   while ((m = block.exec(code))) {
-    yield { index: m.index + m[1].length + 1, value: m[2] };
+    yield { index: m.index + m[1].length + 1, value: m[2], head: m[1] };
   }
 }
 
@@ -1028,14 +1074,15 @@ function portTagName(chunk) {
 }
 
 // True when the element carrying a class attribute, or one of its ancestors,
-// sits on a dark ground. The cyan-on-dark tell usually puts the dark surface on
-// the page and the cyan ink on a child, so the ground is looked up the tree.
-function portDarkGround(code, classIndex) {
+// satisfies the ground predicate. The cyan-on-dark tell usually puts the dark
+// surface on the page and the cyan ink on a child, so the ground is looked up
+// the tree; gray-on-color asks the same walk about a chromatic ground.
+function portGroundOf(code, classIndex, isGround) {
   let tagStart = code.lastIndexOf('<', classIndex);
   for (let depth = 0; tagStart !== -1 && depth < 12; depth += 1) {
     const tagEnd = portTagEnd(code, tagStart);
     if (tagEnd === -1) return false;
-    if (portIsDark(code.slice(tagStart, Math.min(tagEnd + 200, tagStart + 600)))) return true;
+    if (isGround(code.slice(tagStart, Math.min(tagEnd + 200, tagStart + 600)))) return true;
     const name = portTagName(code.slice(tagStart, tagEnd));
     if (!name) return false;
     const close = portElementEnd(code, name, tagEnd);
@@ -1057,6 +1104,12 @@ function portDarkGround(code, classIndex) {
     tagStart = parent;
   }
   return false;
+}
+
+// The dark-ground read as a predicate the shared walk takes, so ai-color-palette
+// keeps exactly the read it was proven with.
+function portDarkGround(code, classIndex) {
+  return portGroundOf(code, classIndex, portIsDark);
 }
 
 // ai-color-palette: the two shapes the spec names. A gradient whose stops sit
@@ -1103,6 +1156,10 @@ function aiColorPaletteMatch({ code }) {
     if (families.has('cyan') || (families.has('tell') && families.size > 1)) hits.push(block.index);
   }
   for (const block of portCssBodies(code)) {
+    // The same selector guard gray-on-color makes: a component's render body is
+    // not a stylesheet rule, and reading one as CSS cites the file's first line
+    // instead of the element that carries the tell.
+    if (!portIsCssSelector(block.head)) continue;
     const families = new Set(portColorTokens(block.value).map(portTokenBand).filter(Boolean));
     if (!families.size) continue;
     if (!portIsDark(block.value)) continue;
@@ -1175,9 +1232,19 @@ function grayOnColorMatch({ code }) {
     });
   };
   for (const cls of portClassStrings(code)) {
-    if (grayInkCss(cls.value) && chromaticBg(cls.value)) hits.push(cls.index);
+    // The ink and the ground usually sit on different elements - a colored card
+    // with gray text inside it - so the ground is looked up the tree, the same
+    // walk ai-color-palette makes, and the finding lands on the gray ink's own
+    // line.
+    if (!grayInkCss(cls.value)) continue;
+    if (chromaticBg(cls.value) || portGroundOf(code, cls.index, chromaticBg)) hits.push(cls.index);
   }
   for (const block of portCssBodies(code)) {
+    // A block whose head is not a selector is JavaScript wearing a brace: a
+    // component's render body is not a stylesheet rule, and reading it as one
+    // charged the file's first line with whatever its elements carry. The
+    // markup walk above reads that shape and cites the ink's line.
+    if (!portIsCssSelector(block.head)) continue;
     if (grayInkCss(block.value) && chromaticBg(block.value)) hits.push(block.index);
   }
   return hits;
@@ -1321,7 +1388,12 @@ function* portCssRules(code) {
       if (code[i] === '{') depth += 1;
       else if (code[i] === '}') depth -= 1;
     }
-    yield { selector: m[0].slice(0, -1).trim(), index: m.index, body: code.slice(open + 1, Math.max(open + 1, i - 1)) };
+    yield {
+      selector: m[0].slice(0, -1).trim(),
+      index: m.index,
+      bodyStart: open + 1,
+      body: code.slice(open + 1, Math.max(open + 1, i - 1)),
+    };
   }
 }
 
@@ -1671,9 +1743,18 @@ function portClassOf(attrs) {
 // The inline style off a tag's attribute slice: style="...", style={{ ... }}
 // or a style object. RN's style array is not read.
 function portStyleValue(attrs) {
+  return portStyleValueAt(attrs).value;
+}
+
+// The inline style with where its value starts inside the slice. A multi-line
+// style object sits hundreds of characters past the tag that carries it, so a
+// chunk-relative offset read off the value has to be handed the value's own
+// start: adding the tag's index instead cites a line near the tag.
+function portStyleValueAt(attrs) {
   const m = /(?<![\w-])style\s*=\s*(?:"([^"]*)"|'([^']*)'|\{\{([\s\S]*?)\}\})/i.exec(attrs);
-  if (!m) return '';
-  return m[1] || m[2] || m[3] || '';
+  if (!m) return { value: '', start: -1 };
+  const value = m[1] || m[2] || m[3] || '';
+  return { value, start: m.index + m[0].length - value.length };
 }
 
 // The alpha of one color token, or null when the token states none: the last
@@ -2469,6 +2550,18 @@ function portStatesPixelCell(text) {
 // states no cell and is not this tell either.
 function codexGridBackgroundMatch({ code }) {
   const hits = [];
+  // `base` is where the chunk starts in the file, and the two readers below
+  // already carry it: portBackgroundPositions and portArbitraryBackgrounds both
+  // take it and yield file-absolute indexes, so the index they hand back is the
+  // one to cite. Adding `base` again here cited the chunk twice on every path
+  // whose base is not zero - the JSX inline-style and Tailwind-class paths, where
+  // a tag or a class attribute starts well past the first character - which is
+  // the wrong-line defect Task V2-6 repaired. A port that composes a base-offset
+  // helper must not add the base a second time, and the base it is handed has to
+  // be where the chunk itself starts: an inline style object sits hundreds of
+  // characters past the tag carrying it, so handing the tag's index to offsets
+  // read off the style value lands on a line near the tag instead of on the
+  // declaration.
   const tells = (chunk, base) => {
     const backgrounds = [
       ...portBackgroundPositions(chunk, base),
@@ -2477,7 +2570,7 @@ function codexGridBackgroundMatch({ code }) {
     for (const decl of backgrounds) {
       const layers = [...portLinearGradients(decl.value)].filter((layer) => portIsHairlineGradient(layer.args));
       if (layers.length >= 2 && portStatesPixelCell(chunk)) {
-        hits.push(base + decl.index);
+        hits.push(decl.index);
         return;
       }
     }
@@ -2485,11 +2578,11 @@ function codexGridBackgroundMatch({ code }) {
   for (const rule of portCssRules(code)) {
     if (!portIsCssSelector(rule.selector)) continue;
     if (PORT_GRID_SURFACE.test(rule.selector)) continue;
-    tells(rule.body, rule.index);
+    tells(rule.body, rule.bodyStart);
   }
   for (const cls of portClassStrings(code)) {
     if (PORT_GRID_SURFACE.test(cls.value)) continue;
-    tells(cls.value.replace(/_/g, ' '), cls.index);
+    tells(cls.value.replace(/_/g, ' '), cls.valueStart);
   }
   for (const tag of portTags(code)) {
     // The carve-out reads the class and the inline style - the places that name
@@ -2497,7 +2590,9 @@ function codexGridBackgroundMatch({ code }) {
     // the surface the grid is drawn on, so a decorative grid that carries the
     // carved word in one of those is still charged.
     if (PORT_GRID_SURFACE.test(portStyleOf(tag.attrs))) continue;
-    tells(portStyleValue(tag.attrs), tag.index);
+    const style = portStyleValueAt(tag.attrs);
+    if (style.start === -1) continue;
+    tells(style.value, tag.index + style.start);
   }
   return [...new Set(hits)];
 }
@@ -2552,6 +2647,465 @@ function shapeAssembledIllustrationMatch({ code }) {
     if (Math.max(0, ...portSvgExtent(attrs)) >= PORT_SVG_HERO_PX) hits.push(open.index);
   }
   return hits;
+}
+
+// ---------- ported matchers, batch 4 (Task V2-6) ----------
+// Eight more rules implemented in place, the self-contained static rules the
+// earlier batches left: blinking-cursor and italic-serif-display (the type and
+// motion registers), em-dash-overuse and aphoristic-cadence (the two copy
+// cadence tells, read as document-level counts with the spec's own thresholds),
+// extreme-negative-tracking and wide-tracking (the letter-spacing extremes on
+// body copy), buried-raster and clipped-overflow-container (the two shapes the
+// page computes but the source states). Same contract as every batch above.
+
+// True when the position sits inside one of the given tags: the code before it
+// holds more opens than closes of that name. Used to keep code samples, scripts
+// and editable fields out of the copy reads.
+function portInsideAny(code, index, alternation) {
+  const token = new RegExp(`<(?:${alternation})(?=[\\s/>])|</(?:${alternation})\\s*>`, 'gi');
+  const upto = code.slice(0, index);
+  let depth = 0;
+  let m;
+  while ((m = token.exec(upto))) depth += m[0][1] === '/' ? -1 : 1;
+  return depth > 0;
+}
+
+// The own text of the element opened at `tagStart`, or "" when it cannot be
+// read: the first 300 characters of its subtree with tags and expressions
+// blanked, whitespace collapsed. A void or self-closing element has none.
+function portOwnText(code, tagStart) {
+  const tagEnd = portTagEnd(code, tagStart);
+  if (tagEnd === -1) return '';
+  const name = /^<([A-Za-z][\w:.-]*)/.exec(code.slice(tagStart, tagEnd))?.[1];
+  if (!name) return '';
+  const end = portElementEnd(code, name, tagEnd);
+  if (end === -1) return '';
+  return code
+    .slice(tagEnd, Math.min(end, tagEnd + 300))
+    .replace(/<[^>]*>/g, ' ').replace(/\{[^{}]*\}/g, ' ').replace(/\s+/g, ' ').trim();
+}
+
+// True when the element at `index` sits inside a hero or landing section: a
+// main, header or section element, or one whose own class names the surface.
+// The spec scopes the blinking cursor to that section, so a caret anywhere else
+// in the file is not the tell.
+const PORT_LANDING_SURFACE = /(?:^|[\s_"'`.#-])(?:hero|landing|masthead|banner|headline|typewriter|terminal|prompt)(?![\w-])/i;
+function portInLandingSection(code, index) {
+  let at = code.lastIndexOf('<', index);
+  for (let depth = 0; at !== -1 && depth < 12; depth += 1) {
+    const tagEnd = portTagEnd(code, at + 1);
+    if (tagEnd !== -1) {
+      const slice = code.slice(at, Math.min(tagEnd, at + 400));
+      const name = /^<([A-Za-z][\w:.-]*)/.exec(slice)?.[1] || '';
+      const elementEnd = name ? portElementEnd(code, name, tagEnd) : -1;
+      if (elementEnd === -1 || elementEnd > index) {
+        if (/^(?:main|header|section)$/i.test(name)) return true;
+        if (PORT_LANDING_SURFACE.test(portStyleOf(slice))) return true;
+      }
+    }
+    at = code.lastIndexOf('<', at - 1);
+  }
+  return false;
+}
+
+// A caret bar: a width of at most 4px beside a readable height, the shape a
+// typed caret is drawn with. A width or a height the source never states is not
+// read.
+function portCaretBar(text) {
+  const width = /(?<![\w-])(?:w-(?:0\.5|px|\[[1-4](?:\.\d+)?px\])|width\s*:\s*[1-4](?:\.\d+)?px)/i.test(text);
+  if (!width) return false;
+  return /(?<![\w-])(?:h-(?:\d{1,2}|1[0-9]|20|24|\[\d+(?:\.\d+)?(?:px|rem|em)\])|height\s*:\s*(?:\d{2,}(?:\.\d+)?px|[1-9]\d?(?:\.\d+)?(?:rem|em)))/i.test(text);
+}
+
+// A caret glyph: the element's own text is one block or bar character.
+const PORT_CARET_GLYPH = /^[\u258d\u258e\u258c\u2502|_]$/;
+
+// A blink on the same chunk: Tailwind's animate-blink (and its arbitrary
+// spelling), or an animation naming a blink, caret or typing register that runs
+// in steps or forever. A pulse is a different rule's tell and is not read here.
+function portBlinkHere(chunk) {
+  if (/(?<![\w-])animate-(?:blink|caret|typing)(?![\w-])/i.test(chunk)) return true;
+  if (/(?<![\w-])animate-\[[^\]]{0,90}(?:blink|caret|typing|typewriter)(?![\w-])/i.test(chunk)) return true;
+  for (const m of chunk.matchAll(PORT_ANIMATION_DECL)) {
+    if (/\b(?:infinite|steps\s*\()/i.test(m[1])
+      && /(?<![\w-])(?:blink|caret|typing|typewriter)(?![\w-])/i.test(m[1])) return true;
+  }
+  return false;
+}
+
+// blinking-cursor: a caret drawn where there is no input, blinking, inside a
+// hero or landing section. The shape and the blink have to sit on the same
+// element, and a caret inside a real field, a code sample or an editable region
+// is carved out: those draw their own caret.
+function blinkingCursorMatch({ code }) {
+  const hits = [];
+  for (const el of portElements(code)) {
+    if (/^(?:input|textarea|script|style|pre|code|kbd|samp)$/i.test(el.name)) continue;
+    if (/contenteditable|role\s*=\s*["']textbox["']/i.test(el.attrs)) continue;
+    if (portInsideAny(code, el.index, 'pre|code|kbd|samp|textarea|script|style')) continue;
+    const style = portStyleOf(el.attrs);
+    const glyph = PORT_CARET_GLYPH.test(el.text);
+    if (!glyph && !portCaretBar(style)) continue;
+    if (!portBlinkHere(style)) continue;
+    if (!portInLandingSection(code, el.index)) continue;
+    hits.push(el.index);
+  }
+  return [...new Set(hits)];
+}
+
+// The serif faces the spec names, plus the serif display faces that ship beside
+// them in the same generated hero. Read in a font position, never as prose.
+const PORT_SERIF_DISPLAY_FACE = /(?<![\w-])(?:fraunces|recoleta|playfair(?:\s+display)?|newsreader|instrument\s+serif|dm\s+serif(?:\s+display)?|lora|merriweather|pt\s+serif|source\s+serif(?:\s+4)?|crimson(?:\s+(?:text|pro))?|libre\s+caslon|eb\s+garamond|garamond|spectral|cormorant)(?![\w-])/i;
+
+// An italic register: the utility, the CSS keyword, or an inline fontStyle.
+function portIsItalic(text) {
+  return /(?<![\w-])italic(?![\w-])/i.test(text)
+    || /font-(?:style|variant)\s*:\s*[^;}]{0,24}italic/i.test(text);
+}
+
+// A serif display face: one of the named faces, Tailwind's font-serif, or a
+// font-family value whose stack ends in the serif keyword.
+function portIsSerifDisplay(text) {
+  if (PORT_SERIF_DISPLAY_FACE.test(text)) return true;
+  if (/(?<![\w-])font-serif(?![\w-])/i.test(text)) return true;
+  return /font-?[Ff]amily\s*:\s*[^;}]{0,200}\bserif\b/i.test(text);
+}
+
+// The primary hero headline: an h1 or h2, a display-size line, or an element
+// whose own class names the hero or the headline. A body paragraph, a caption
+// or a pull quote set in italic serif is a different role and stays quiet.
+const PORT_HERO_ROLE_NAME = /(?:^|[\s_"'`.#-])(?:hero|headline|display|title|masthead|landing)(?![\w-])/i;
+function portIsHeroRole(name, style) {
+  return /^h[12]$/i.test(name) || portIsDisplaySize(style) || PORT_HERO_ROLE_NAME.test(style);
+}
+
+// italic-serif-display: an italic register and a serif display face on the
+// primary hero headline. Read off an element's own class and inline style, or
+// off a font link that requests an italic serif face for a file whose headline
+// is an h1. A stylesheet that only names the class the hero carries goes
+// unreported, the same documented under-read as the chrome ports make; the
+// spec's editorial carve-out is left to the reviewer, and the message says so.
+function italicSerifDisplayMatch({ code }) {
+  const hits = [];
+  for (const el of portElements(code)) {
+    const style = portStyleOf(el.attrs);
+    if (!portIsItalic(style) || !portIsSerifDisplay(style)) continue;
+    if (!portIsHeroRole(el.name, style)) continue;
+    hits.push(el.index);
+  }
+  // A font provider's link or import asking for an italic serif face, in a file
+  // whose own h1 is the headline it is loaded for.
+  for (const m of code.matchAll(/family=([^"'&)\s]{2,90})/gi)) {
+    const value = m[1].replace(/\+/g, ' ');
+    if (!PORT_SERIF_DISPLAY_FACE.test(value) || !/\bital\b/i.test(value)) continue;
+    if (/<h1\b/i.test(code)) hits.push(m.index);
+    break;
+  }
+  return [...new Set(hits)];
+}
+
+// The spelled forms the spec names: the em dash itself and the ASCII double
+// hyphen standing in for it.
+const PORT_EM_DASH = /\u2014|--/g;
+const PORT_EM_DASH_ONE = /\u2014|--/;
+
+// Body copy: the text nodes between tags, with the code contexts carved out - a
+// comment, a script, a style, a textarea or a code sample is not UI copy, and a
+// `--flag` inside one of them is not a dash an author typed.
+const PORT_COPY_EXEMPT = 'script|style|textarea|code|pre|kbd|samp';
+function* portBodyCopyRuns(code) {
+  // The cap is a whole article paragraph, not the short-label read the chrome
+  // rules make: the density the spec names is counted over body text, and a
+  // 600-character cap cut a long paragraph's dashes off before they were counted.
+  for (const m of code.matchAll(/(?<=>)([^<>{}]{1,20000})(?=<)/g)) {
+    const openAt = code.lastIndexOf('<', m.index);
+    if (openAt === -1) continue;
+    const tagEnd = portTagEnd(code, openAt);
+    const name = /^<([A-Za-z][\w:.-]*)/.exec(code.slice(openAt, tagEnd === -1 ? openAt + 400 : tagEnd))?.[1] || '';
+    if (new RegExp(`^(?:${PORT_COPY_EXEMPT})$`, 'i').test(name)) continue;
+    if (portInsideAny(code, openAt, PORT_COPY_EXEMPT)) continue;
+    const value = m[1]
+      .replace(/<!--[\s\S]*?-->/g, ' ')
+      .replace(/\/\*[\s\S]*?\*\//g, ' ');
+    if (!value.trim()) continue;
+    yield { index: m.index, value };
+  }
+}
+
+// The spec's own threshold and density: at least eight em-dashes, near one per
+// 500 characters of body text. A long article that uses eight of them across
+// 9,000 characters is a 1-in-1125 density and stays quiet.
+const PORT_EM_DASH_MIN = 8;
+const PORT_EM_DASH_PER_CHARS = 500;
+
+// em-dash-overuse: a document-level count over the file's body copy, not a
+// per-line check - the tell is the density. One finding, on the densest run:
+// the line a reviewer should read first.
+function emDashOveruseMatch({ code }) {
+  const runs = [...portBodyCopyRuns(code)];
+  let dashes = 0;
+  let chars = 0;
+  for (const run of runs) {
+    dashes += (run.value.match(PORT_EM_DASH) || []).length;
+    chars += run.value.replace(/\s+/g, ' ').trim().length;
+  }
+  if (dashes < PORT_EM_DASH_MIN) return [];
+  if (chars / dashes > PORT_EM_DASH_PER_CHARS * 1.25) return [];
+  let densest = null;
+  for (const run of runs) {
+    const own = (run.value.match(PORT_EM_DASH) || []).length;
+    if (own > 0 && (!densest || own > densest.count)) densest = { index: run.index, value: run.value, count: own };
+  }
+  if (!densest) return [];
+  return [densest.index + densest.value.search(PORT_EM_DASH_ONE)];
+}
+
+// The rebuttal sentence the spec names - "X. No Y." / "X. Just Y." A bare noun
+// phrase led by a rebuttal marker, at most four words and 32 characters: "No
+// bugs remain in the parser." is a full sentence wearing the same first word
+// and is not the tell, and an ordinary short declarative starts no rebuttal.
+const PORT_REBUTTAL_LEAD = /^(?:no|not|nothing|never|just|only|merely)\b/i;
+function portIsRebuttalSentence(sentence) {
+  const text = sentence.trim();
+  const words = text.split(/\s+/).filter(Boolean);
+  return words.length >= 1 && words.length <= 4 && text.length <= 32 && PORT_REBUTTAL_LEAD.test(text);
+}
+
+// The manufactured contrast: "Not a feature. A platform."
+const PORT_CONTRAST_PAIR = /\bnot a [^.!?]{1,48}\.\s+a [^.!?]{1,48}\./gi;
+
+// The tell has to land after another sentence in the same run: the spec's shape
+// is a section that states something and then lands on the rebuttal, so a
+// one-line "No." is not counted.
+function portAphorismsIn(run) {
+  const out = [];
+  let seen = 0;
+  for (const m of run.value.matchAll(/[^.!?]{1,120}[.!?]+(?=\s|$)/g)) {
+    seen += 1;
+    if (seen > 1 && portIsRebuttalSentence(m[0])) out.push(m.index);
+  }
+  for (const m of run.value.matchAll(PORT_CONTRAST_PAIR)) out.push(m.index);
+  return out;
+}
+
+// The spec's own count: three or more sections landing on the shape. Once is a
+// voice, twice is a coincidence, and only the pattern is the tell - so the
+// occurrences are collected across the whole file and returned together or not
+// at all.
+const PORT_APHORISM_MIN = 3;
+
+// aphoristic-cadence: the document-level count of the tell's shape over the
+// file's body copy, one finding per occurrence once the pattern is there.
+function aphoristicCadenceMatch({ code }) {
+  const hits = [];
+  for (const run of portBodyCopyRuns(code)) {
+    for (const at of portAphorismsIn(run)) hits.push(run.index + at);
+  }
+  return hits.length >= PORT_APHORISM_MIN ? [...new Set(hits)] : [];
+}
+
+// The letter-spacing a chunk states, in em: a Tailwind tracking step, an
+// arbitrary value, or a letter-spacing / letterSpacing declaration. A px value
+// is read on the 16px root, the same conversion the label readers make; a chunk
+// that states none reads none and the rules below never guess one.
+function portTrackingEm(text) {
+  const named = /(?<![\w-])tracking-(tighter|tight|normal|wide|wider|widest)(?![\w-])/i.exec(text);
+  if (named) {
+    return { tighter: -0.05, tight: -0.025, normal: 0, wide: 0.025, wider: 0.05, widest: 0.1 }[named[1].toLowerCase()];
+  }
+  const arbitrary = /(?<![\w-])tracking-\[(-?\d*\.?\d+)(em|rem|px)\]/i.exec(text);
+  if (arbitrary) return arbitrary[2] === 'px' ? Number(arbitrary[1]) / 16 : Number(arbitrary[1]);
+  const css = /(?:^|[;{\s])letter-spacing\s*:\s*(-?\d*\.?\d+)\s*(em|rem|px)/i.exec(text);
+  if (css) return css[2] === 'px' ? Number(css[1]) / 16 : Number(css[1]);
+  const inline = /letterSpacing\s*:\s*["'](-?\d*\.?\d+)(em|rem|px)["']/i.exec(text);
+  if (inline) return inline[2] === 'px' ? Number(inline[1]) / 16 : Number(inline[1]);
+  return null;
+}
+
+// The spec scopes both tracking rules to body text. Read off the element or
+// selector that states the tracking: a body element, or a class or selector
+// naming body copy. A heading, a display line, a caption or a tiny label is a
+// different role and stays out of the read - display type is where tight
+// tracking is a legitimate optical move.
+const PORT_BODY_TAG = /^(?:p|li|dd|dt|blockquote|figcaption|caption|td|th|label|small|article)$/i;
+const PORT_BODY_NAME = /(?:^|[\s_"'`.#-])(?:body|copy|prose|paragraph|para|description|desc|content|article|docs?|readable|text-block|longform|rich-text)(?![\w-])/i;
+function portIsBodyText(name, chunk) {
+  return (name && PORT_BODY_TAG.test(name)) || PORT_BODY_NAME.test(chunk);
+}
+
+// Every chunk that states a letter-spacing, with where it starts in the file,
+// the role that states it, and the own text of the element carrying it ("" for
+// a stylesheet rule, whose text lives in the markup). Shared by the two
+// tracking rules so both read the same scope.
+function* portTrackingChunks(code) {
+  for (const rule of portCssRules(code)) {
+    // The same selector guard the color ports make: a component's render body
+    // is not a stylesheet rule, and reading one as CSS would charge the file's
+    // first line instead of the element that states the tracking.
+    if (!portIsCssSelector(rule.selector)) continue;
+    yield { chunk: rule.body, base: rule.index, role: rule.selector, own: '' };
+  }
+  for (const el of portElements(code)) {
+    yield { chunk: portStyleOf(el.attrs), base: el.index, role: el.name, own: el.text };
+  }
+}
+
+// The spec's line for extreme-negative-tracking, which states no number: pulled
+// tighter than the point where characters keep their own shapes. -0.05em is
+// that point at body sizes, the mirror of wide-tracking's 0.05em, and it is
+// stated here rather than buried in a comparison.
+const PORT_CRUSHED_EM = -0.05;
+
+// extreme-negative-tracking: body copy whose tracking reaches the crushed line.
+// Headings and display lines are out of scope, which is what keeps a tight
+// display headline from charging this rule.
+function extremeNegativeTrackingMatch({ code }) {
+  const hits = [];
+  for (const found of portTrackingChunks(code)) {
+    if (!portIsBodyText(found.role, found.chunk)) continue;
+    const em = portTrackingEm(found.chunk);
+    if (em !== null && em <= PORT_CRUSHED_EM) hits.push(found.base);
+  }
+  return [...new Set(hits)];
+}
+
+// The spec's line for wide-tracking, stated in the spec itself: above 0.05em on
+// body text. Exactly 0.05em is on the line, not past it.
+const PORT_WIDE_EM = 0.05;
+
+// The spec's carve-out: reserve wide tracking for short uppercase labels only.
+// The read is the batch-3 label read - the utility, the CSS keyword, or the
+// author typing the label in capitals, which is how the vendored web fixture
+// spells QUICK ACTIONS - and the run stays at most 40 letters, because a
+// paragraph is body copy however wide its tracking is.
+function portIsTrackedLabel(chunk, own) {
+  if (!portIsUpperOrSmallCaps(chunk, own)) return false;
+  const letters = (own.match(/[A-Za-z]/g) || []).length;
+  return own === '' || letters <= 40;
+}
+
+// wide-tracking: body copy whose tracking passes the spec's line, with the
+// short-uppercase-label carve-out the spec names.
+function wideTrackingMatch({ code }) {
+  const hits = [];
+  for (const found of portTrackingChunks(code)) {
+    if (!portIsBodyText(found.role, found.chunk)) continue;
+    const em = portTrackingEm(found.chunk);
+    if (em === null || em <= PORT_WIDE_EM) continue;
+    if (portIsTrackedLabel(found.chunk, found.own)) continue;
+    hits.push(found.base);
+  }
+  return [...new Set(hits)];
+}
+
+// A raster reference: a url() in a background position, or Tailwind's arbitrary
+// url class (whose underscores the caller has normalized).
+const PORT_RASTER_URL = /\burl\(\s*['"]?([^)"'\s]{1,200})/i;
+function portHasRaster(text) {
+  return PORT_RASTER_URL.test(text);
+}
+
+// An image element carrying a real source: a raster file extension, which is
+// what keeps a data URI or a spacer out of the read.
+const PORT_IMG_RASTER = /(?<![\w-])src\s*=\s*["'][^"']{1,200}\.(?:jpe?g|png|webp|avif|gif|bmp|tiff?)(?:[?#][^"']*)?["']/i;
+
+// The spec's own line: a tint under 0.9 alpha lets the material through, so a
+// wash at or above it is what buries the raster.
+const PORT_OPAQUE_WASH_ALPHA = 0.9;
+function portHasOpaqueWash(chunk) {
+  const gradients = [...portLinearGradients(chunk), ...portRadialGradients(chunk)];
+  for (const g of gradients) {
+    const args = g.args ?? g.stops;
+    for (const token of portColorTokens(args)) {
+      const alpha = portColorAlpha(token);
+      if (alpha !== null && alpha >= PORT_OPAQUE_WASH_ALPHA) return true;
+    }
+  }
+  return false;
+}
+
+// The opacity a chunk states, or null: the named steps, the arbitrary value or
+// the declaration. An exact zero is a reveal's starting point and is left to
+// the reviewer - the near-zero band the spec names is what a reader cannot see.
+const PORT_NEAR_ZERO_OPACITY = 0.15;
+function portStatedOpacity(text) {
+  const named = /(?<![\w-])opacity-(0|5|10|15)(?![\w-])/i.exec(text);
+  if (named) return Number(named[1]) / 100;
+  const arbitrary = /(?<![\w-])opacity-\[(\d*\.?\d+)\]/.exec(text);
+  if (arbitrary) return Number(arbitrary[1]);
+  const css = /(?:^|[;{\s])opacity\s*:\s*["']?(\d*\.?\d+)["']?/i.exec(text);
+  if (css) return Number(css[1]);
+  return null;
+}
+
+// buried-raster: the two shapes the spec names, both in the same read. A raster
+// under a near-opaque gradient wash in one chunk, or a raster the same element
+// or rule draws at near-zero opacity. A tint below the 0.9 line, a blend mode
+// and an opacity a reader can see all stay quiet.
+function buriedRasterMatch({ code }) {
+  const hits = [];
+  const nearZero = (opacity) => opacity !== null && opacity > 0 && opacity <= PORT_NEAR_ZERO_OPACITY;
+  const tells = (chunk, base) => {
+    if (!portHasRaster(chunk)) return;
+    if (portHasOpaqueWash(chunk)) hits.push(base);
+  };
+  for (const rule of portCssRules(code)) {
+    if (!portIsCssSelector(rule.selector)) continue;
+    tells(rule.body, rule.index);
+    if (portHasRaster(rule.body) && nearZero(portStatedOpacity(rule.body))) hits.push(rule.index);
+  }
+  for (const el of portElements(code)) {
+    const style = portStyleOf(el.attrs).replace(/_/g, ' ');
+    const img = /^img$/i.test(el.name) && PORT_IMG_RASTER.test(el.attrs);
+    if ((img || portHasRaster(style)) && nearZero(portStatedOpacity(style))) {
+      hits.push(el.index);
+      continue;
+    }
+    tells(style, el.index);
+  }
+  return [...new Set(hits)];
+}
+
+// A clipping container: overflow hidden or clip, the two values the spec names.
+function portClips(text) {
+  return /(?<![\w-])overflow-(?:hidden|clip)(?![\w-])/i.test(text)
+    || /overflow(?:-x|-y)?\s*:\s*(?:hidden|clip)/i.test(text);
+}
+
+// A positioned layer, and the spellings that place it outside its container:
+// top-full and its siblings, a negative inset, or an absolute position at 100%
+// or a negative offset. Those are where tooltips, menus and popovers open - a
+// slide track's `absolute inset-0` or a cropper's `absolute inset-0` image
+// carries no escaping placement and is not this tell.
+function portIsPositioned(text) {
+  return /(?<![\w-])(?:absolute|fixed)(?![\w-])/i.test(text)
+    || /position\s*:\s*["']?(?:absolute|fixed)/i.test(text);
+}
+function portEscapesItsBox(text) {
+  if (/(?<![\w-])(?:top|right|bottom|left)-full(?![\w-])/i.test(text)) return true;
+  if (/(?:^|\s)-(?:top|right|bottom|left)-\d/i.test(text)) return true;
+  return /position\s*:\s*["']?absolute[^;}]{0,80}(?:top|right|bottom|left)\s*:\s*["']?(?:100%|-\d)/i.test(text);
+}
+
+// clipped-overflow-container: a clipping element with an absolutely-positioned
+// descendant whose placement escapes the container's box. The pairing is read
+// off the markup, so a stylesheet that only names the two classes goes
+// unreported; the spec marks the rule advisory because which layer needed to
+// escape is a judgement a source read cannot make.
+function clippedOverflowContainerMatch({ code }) {
+  const hits = [];
+  for (const el of portElements(code)) {
+    if (el.elementEnd === -1) continue;
+    if (!portClips(portStyleOf(el.attrs))) continue;
+    const inside = code.slice(el.tagEnd, el.elementEnd);
+    let escaped = false;
+    for (const child of portElements(inside)) {
+      const style = portStyleOf(child.attrs);
+      if (portIsPositioned(style) && portEscapesItsBox(style)) { escaped = true; break; }
+    }
+    if (escaped) hits.push(el.index);
+  }
+  return [...new Set(hits)];
 }
 
 export const impeccableStubs = impeccablePorts.filter((port) => port.implemented === false);

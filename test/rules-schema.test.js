@@ -106,7 +106,8 @@ const FORK_FAMILY = {
 // id was generated with, so this map is also the spec's own grouping: the Task 6
 // eight, then batch 1 (Task V2-3) which closed `bounce-easing` and five more,
 // then batch 2 (Task V2-4), the visual-effects cluster, then batch 3 (Task
-// V2-5), the copy/chrome cluster and the last two code-level reads.
+// V2-5), the copy/chrome cluster and the last two code-level reads, then batch 4
+// (Task V2-6), the self-contained static rules that were left.
 const PORT_FAMILY = {
   'side-tab': 'looks-generated',
   'border-accent-on-rounded': 'looks-generated',
@@ -138,6 +139,14 @@ const PORT_FAMILY = {
   'repeated-container-text': 'copy',
   'codex-grid-background': 'looks-generated',
   'shape-assembled-illustration': 'looks-generated',
+  'blinking-cursor': 'motion',
+  'italic-serif-display': 'tasteful-default',
+  'em-dash-overuse': 'copy',
+  'aphoristic-cadence': 'copy',
+  'extreme-negative-tracking': 'a11y',
+  'wide-tracking': 'a11y',
+  'buried-raster': 'looks-generated',
+  'clipped-overflow-container': 'looks-generated',
 };
 
 // Task 3's baseline, re-asserted through the forked CLI: one row per fixture

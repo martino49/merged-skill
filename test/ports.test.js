@@ -7,6 +7,10 @@
 // Task V2-4: batch 2 - eight more, the visual-effects cluster, same evidence.
 // Task V2-5: batch 3 - eight more, the copy/chrome cluster and the last two
 // code-level reads, same evidence again.
+// Task V2-6: batch 4 - the eight remaining self-contained static rules, plus
+// the line-citation guard: every port finding on its own slop fixture cites a
+// line that exists and carries the rule's own evidence, which is what catches a
+// wrong-line citation such as the one the codex-grid double-base bug produced.
 //
 //  1. Each ported rule fires on its own slop fixture and stays silent on its
 //     own clean fixture (the IDs the controller named, one pair per rule).
@@ -42,9 +46,10 @@ const portsPromise = import(pathToFileURL(PORTS_MODULE).href);
 // The ports implemented in place, each with its fixture pair: the eight Task 6
 // ported, batch 1 (Task V2-3) which closed the `bounce-easing` gap the v1
 // side-by-side recorded and five more code-level rules with it, batch 2
-// (Task V2-4) which took the visual-effects cluster down, and batch 3
-// (Task V2-5) which took the copy/chrome cluster and the two remaining
-// code-level reads.
+// (Task V2-4) which took the visual-effects cluster down, batch 3 (Task V2-5)
+// which took the copy/chrome cluster and the two remaining code-level reads,
+// and batch 4 (Task V2-6) which took the eight self-contained static rules that
+// were left.
 const IMPLEMENTED = [
   'overused-font',
   'ai-color-palette',
@@ -76,6 +81,14 @@ const IMPLEMENTED = [
   'repeated-container-text',
   'codex-grid-background',
   'shape-assembled-illustration',
+  'blinking-cursor',
+  'italic-serif-display',
+  'em-dash-overuse',
+  'aphoristic-cadence',
+  'extreme-negative-tracking',
+  'wide-tracking',
+  'buried-raster',
+  'clipped-overflow-container',
 ];
 
 // The file extension each port's fixture pair is written in: a rule about a
@@ -264,11 +277,13 @@ test('repeated-container-text does not charge a data table repeating a status va
   const { status, result } = scanDir(file);
   assert.deepEqual(idsOn(result), [], `status-table.tsx fired: ${idsOn(result).join(', ')}`);
   assert.equal(status, 0, `status-table.tsx: exit ${status}, expected 0`);
-  // The tell itself is still read: the pair fixture fires where it should.
+  // The tell itself is still read: the pair fixture fires where it should, at
+  // the exact line the slot repeat sits on - pinned rather than counted, so a
+  // matcher that drifts onto another line fails here.
   const slop = scanDir(fixture('repeated-container-text', 'slop')).result;
-  assert.ok(findByRule(slop, 'repeated-container-text').length,
-    'repeated-container-text no longer fires on its own slop fixture');
-  console.log('repeated-container-text: 0 findings on a three-row status table (bare and inside a card), still fires on repeated-container-text-slop.tsx');
+  assert.deepEqual(findByRule(slop, 'repeated-container-text').map((finding) => finding.line), [5],
+    'repeated-container-text no longer fires at line 5 on its own slop fixture');
+  console.log('repeated-container-text: 0 findings on a three-row status table (bare and inside a card), still fires at repeated-container-text-slop.tsx:5');
 });
 
 test('marketing-buzzword does not charge ordinary product prose, and still charges the control', () => {
@@ -293,12 +308,15 @@ test('codex-grid-background reads the surface name off class and style, not an a
   // The carve-out must read the places that name the surface the grid is drawn
   // on - the class and the inline style. An aria-label, a data attribute or an
   // id says nothing about that surface, so a decorative grid that carries the
-  // carved word there is still charged.
+  // carved word there is still charged, at the line its own style declares the
+  // grid. Task V2-6 repaired the double base-offset that had this citation land
+  // on the carved-out section's opening line instead, so the pinned line is the
+  // decorative section's `backgroundImage:` declaration.
   const file = regressFile('grid-aria.tsx');
   assert.ok(fs.existsSync(file), `missing regression fixture: ${file}`);
   const { result } = scanDir(file);
   const own = findByRule(result, 'codex-grid-background');
-  assert.deepEqual(own.map((finding) => finding.line), [26],
+  assert.deepEqual(own.map((finding) => finding.line), [17],
     `codex-grid-background did not fire exactly once, on the aria-labelled decorative grid: ${JSON.stringify(own.map((finding) => finding.line))}`);
   // The documented carve-out still suppresses where the class names the surface.
   const clean = scanDir(fixture('codex-grid-background', 'clean')).result;
@@ -306,7 +324,7 @@ test('codex-grid-background reads the surface name off class and style, not an a
   const slop = scanDir(fixture('codex-grid-background', 'slop')).result;
   assert.ok(findByRule(slop, 'codex-grid-background').length,
     'codex-grid-background no longer fires on its own slop fixture');
-  console.log('codex-grid-background: fires on the decorative grid behind an aria-label="canvas overview" (line 26), still carves out the class-named surface, still fires on codex-grid-background-slop.css');
+  console.log('codex-grid-background: fires on the decorative grid behind an aria-label="canvas overview" (line 17, its own backgroundImage declaration), still carves out the class-named surface, still fires on codex-grid-background-slop.css');
 });
 
 test('the ports really run: on a web project the vendored web slop set fires them', () => {
@@ -493,11 +511,89 @@ test('the v1 superset gap on bounce-easing is closed, on the file and line impec
   console.log(`bounce-easing now fires at ${hits[0].file}:28 (the v1 evidence target), exit ${hits.length} finding(s)`);
 });
 
+// The evidence each port's cited line must carry, per rule: one of the tokens the
+// rule's own message or description names, or the source shape that produces the
+// tell. This is the line-citation guard that Task V2-6's review asked for. It is
+// deliberately an approximation - a per-rule pattern a reader can check by eye,
+// not a proof that the finding is right - but it catches the class of defect it
+// was written for: a matcher that cites a line which is not where the tell is.
+// The double base-offset bug in codex-grid-background cited a line past the end
+// of the file on every JSX path; a guard of this shape fails on that first,
+// because a line that does not exist carries no evidence.
+const PORT_LINE_EVIDENCE = {
+  'side-tab': /\bborder|rounded/i,
+  'border-accent-on-rounded': /\bborder|rounded/i,
+  'overused-font': /font|family/i,
+  'ai-color-palette': /cyan|teal|sky|violet|indigo|purple|fuchsia|pink|rose|gradient|#[0-9a-fA-F]{3,8}/i,
+  'icon-tile-stack': /rounded|icon|svg/i,
+  'gray-on-color': /gray|grey|slate|zinc|neutral|stone|bg-|background|color/i,
+  'oversized-h1': /<h1|text-\[|text-[2-9]xl|fontSize|font-size/i,
+  'all-caps-body': /[A-Z]{5,}|uppercase/i,
+  'flat-type-hierarchy': /text-\[|text-(?:xs|sm|base|lg|xl|[2-9]xl)|fontSize|font-size/i,
+  'cream-palette': /bg-|background|#[0-9a-fA-F]{3,8}/i,
+  'monotonous-spacing': /\b[pmy]-|gap|space-/i,
+  'bounce-easing': /bounce|elastic|cubic-bezier|animation|transition/i,
+  marquee: /marquee|ticker|scroll|animation/i,
+  'skipped-heading': /<h[1-6]/i,
+  'pulsing-dot': /rounded-full|animate-pulse|animate-ping|h-\d|w-\d/i,
+  'dark-glow': /shadow/i,
+  'radial-halo': /radial-gradient|bg-|background/i,
+  'radial-spotlight-glow': /radial-gradient|bg-|background|shadow/i,
+  'repeating-stripes-gradient': /repeating-linear-gradient|bg-|background|linear-gradient/i,
+  // Where a port charges an element's opening tag, the cited line is the tag
+  // itself - the clip-path, the background and the opacity live on the following
+  // lines of the same tag - so the element opener counts as the evidence.
+  'organic-clip-path': /clip-?path|clipPath|<div|className|style/i,
+  'hard-offset-shadow': /shadow/i,
+  'gpt-thin-border-wide-shadow': /\bborder|shadow/i,
+  'hero-eyebrow-chip': /uppercase|tracking|small-caps|rounded-full|border-radius/i,
+  'kicker-above-heading': /uppercase|tracking|small-caps/i,
+  'numbered-section-labels': /<span|<div|tabular-nums|text-/i,
+  'marketing-buzzword': /[A-Za-z]{4}/,
+  'theater-slop-phrase': /theater|theatre/i,
+  'repeated-container-text': /<[a-z]+|Active|label|status/i,
+  'codex-grid-background': /background|gradient|linear-gradient|bg-/i,
+  'shape-assembled-illustration': /<svg|viewBox|width|height/i,
+  'blinking-cursor': /animate-blink|animation|blink|caret|typing/i,
+  'italic-serif-display': /italic|font-serif|Playfair|Fraunces|serif|font-family|family=/i,
+  'em-dash-overuse': /\u2014|--/,
+  'aphoristic-cadence': /not a|\bno\b|\bjust\b|\bonly\b|nothing|never/i,
+  'extreme-negative-tracking': /tracking-tighter|tracking-tight|letter-spacing|letterSpacing|tracking-\[/i,
+  'wide-tracking': /tracking-wider|tracking-widest|tracking-wide|letter-spacing|letterSpacing|tracking-\[/i,
+  'buried-raster': /url\(|background|opacity|bg-|<div|<img|src=|<svg|className|style/i,
+  'clipped-overflow-container': /overflow|absolute|fixed/i,
+};
+
+test('every ported finding cites an existing line that carries the rule\'s own evidence', async () => {
+  // The structural guard. For every implemented port, each finding it makes on its
+  // own slop fixture must point at a line that exists in that fixture and that
+  // carries one of the tokens the rule's message or description names. A matcher
+  // that composes a base offset twice - the codex-grid defect this task repaired -
+  // cites a line past the end of the file and fails here on the first assertion.
+  for (const id of IMPLEMENTED) {
+    assert.ok(PORT_LINE_EVIDENCE[id], `the evidence map has no entry for ${id}`);
+    const file = fixture(id, 'slop');
+    const lines = fs.readFileSync(file, 'utf8').split('\n');
+    const { result } = scanDir(file);
+    const hits = findByRule(result, id);
+    assert.ok(hits.length > 0, `${id}: its slop fixture produced no finding for it`);
+    for (const hit of hits) {
+      assert.ok(hit.line >= 1 && hit.line <= lines.length,
+        `${id}: cites ${file}:${hit.line}, but the fixture holds ${lines.length} lines`);
+      const text = lines[hit.line - 1];
+      assert.ok(text.trim().length > 0, `${id}: cites ${file}:${hit.line}, which is an empty line`);
+      assert.match(text, PORT_LINE_EVIDENCE[id],
+        `${id}: cites ${file}:${hit.line}, which carries none of the rule's own evidence: ${text.trim().slice(0, 100)}`);
+    }
+    console.log(`${id}: every cited line (${hits.map((hit) => hit.line).join(',')}) exists and carries the rule's evidence`);
+  }
+});
+
 test('the merged registry still counts the ports it implements, honestly', async () => {
   const { impeccablePorts, impeccableStubs } = await portsPromise;
   const implemented = impeccablePorts.filter((port) => port.implemented === true).map((port) => port.id).sort();
   assert.deepEqual(implemented, [...IMPLEMENTED].sort(), 'the implemented-port set changed');
   assert.equal(impeccablePorts.length, 62, 'the spec still registers 62 ids');
-  assert.equal(impeccableStubs.length, 30, `unimplemented ports: ${impeccableStubs.length}, expected 30 after batch 3`);
+  assert.equal(impeccableStubs.length, 22, `unimplemented ports: ${impeccableStubs.length}, expected 22 after batch 4`);
   console.log(`62 spec ids: ${implemented.length} implemented in place, 2 covered-by, ${impeccableStubs.length} TODO stubs`);
 });
