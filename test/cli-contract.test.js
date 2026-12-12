@@ -130,11 +130,11 @@ test('the exit-code matrix: 0 clean, 2 findings, 1 unscanable', () => {
   assert.equal(clean.status, 0, clean.stderr);
   // The fixture count is the port fixtures' own pair count: one pair per
   // implemented port, so a batch that ports rules and adds pairs moves it.
-  assert.match(clean.stdout, /found nothing in 40 files/);
+  assert.match(clean.stdout, /found nothing in 44 files/);
 
   const findings = runCli(['detect', path.join(WEB_FIXTURES, 'slop')]);
   assert.equal(findings.status, 2);
-  assert.match(findings.stdout, /\d+ findings in \d+ of 40 files/);
+  assert.match(findings.stdout, /\d+ findings in \d+ of 44 files/);
 
   // An unscanable target two ways: a path that is not there, and a directory
   // that holds no supported source at all. Neither may read as a pass.
@@ -506,7 +506,7 @@ test('list-rules prints the registry, and --all adds the ports', () => {
   assert.match(all.stdout, /overused-font/);
   // 45 forked rules plus the implemented ports: a porting batch updates this
   // one number, as it updates the README's count of the same thing.
-  assert.match(all.stdout, /83 implemented/);
+  assert.match(all.stdout, /87 implemented/);
 });
 
 test('the front door names its commands and refuses anything else', () => {

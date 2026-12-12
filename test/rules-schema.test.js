@@ -103,11 +103,13 @@ const FORK_FAMILY = {
 };
 
 // The families the ports implement in place. A port keeps the family its spec
-// id was generated with, so this map is also the spec's own grouping: the Task 6
-// eight, then batch 1 (Task V2-3) which closed `bounce-easing` and five more,
-// then batch 2 (Task V2-4), the visual-effects cluster, then batch 3 (Task
-// V2-5), the copy/chrome cluster and the last two code-level reads, then batch 4
-// (Task V2-6), the self-contained static rules that were left.
+  // id was generated with, so this map is also the spec's own grouping: the Task 6
+  // eight, then batch 1 (Task V2-3) which closed `bounce-easing` and five more,
+  // then batch 2 (Task V2-4), the visual-effects cluster, then batch 3 (Task
+  // V2-5), the copy/chrome cluster and the last two code-level reads, then batch 4
+  // (Task V2-6), the self-contained static rules that were left, then batch 5
+  // (Task V2-7), the four design-system token checks that read the project's
+  // design tokens.
 const PORT_FAMILY = {
   'side-tab': 'looks-generated',
   'border-accent-on-rounded': 'looks-generated',
@@ -147,6 +149,10 @@ const PORT_FAMILY = {
   'wide-tracking': 'a11y',
   'buried-raster': 'looks-generated',
   'clipped-overflow-container': 'looks-generated',
+  'design-system-font': 'native-fit',
+  'design-system-color': 'native-fit',
+  'design-system-radius': 'native-fit',
+  'design-system-font-size': 'native-fit',
 };
 
 // Task 3's baseline, re-asserted through the forked CLI: one row per fixture

@@ -11,6 +11,11 @@
 // the line-citation guard: every port finding on its own slop fixture cites a
 // line that exists and carries the rule's own evidence, which is what catches a
 // wrong-line citation such as the one the codex-grid double-base bug produced.
+// Task V2-7: batch 5 - the four design-system token checks, read against the
+// project's `.tastecheck/design.md`. Their pairs are the one case where the
+// evidence depends on a second file: the fixture directories carry a design
+// file beside them, so each pair is (documented tokens + a literal outside
+// them) against (documented tokens + only documented literals).
 //
 //  1. Each ported rule fires on its own slop fixture and stays silent on its
 //     own clean fixture (the IDs the controller named, one pair per rule).
@@ -49,7 +54,9 @@ const portsPromise = import(pathToFileURL(PORTS_MODULE).href);
 // (Task V2-4) which took the visual-effects cluster down, batch 3 (Task V2-5)
 // which took the copy/chrome cluster and the two remaining code-level reads,
 // and batch 4 (Task V2-6) which took the eight self-contained static rules that
-// were left.
+// were left, then batch 5 (Task V2-7) which took the four design-system token
+// checks - the last code-level rules - by reading the project's
+// `.tastecheck/design.md`.
 const IMPLEMENTED = [
   'overused-font',
   'ai-color-palette',
@@ -89,6 +96,10 @@ const IMPLEMENTED = [
   'wide-tracking',
   'buried-raster',
   'clipped-overflow-container',
+  'design-system-font',
+  'design-system-color',
+  'design-system-radius',
+  'design-system-font-size',
 ];
 
 // The file extension each port's fixture pair is written in: a rule about a
@@ -433,11 +444,13 @@ test('a missing or broken ports module fails the scan loudly, naming the path', 
   const copyEngine = (withModule, broken = false) => {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'tastecheck-engine-'));
     fs.copyFileSync(FORK_SCRIPT, path.join(dir, 'detect.js'));
-    // The engine's other required companion (Task 8): context.js parses
-    // .tastecheck/context.md and its brand waivers. Without it the copy cannot
-    // run at all, so it is always copied - the case under test here stays the
-    // one about the ports module.
+    // The engine's other required companions: context.js parses
+    // .tastecheck/context.md and its brand waivers (Task 8), and design.js
+    // parses .tastecheck/design.md for the four token checks (Task V2-7).
+    // Without them the copy cannot run at all, so they are always copied -
+    // the case under test here stays the one about the ports module.
     fs.copyFileSync(CONTEXT_MODULE, path.join(dir, 'context.js'));
+    fs.copyFileSync(path.join(ENGINE_DIR, 'design.js'), path.join(dir, 'design.js'));
     if (withModule) {
       const text = broken
         ? fs.readFileSync(PORTS_MODULE, 'utf8').replace('export const impeccablePorts', 'export const broken = ;')
@@ -562,6 +575,13 @@ const PORT_LINE_EVIDENCE = {
   'wide-tracking': /tracking-wider|tracking-widest|tracking-wide|letter-spacing|letterSpacing|tracking-\[/i,
   'buried-raster': /url\(|background|opacity|bg-|<div|<img|src=|<svg|className|style/i,
   'clipped-overflow-container': /overflow|absolute|fixed/i,
+  // The four token checks charge a literal outside a documented ramp, so the
+  // evidence on the cited line is the literal itself: a font family, a hex or
+  // rgb() color, a radius or a font size the ramp does not carry.
+  'design-system-font': /font-family|family=|font-\[/i,
+  'design-system-color': /#[0-9a-fA-F]{3,8}|rgba?\(|hsla?\(|oklch\(/,
+  'design-system-radius': /border-radius|rounded-\[|borderRadius/i,
+  'design-system-font-size': /text-\[|font-size|fontSize/i,
 };
 
 test('every ported finding cites an existing line that carries the rule\'s own evidence', async () => {
@@ -594,6 +614,6 @@ test('the merged registry still counts the ports it implements, honestly', async
   const implemented = impeccablePorts.filter((port) => port.implemented === true).map((port) => port.id).sort();
   assert.deepEqual(implemented, [...IMPLEMENTED].sort(), 'the implemented-port set changed');
   assert.equal(impeccablePorts.length, 62, 'the spec still registers 62 ids');
-  assert.equal(impeccableStubs.length, 22, `unimplemented ports: ${impeccableStubs.length}, expected 22 after batch 4`);
-  console.log(`62 spec ids: ${implemented.length} implemented in place, 2 covered-by, ${impeccableStubs.length} TODO stubs`);
+  assert.equal(impeccableStubs.length, 18, `unimplemented ports: ${impeccableStubs.length}, expected 18 after batch 5`);
+  console.log(`62 spec ids: ${implemented.length} implemented in place, 2 covered-by, ${impeccableStubs.length} TODO stubs, every one browser-dependent`);
 });

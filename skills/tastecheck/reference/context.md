@@ -1,5 +1,75 @@
 # The project context file: `.tastecheck/context.md`
 
+## The design tokens file: `.tastecheck/design.md`
+
+Beside the context file, in the same `.tastecheck/` folder, a project may keep its
+design tokens: the fonts, font sizes, colors and border radii the design system
+documents. It is read by the four `design-system-*` rules (`design-system-font`,
+`design-system-color`, `design-system-radius`, `design-system-font-size`), each
+of which charges a literal the documented set does not carry. A font, a color, a
+radius or a size that is not documented is drift: the finding says the value
+should be an intentional addition to the design system rather than a value
+pasted in.
+
+Where it lives, and what its absence means:
+
+- `<project>/.tastecheck/design.md`, next to the project's source, found the
+  same way as the context file - walking up from the scan target, so a monorepo
+  keeps one at its root and a package with its own brand keeps its own.
+- A missing `design.md` is not an error, and it charges nothing: a literal is
+  only drift against a documented ramp. The skill asks the project for the file,
+  as it does for the context file; a scan without it runs every other rule as
+  usual.
+- A malformed `design.md` is a loud error: the scan fails with exit 1 and a
+  message that names the file and the line, the same rule a broken waiver
+  follows. A token line that cannot be read is a documented ramp the engine
+  silently lost, and every literal in the project would read as drift.
+
+The machine-readable part is one section whose heading contains the word
+"token" (`## Tokens` is the usual spelling), holding one entry per line as a
+bullet or inside a fenced block. Each entry names a kind and its values:
+
+| Kind | Also accepted | Holds | Example |
+|---|---|---|---|
+| `font` | `fonts`, `family`, `face`, `typeface` | a font family | `- font: Söhne` |
+| `size` | `sizes`, `font-size`, `type-size` | a font size, in px | `- size: 16` |
+| `color` | `colors`, `colour`, `palette` | a color | `- color: #18181B` |
+| `radius` | `radii`, `rounded`, `border-radius` | a border radius, in px | `- radius: 8` |
+
+One entry may carry a comma-separated list, so a ramp reads as a ramp:
+
+```markdown
+## Tokens
+
+- font: Inter
+- font: Söhne
+- sizes: 12, 14, 16, 18, 20, 24, 30, 36, 48
+- radius: 4, 8, 12, 16, 999
+- color: #0B0C14, #101116, #18181B, #26272C
+- color: #A1A1AA, #D4D4D8, #E4E4E7, #F4F4F5, #F7F0E4
+- color: #FAFAFA, #FFFFFF, #000000
+- color: #8B5CF6, #38BDF8
+```
+
+Sizes and radii are read in px: a bare number is px, and `rem` and `em` are read
+on the 16px root, the same assumption a stylesheet's own scale rests on. A color
+is read as hex, `rgb()`/`hsl()`, `oklch()`/`oklab()`, or a CSS color name, and
+every color - documented or stated - is normalized to one form before it is
+compared, so a documented `rebeccapurple` and a stated `#663399` are one color
+and neither is drift. A font name is compared with quotes stripped, whitespace
+collapsed, case folded and diacritics removed, so a project that writes `Söhne`
+in the tokens file and `family=Sohne` in a font link is charging nothing.
+
+Everything outside the tokens section is prose and is ignored, so a page of
+brand writing can surround the tokens, and a bullet outside it is prose like any
+other. A bullet inside it that names an unknown kind, a size or radius that is
+not a number, or a color this reader cannot read is the malformed case above -
+named, with the line.
+
+The `chart` verb writes the tokens file beside the context file when the project
+has a design system to write down; the detector reads either one without the
+other.
+
 A project writes one markdown file about itself, and the detector reads it before
 it judges the code. The file records what the product is, who it is for, which
 platform it targets, and which rules the project deliberately keeps - each with

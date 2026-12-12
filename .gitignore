@@ -2,3 +2,9 @@
 node_modules/
 
 .tastecheck/
+
+# The port fixtures' documented token files are data the suite depends on, not
+# scan state: the four design-system-* rules read them, and a fixture pair that
+# lost its token file would silently read as a project with no design system.
+!test/fixtures/web/slop/.tastecheck/
+!test/fixtures/web/clean/.tastecheck/

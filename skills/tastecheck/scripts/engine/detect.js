@@ -15,6 +15,13 @@ const path = require("path");
 // with the module's path named instead of silently dropping every waiver.
 const { loadContext } = require(path.join(__dirname, "context.js"));
 
+// The project's design tokens (.tastecheck/design.md), parsed by design.js next
+// to this file (Task V2-7). It is the sibling of the context file and follows
+// the same bargain: a missing file is not an error (the four design-system-*
+// ports stay silent, because a literal is only drift against a documented
+// ramp), and a malformed one throws, which main() reports as an error exit.
+const { loadDesign } = require(path.join(__dirname, "design.js"));
+
 const VERSION = 1;
 // The package version that --version prints. The skill folder ships on its own, without the root package.json, so
 // it keeps its own copy; a test checks that it matches package.json.
@@ -7790,6 +7797,10 @@ function scanSource(text, file, options = {}) {
   const lines = text.split("\n");
   const ignoreRules = new Set(options.ignoreRules || []);
   const kind = options.kind || "unknown";
+  // The project's documented design tokens, from the scan target, or null when
+  // the project documents none: the four design-system-* ports charge a literal
+  // against this set and stay silent without it (Task V2-7).
+  const design = options.design || null;
   let tagRanges;
   const getTagRanges = () => {
     if (tagRanges === undefined) {
@@ -7820,7 +7831,7 @@ function scanSource(text, file, options = {}) {
     if (waived) {
       const ranges = getTagRanges();
       const seen = new Set();
-      for (const index of rule.find({ code, stack, file })) {
+      for (const index of rule.find({ code, stack, file, design })) {
         const line = lineAt(starts, index);
         if (seen.has(line)) continue;
         seen.add(line);
@@ -7833,7 +7844,7 @@ function scanSource(text, file, options = {}) {
       continue;
     }
     const seen = new Set();
-    for (const index of rule.find({ code, stack, file })) {
+    for (const index of rule.find({ code, stack, file, design })) {
       const line = lineAt(starts, index);
       if (seen.has(line)) continue;
       if (ignoredByComment(lines, line, rule.id, index, getTagRanges())) {
@@ -7900,6 +7911,11 @@ function scan(targets, opts = {}) {
     }
     const config = loadConfig(isDirectory ? root : path.dirname(root), activeRules);
     const ignoreRules = [...config.ignoreRules, ...(opts.ignoreRules || [])];
+    // The project's documented design tokens (Task V2-7), found the same way as
+    // its config and its context file: from the scan target, walking up. A
+    // missing design file is null, and the four token ports stay silent; a
+    // malformed one throws, which main() reports as an error exit.
+    const design = loadDesign(isDirectory ? root : path.dirname(root));
     if (audit) {
       // A waiver from the context file keeps its reason and its file; a config
       // entry is a bare rule id. The CLI's own --ignore is a one-shot flag and
@@ -7940,7 +7956,7 @@ function scan(targets, opts = {}) {
       if (!opts.platform && kind === "web" && ["swift", "kotlin", "dart", "xml"].includes(stackForFile(file))) {
         kind = "unknown";
       }
-      for (const finding of scanSource(text, rel, { ignoreRules, kind, extraRules, ignoreAudit: audit })) {
+      for (const finding of scanSource(text, rel, { ignoreRules, kind, extraRules, ignoreAudit: audit, design })) {
         const key = JSON.stringify([finding.file, finding.rule, finding.line, finding.message]);
         if (reported.has(key)) continue;
         reported.add(key);

@@ -12,18 +12,21 @@
  * 31 in the "slop" group and 31 in "quality" - and this module registers exactly
  * those 62 ids, none added, none dropped, none renamed, with every label and
  * description parsed from the spec byte for byte. From Task 6 on the records are
- * hand-maintained: 38 rules are implemented in place (matcher plus severity,
+ * hand-maintained: 42 rules are implemented in place (matcher plus severity,
  * platforms, fix, message) - the 8 Task 6 ported, then batch 1 (Task V2-3)
  * which closed the `bounce-easing` gap the v1 side-by-side recorded and five
  * more code-level rules with it, then batch 2 (Task V2-4) which took the
  * visual-effects cluster down, then batch 3 (Task V2-5) which took the copy and
  * chrome cluster and the last two code-level reads whose line a source read can
  * hold, then batch 4 (Task V2-6) which took the remaining self-contained static
- * rules and left only the four `design-system-*` token checks without a matcher.
+ * rules, then batch 5 (Task V2-7) which took the last four - the
+ * `design-system-*` token checks - once the engine read the project's
+ * `.tastecheck/design.md`. With those four, no code-level spec rule is left
+ * unimplemented: every remaining stub needs a rendered page.
  * 2 (gradient-text, nested-cards) are ids the unslop fork already
  * implements and are recorded as `implemented: "covered-by:<id>"` so the merged
- * registry keeps one rule per id, and the remaining 22 are registered-TODO
- * stubs with no matcher yet.
+ * registry keeps one rule per id, and the remaining 18 are registered-TODO
+ * stubs with no matcher yet, all of them browser-dependent.
  *
  * Counting note, kept loud on purpose: the implementation plan recorded 46
  * rules, which is the spec's non-advisory subset (62 - 16 advisory). The spec
@@ -46,9 +49,11 @@
  * size, occlusion, layout at a real viewport, and whatever only happens at
  * runtime - which no static-source matcher can decide. Batch 1 (Task V2-3)
  * took six of those code-level rules down, batch 2 (Task V2-4) took eight more,
- * batch 3 (Task V2-5) took eight more and batch 4 (Task V2-6) took the last
- * eight, leaving the 4 design-system rules still
- * registered. The flag is removed in the same hand edit that gives the rule its
+ * batch 3 (Task V2-5) took eight more, batch 4 (Task V2-6) took the last eight
+ * of them and batch 5 (Task V2-7) took the four `design-system-*` token checks
+ * (which read the project's `.tastecheck/design.md`), so what remains
+ * unimplemented is exactly the browser-dependent set and no code-level TODO is
+ * left. The flag is removed in the same hand edit that gives the rule its
  * matcher, so an implemented rule never carries it, and a test in
  * test/docs-consistency.test.js pins the split against the ids the plan named
  * and reference/limits.md records.
@@ -66,6 +71,15 @@
  * Zero dependencies, plain ESM (the .mjs extension is required by the plan; the
  * CommonJS engine scripts reach it through a dynamic import).
  */
+
+// The project's design tokens (Task V2-7), parsed by design.js next to this
+// file: `.tastecheck/design.md` holds the fonts, sizes, colors and radii a
+// project documents, and the four design-system-* matchers below charge a
+// literal the documented set does not carry. Only this module's token
+// normalizers come from there - reading the file itself is the engine's job,
+// which hands the parsed tokens to every matcher as `design` (null when the
+// project documents none, so all four stay silent).
+import designTokens from "./design.js";
 
 // Where the data came from, for anyone auditing this file.
 export const IMPECCABLE_SPEC = "vendor/impeccable-rules.txt";
@@ -822,8 +836,13 @@ export const impeccablePorts = [
     description: "A font is used that is not declared in DESIGN.md typography. Use the documented type system or update DESIGN.md if this is an intentional brand addition.",
     specGroup: "quality",
     family: "native-fit",
-    implemented: false, // registered TODO: no matcher yet (Task 6)
-    match: null,
+    implemented: true,
+    severity: "noticeable",
+    platforms: ["web"],
+    stacks: ["js","web","css"],
+    message: "Font outside the design system: a font family the project's design tokens do not document.",
+    fix: "Use a documented font family, or record the addition in the project's design tokens.",
+    match: designSystemFontMatch,
   },
   {
     id: "design-system-color",
@@ -832,8 +851,13 @@ export const impeccablePorts = [
     specGroup: "quality",
     family: "native-fit",
     advisory: true,
-    implemented: false, // registered TODO: no matcher yet (Task 6)
-    match: null,
+    implemented: true,
+    severity: "minor",
+    platforms: ["web"],
+    stacks: ["js","web","css"],
+    message: "Color outside the design system: a literal color the project's design tokens do not document (advisory).",
+    fix: "Use a documented color or token, or record the addition in the project's design tokens.",
+    match: designSystemColorMatch,
   },
   {
     id: "design-system-radius",
@@ -842,8 +866,13 @@ export const impeccablePorts = [
     specGroup: "quality",
     family: "native-fit",
     advisory: true,
-    implemented: false, // registered TODO: no matcher yet (Task 6)
-    match: null,
+    implemented: true,
+    severity: "minor",
+    platforms: ["web"],
+    stacks: ["js","web","css"],
+    message: "Radius outside the design system: a literal border-radius the project's design tokens do not document (advisory).",
+    fix: "Use a documented radius, or record the new shape in the project's design tokens.",
+    match: designSystemRadiusMatch,
   },
   {
     id: "design-system-font-size",
@@ -852,8 +881,13 @@ export const impeccablePorts = [
     specGroup: "quality",
     family: "native-fit",
     advisory: true,
-    implemented: false, // registered TODO: no matcher yet (Task 6)
-    match: null,
+    implemented: true,
+    severity: "minor",
+    platforms: ["web"],
+    stacks: ["js","web","css"],
+    message: "Font size outside the design system: a literal font size the project's documented type ramp does not carry (advisory).",
+    fix: "Use a documented size step, or record the new step in the project's design tokens.",
+    match: designSystemFontSizeMatch,
   },
 ];
 
@@ -3106,6 +3140,192 @@ function clippedOverflowContainerMatch({ code }) {
     if (escaped) hits.push(el.index);
   }
   return [...new Set(hits)];
+}
+
+// ---------- ported matchers, batch 5 (Task V2-7) ----------
+// The four design-system token checks, and the last of the spec's code-level
+// rules. They read a documented token set - `.tastecheck/design.md`, parsed by
+// design.js next to this file and handed to every matcher as `design` - and
+// charge a literal the documented set does not carry. A project that has not
+// written the file gets null, and all four stay silent: a literal is only drift
+// against a documented ramp, so no ramp documented is no drift charged. That is
+// the same silence-and-later precedent the context file follows (the skill asks
+// the project for one), and the engine turns a malformed token file into a loud
+// error at load time, as it does for a broken waiver.
+//
+// Same contract as the batches above: the engine calls the matcher with
+// { code, stack, file, design }, the matcher returns indexes into the
+// comment-blanked code, one per finding's line, and each port declares the
+// stacks it reads (js, web and css), so the stacks filter keeps it off Swift,
+// Kotlin, Dart and Android XML and the platform gate keeps it off a mobile
+// project - which is why test/ports.test.js proves them silent on every native
+// fixture both ways, with no gate of their own.
+
+// One declaration in a slice of code: its property, its value, and where the
+// value starts. A CSS rule body and an inline style object are both read
+// through it, so `font-size: 13px` and `fontSize: "13px"` are one shape.
+function* portDeclarations(text, base) {
+  for (const m of text.matchAll(/[-\w]+\s*:\s*[^;}{]{1,240}/g)) {
+    const colon = m[0].indexOf(":");
+    yield {
+      prop: m[0].slice(0, colon).trim().toLowerCase(),
+      value: m[0].slice(colon + 1),
+      index: base + colon + 1,
+    };
+  }
+}
+
+// Every value a design token can be stated in: a CSS declaration's value, a
+// class attribute string, or an inline style object's value. `named` marks a
+// position where a bare CSS keyword is the keyword itself (`color: white`), as
+// against a class string, where the same word is a utility name (`bg-white`)
+// and the framework's own palette, not this project's literal color. A rule
+// whose head is not a selector is skipped - "JavaScript wearing a brace", the
+// shape portIsCssSelector refuses - and so is an at-rule: a `@font-face` block
+// is where a face is defined, not where one is used.
+function* portTokenValues(code) {
+  for (const rule of portCssRules(code)) {
+    if (!portIsCssSelector(rule.selector) || rule.selector.startsWith("@")) continue;
+    for (const decl of portDeclarations(rule.body, rule.bodyStart)) yield { ...decl, named: true };
+  }
+  for (const cls of portClassStrings(code)) yield { prop: "", value: cls.value, index: cls.valueStart, named: false };
+  for (const el of portTags(code)) {
+    const style = portStyleValueAt(el.attrs);
+    if (style.start >= 0) {
+      for (const decl of portDeclarations(style.value, style.start)) yield { ...decl, named: true };
+    }
+  }
+}
+
+// A font stack's parts, each with where it starts in the slice it came from, so
+// a charge cites the family's own position rather than the declaration's.
+function* portFontStack(value) {
+  for (const m of value.matchAll(/[^,]+(,|$)/g)) {
+    const name = m[0].replace(/,$/, "").trim().replace(/^["']|["']$/g, "").trim();
+    if (name) yield { name, at: m.index + m[0].indexOf(name) };
+  }
+}
+
+// A property as this reader compares it: hyphens dropped and lower-cased, so
+// `font-family`, `fontFamily` and `fontfamily` are one name.
+const portPropKey = (prop) => prop.replace(/-/g, "");
+
+// design-system-font: a font family the project's documented type system does
+// not name. Read off a font-family stack, a Tailwind arbitrary family
+// (font-['Söhne'], with its underscores for spaces), or a font provider's link
+// asking for a face. A generic family (`serif`, `sans-serif`, `system-ui`) and
+// a CSS-wide keyword name no project font and never charge.
+function designSystemFontMatch({ code, design }) {
+  if (!design || !design.fonts.length) return [];
+  const documented = new Set(design.fonts);
+  const hits = [];
+  const charge = (name, at) => {
+    const key = designTokens.normalizeFontName(name);
+    if (!key || documented.has(key)) return;
+    if (designTokens.CSS_GENERIC_FAMILIES.has(key)) return;
+    hits.push(at);
+  };
+  for (const chunk of portTokenValues(code)) {
+    if (portPropKey(chunk.prop) === "fontfamily") {
+      for (const face of portFontStack(chunk.value)) charge(face.name, chunk.index + face.at);
+      continue;
+    }
+    // Tailwind's arbitrary family class: font-['Playfair_Display'].
+    const arbitrary = /font-\[([^\]]+)\]/.exec(chunk.value);
+    if (arbitrary) {
+      charge(arbitrary[1].replace(/_/g, " "), chunk.index + arbitrary.index);
+    }
+  }
+  // A font provider's link asking for a face, in family=Inter+Söhne form. The
+  // `:wght@400;600` specifier after the family name is cut off, the same way
+  // overused-font reads the same parameter.
+  for (const m of code.matchAll(/family=([^"'&)\s]{2,90})/gi)) {
+    charge(m[1].split(":")[0].replace(/\+/g, " "), m.index);
+  }
+  return [...new Set(hits)];
+}
+
+// A literal color in a value: hex, or a color function. A CSS named color is
+// read only where a bare keyword is the color itself, so `color: rebeccapurple`
+// charges and `bg-white` does not.
+const PORT_COLOR_LITERAL = /#[0-9a-fA-F]{3,8}\b|\b(?:rgba?|hsla?|oklch|oklab)\([^)]{3,90}\)/g;
+
+// design-system-color: a literal color the project's documented palette does not
+// carry. Read in every position a color can be stated in: a declaration, a class
+// string (an arbitrary value such as bg-[#663399]) or an inline style. Every
+// token is normalized to hex first, so a documented `rebeccapurple` and a stated
+// `#663399` are one color and neither is drift.
+function designSystemColorMatch({ code, design }) {
+  if (!design || !design.colors.length) return [];
+  const documented = new Set(design.colors.map(designTokens.normalizeColorToken).filter(Boolean));
+  const named = designTokens.CSS_NAMED_COLORS;
+  const hits = [];
+  for (const chunk of portTokenValues(code)) {
+    for (const m of chunk.value.matchAll(PORT_COLOR_LITERAL)) {
+      const hex = designTokens.normalizeColorToken(m[0]);
+      if (hex && !documented.has(hex)) hits.push(chunk.index + m.index);
+    }
+    if (!chunk.named) continue;
+    // A bare word bounded by non-word characters: `color: white` is the
+    // keyword, while the `white` inside `url(hero-white.png)` is a file name.
+    for (const m of chunk.value.matchAll(/(?<![\w.\-])[A-Za-z]{3,20}(?![\w.\-])/g)) {
+      // `transparent` and `currentColor` are CSS's own keywords, not a palette
+      // entry a project drift pastes in.
+      const key = m[0].toLowerCase();
+      if (key === "transparent" || key === "currentcolor") continue;
+      const hex = named[key];
+      if (hex && !documented.has(hex)) hits.push(chunk.index + m.index);
+    }
+  }
+  return [...new Set(hits)];
+}
+
+// A literal length in a value, in px, with where it starts. rem and em are read
+// on the 16px root - the assumption the port's other size readers make of a
+// stylesheet's scale - and a keyword (`larger`), a percentage (`50%`) or a
+// calculation states no readable step and is left to the reviewer.
+function* portLiteralLengths(text) {
+  for (const m of text.matchAll(/(\d+(?:\.\d+)?)(px|rem|em)\b/gi)) {
+    yield { px: Number(m[1]) * (/^re/i.test(m[2]) ? 16 : 1), at: m.index + m[0].indexOf(m[1]) };
+  }
+}
+
+// design-system-radius and design-system-font-size, one read with two ramps: a
+// literal the documented scale does not carry. A token can be stated as a
+// declaration (`border-radius: 5px`, `font-size: 13px`), an inline style value
+// (`borderRadius: "5px"`) or a Tailwind arbitrary class (`rounded-[7px]`,
+// `text-[13px]`), and each is read in its own position. A named step -
+// `rounded-lg`, `text-base` - resolves to the framework's own value rather than
+// a literal, so it is not this rule's business.
+function designTokenRampMatch(code, design, which) {
+  const documented = which === "radius" ? design.radii : design.sizes;
+  if (!documented.length) return [];
+  const prop = portPropKey(which === "radius" ? "border-radius" : "font-size");
+  const arbitrary = which === "radius"
+    ? /rounded-\[(\d+(?:\.\d+)?)(px|rem|em)\]/gi
+    : /text-\[(\d+(?:\.\d+)?)(px|rem|em)\]/gi;
+  const hits = [];
+  for (const chunk of portTokenValues(code)) {
+    if (portPropKey(chunk.prop) === prop) {
+      for (const length of portLiteralLengths(chunk.value)) {
+        if (!documented.includes(length.px)) hits.push(chunk.index + length.at);
+      }
+      continue;
+    }
+    for (const m of chunk.value.matchAll(arbitrary)) {
+      const px = Number(m[1]) * (/^re/i.test(m[2]) ? 16 : 1);
+      if (!documented.includes(px)) hits.push(chunk.index + m.index);
+    }
+  }
+  return [...new Set(hits)];
+}
+
+function designSystemRadiusMatch({ code, design }) {
+  return design ? designTokenRampMatch(code, design, "radius") : [];
+}
+
+function designSystemFontSizeMatch({ code, design }) {
+  return design ? designTokenRampMatch(code, design, "size") : [];
 }
 
 export const impeccableStubs = impeccablePorts.filter((port) => port.implemented === false);
