@@ -50,6 +50,10 @@ const STRING_LIST_KEYS = [
   "meaningAlone",
   "copy",
   "questionsInCopy",
+  "justifiedText",
+  "tightLeading",
+  "crampedPadding",
+  "scriptErrors",
 ];
 
 const describe = (value) => {

@@ -7364,7 +7364,7 @@ const PROBE_RULE_IDS = new Set([
 function unknownRuleIds(ids, registry = rules) {
   const known = new Set(registry.map((r) => r.id));
   for (const id of PROBE_RULE_IDS) known.add(id);
-  // Browser-dependent registry rules (Task V2-11) are validated like probe rules
+  // Browser-dependent registry rules (Task V2-11 + V2-12) are validated like probe rules
   // for config/waiver purposes, even though they're registry rules.
   const BROWSER_DEPENDENT_REGISTRY_IDS = new Set([
     "broken-image",
@@ -7373,6 +7373,12 @@ function unknownRuleIds(ids, registry = rules) {
     "low-contrast",
     "tiny-text",
     "undersized-ui-text",
+    "script-error",
+    "cramped-padding",
+    "body-text-viewport-edge",
+    "tight-leading",
+    "justified-text",
+    "text-overflow",
   ]);
   for (const id of BROWSER_DEPENDENT_REGISTRY_IDS) known.add(id);
   return ids.filter((id) => !known.has(id));

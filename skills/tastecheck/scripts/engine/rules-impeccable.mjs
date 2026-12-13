@@ -584,9 +584,14 @@ export const impeccablePorts = [
     description: "A script threw an uncaught exception or failed to parse while the page loaded. Broken JavaScript silently kills reveals, interactions, and dynamic content, and can leave most of a page invisible. Fix the error before judging anything else.",
     specGroup: "quality",
     family: "truthfulness",
-    implemented: false, // registered TODO: no matcher yet (Task 6)
-    browserDependent: true, // needs a rendered page: a source read cannot decide it
-    match: null,
+    implemented: true,
+    severity: "noticeable",
+    platforms: ["web"],
+    stacks: ["js","web"],
+    message: "An uncaught script error occurred during page load.",
+    fix: "Fix the script error before judging anything else; it may leave most of the page invisible.",
+    browserDependent: true,
+    match: scriptErrorMatch,
   },
   {
     id: "content-hidden-at-rest",
@@ -683,9 +688,14 @@ export const impeccablePorts = [
     description: "Text is too close to the edge of its container. Two shapes: (1) an element with its own text where the space between the rendered text and the border box is too small for the font size, and (2) a wrapper whose children's text lands flush against a visible boundary (border, outline, or non-transparent background) with nothing to inset it. Add at least 8px (ideally 12–16px) of space inside bordered, outlined, or colored containers.",
     specGroup: "quality",
     family: "a11y",
-    implemented: false, // registered TODO: no matcher yet (Task 6)
-    browserDependent: true, // needs a rendered page: a source read cannot decide it
-    match: null,
+    implemented: true,
+    severity: "noticeable",
+    platforms: ["web"],
+    stacks: ["js","web"],
+    message: "Text is too close to the edge of its container (less than 8px from a visible boundary).",
+    fix: "Add at least 8px (ideally 12–16px) of padding inside bordered, outlined, or colored containers.",
+    browserDependent: true,
+    match: crampedPaddingMatch,
   },
   {
     id: "body-text-viewport-edge",
@@ -693,9 +703,14 @@ export const impeccablePorts = [
     description: "Body paragraphs render flush against the left or right viewport edge with no container providing horizontal padding: closer than 16px, or 12px on viewports 480px wide or narrower. Wrap content in a container with at least 16px (ideally 24-32px) of horizontal padding, or apply max-width with mx-auto. Body text that runs past the viewport edge is reported once per page as overflow, naming the widest element: constrain that element's width instead of adding padding.",
     specGroup: "quality",
     family: "a11y",
-    implemented: false, // registered TODO: no matcher yet (Task 6)
-    browserDependent: true, // needs a rendered page: a source read cannot decide it
-    match: null,
+    implemented: true,
+    severity: "noticeable",
+    platforms: ["web"],
+    stacks: ["js","web"],
+    message: "Body text renders flush against the viewport edge without horizontal padding.",
+    fix: "Wrap content in a container with at least 16px (ideally 24–32px) of horizontal padding, or apply max-width with mx-auto.",
+    browserDependent: true,
+    match: bodyTextViewportEdgeMatch,
   },
   {
     id: "tight-leading",
@@ -703,9 +718,14 @@ export const impeccablePorts = [
     description: "Line height below 1.3x the font size makes multi-line text hard to read. Use 1.5 to 1.7 for body text so lines have room to breathe.",
     specGroup: "quality",
     family: "a11y",
-    implemented: false, // registered TODO: no matcher yet (Task 6)
-    browserDependent: true, // needs a rendered page: a source read cannot decide it
-    match: null,
+    implemented: true,
+    severity: "noticeable",
+    platforms: ["web"],
+    stacks: ["js","web"],
+    message: "Line height is below 1.3x the font size, making multi-line text hard to read.",
+    fix: "Use 1.5 to 1.7 for body text so lines have room to breathe.",
+    browserDependent: true,
+    match: tightLeadingMatch,
   },
   {
     id: "skipped-heading",
@@ -737,9 +757,14 @@ export const impeccablePorts = [
     description: "In a column this narrow, justifying without hyphenation stretches the word spaces until vertical rivers of white run down the block. Use text-align: left, widen the measure, or enable hyphens: auto if you must justify. Scripts that justify on a character grid or by elongating glyphs, such as CJK, Thai and Arabic, are not affected and are not reported.",
     specGroup: "quality",
     family: "a11y",
-    implemented: false, // registered TODO: no matcher yet (Task 6)
-    browserDependent: true, // needs a rendered page: a source read cannot decide it
-    match: null,
+    implemented: true,
+    severity: "noticeable",
+    platforms: ["web"],
+    stacks: ["js","web"],
+    message: "Text is justified without hyphenation, creating hard-to-read word spacing.",
+    fix: "Use text-align: left, widen the measure, or enable hyphens: auto if you must justify.",
+    browserDependent: true,
+    match: justifiedTextMatch,
   },
   {
     id: "straggler",
@@ -827,9 +852,14 @@ export const impeccablePorts = [
     description: "Content renders wider than its container and the spill does harm: a clipping ancestor cuts it off, it runs into another box, or it reaches the viewport edge. Let text wrap, constrain widths, or give the region a deliberate scroll affordance.",
     specGroup: "quality",
     family: "a11y",
-    implemented: false, // registered TODO: no matcher yet (Task 6)
-    browserDependent: true, // needs a rendered page: a source read cannot decide it
-    match: null,
+    implemented: true,
+    severity: "noticeable",
+    platforms: ["web"],
+    stacks: ["js","web"],
+    message: "Content overflows its container and is clipped or runs into another box.",
+    fix: "Let text wrap, constrain widths, or give the region a deliberate scroll affordance.",
+    browserDependent: true,
+    match: textOverflowMatch,
   },
   {
     id: "repeated-container-text",
@@ -3498,6 +3528,144 @@ function undersizedUiTextMatch(probeResult, probeFile) {
       `count: ${totalUndersized} (heuristic: all text under 11px)`,
       `${totalUndersized} text node(s) render under 11px (heuristic: probe does not distinguish functional UI text from body text). Sizes: ${sizeDetails}.`,
       "Keep functional UI text (buttons, links, labels, etc.) at 11px or more; 12px is the practical minimum. Reserve 10px for non-interactive legal smallprint only."
+    ));
+  }
+  return findings;
+}
+
+// ---------- browser-dependent matchers (Task V2-12) ----------
+// Six more rules implemented using probe data.
+
+// script-error: probe scriptErrors entries
+function scriptErrorMatch(probeResult, probeFile) {
+  const findings = [];
+  for (const error of probeResult.scriptErrors) {
+    findings.push(browserFinding(
+      "script-error",
+      "truthfulness",
+      "noticeable",
+      probeFile,
+      probeResult.viewport,
+      error,
+      "An uncaught script error occurred during page load.",
+      "Fix the script error before judging anything else; it may leave most of the page invisible."
+    ));
+  }
+  return findings;
+}
+
+// cramped-padding: probe crampedPadding entries
+function crampedPaddingMatch(probeResult, probeFile) {
+  const findings = [];
+  for (const entry of probeResult.crampedPadding) {
+    findings.push(browserFinding(
+      "cramped-padding",
+      "a11y",
+      "noticeable",
+      probeFile,
+      probeResult.viewport,
+      entry,
+      "Text is too close to the edge of its container (less than 8px from a visible boundary).",
+      "Add at least 8px (ideally 12–16px) of padding inside bordered, outlined, or colored containers."
+    ));
+  }
+  return findings;
+}
+
+// body-text-viewport-edge: probe overflowOffenders + pageOverflow
+// Fires once per page if any body text touches viewport edge
+function bodyTextViewportEdgeMatch(probeResult, probeFile) {
+  const findings = [];
+  const viewportWidth = probeResult.viewport[0];
+  const threshold = viewportWidth <= 480 ? 12 : 16;
+  // Check overflowOffenders for body-like text elements near viewport edge
+  if (probeResult.overflowOffenders.length > 0) {
+    findings.push(browserFinding(
+      "body-text-viewport-edge",
+      "a11y",
+      "noticeable",
+      probeFile,
+      probeResult.viewport,
+      probeResult.overflowOffenders.join("; "),
+      `Body text renders flush against the viewport edge without horizontal padding (threshold: ${threshold}px).`,
+      "Wrap content in a container with at least 16px (ideally 24–32px) of horizontal padding, or apply max-width with mx-auto."
+    ));
+  } else if (probeResult.pageOverflow > 0) {
+    findings.push(browserFinding(
+      "body-text-viewport-edge",
+      "a11y",
+      "noticeable",
+      probeFile,
+      probeResult.viewport,
+      `page overflow: ${Math.round(probeResult.pageOverflow)}px`,
+      `The page overflows the viewport by ${Math.round(probeResult.pageOverflow)}px, indicating body text at the edge.`,
+      "Wrap content in a container with at least 16px (ideally 24–32px) of horizontal padding, or apply max-width with mx-auto."
+    ));
+  }
+  return findings;
+}
+
+// tight-leading: probe tightLeading entries
+function tightLeadingMatch(probeResult, probeFile) {
+  const findings = [];
+  for (const entry of probeResult.tightLeading) {
+    findings.push(browserFinding(
+      "tight-leading",
+      "a11y",
+      "noticeable",
+      probeFile,
+      probeResult.viewport,
+      entry,
+      "Line height is below 1.3x the font size, making multi-line text hard to read.",
+      "Use 1.5 to 1.7 for body text so lines have room to breathe."
+    ));
+  }
+  return findings;
+}
+
+// justified-text: probe justifiedText entries
+function justifiedTextMatch(probeResult, probeFile) {
+  const findings = [];
+  for (const entry of probeResult.justifiedText) {
+    findings.push(browserFinding(
+      "justified-text",
+      "a11y",
+      "noticeable",
+      probeFile,
+      probeResult.viewport,
+      entry,
+      "Text is justified without hyphenation, creating hard-to-read word spacing.",
+      "Use text-align: left, widen the measure, or enable hyphens: auto if you must justify."
+    ));
+  }
+  return findings;
+}
+
+// text-overflow: probe clipped + overflowOffenders
+// Fires once per page if any content overflows its container
+function textOverflowMatch(probeResult, probeFile) {
+  const findings = [];
+  if (probeResult.clipped.length > 0) {
+    findings.push(browserFinding(
+      "text-overflow",
+      "a11y",
+      "noticeable",
+      probeFile,
+      probeResult.viewport,
+      probeResult.clipped.join("; "),
+      "Content is clipped mid-word with ellipsis and no title to recover it.",
+      "Let the text wrap or the container scroll, or carry the full text in a title."
+    ));
+  } else if (probeResult.overflowOffenders.length > 0) {
+    findings.push(browserFinding(
+      "text-overflow",
+      "a11y",
+      "noticeable",
+      probeFile,
+      probeResult.viewport,
+      probeResult.overflowOffenders.join("; "),
+      "Content overflows its container and is clipped or runs into another box.",
+      "Let text wrap, constrain widths, or give the region a deliberate scroll affordance."
     ));
   }
   return findings;

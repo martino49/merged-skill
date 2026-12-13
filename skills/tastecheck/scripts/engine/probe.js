@@ -9,11 +9,27 @@
   var SEMANTIC = /^(BUTTON|A|INPUT|SELECT|TEXTAREA|SUMMARY|LABEL|OPTION)$/;
   var VOCAB = /\bQ-\d+\b|\bTBD\b|\bTODO\b|lorem ipsum|\bassumption\b|mock-?up\)/i;
 
+  // Capture script errors during page load (browser only)
+  var globalScriptErrors = [];
+  if (typeof g.addEventListener === "function") {
+    var originalError = g.console.error;
+    g.console.error = function () {
+      var args = [].slice.call(arguments).map(function (a) { return String(a); });
+      globalScriptErrors.push(args.join(" "));
+      return originalError.apply(g.console, arguments);
+    };
+    g.addEventListener("error", function (e) {
+      globalScriptErrors.push(e.message + " at " + (e.filename || "") + ":" + (e.lineno || 0));
+    });
+  }
+
   function probe(options) {
     var o = options || {};
     var doc = g.document;
     var root = (o.root && doc.querySelector(o.root)) || doc.querySelector("dialog[open]") || doc.body;
     var min = o.minTarget || 24;
+    // Allow injecting script errors for testing (Task V2-12)
+    var scriptErrors = o.scriptErrors || globalScriptErrors;
     var words = (o.vocab || []).map(function (w) { return String(w).toLowerCase(); });
     var cs = function (e) { return g.getComputedStyle(e); };
     var box = function (e) { return e.getBoundingClientRect(); };
@@ -64,6 +80,47 @@
       onControl: tips.filter(function (e) { return e.matches(CONTROLS); }).length,
       insideControl: tips.filter(function (e) { return !e.matches(CONTROLS) && e.closest(CONTROLS); }).length
     };
+
+    // justified-text: elements with text-align: justify and substantial text content
+    R.justifiedText = all("*").filter(function (e) {
+      return e.textContent.trim().length >= 40 && cs(e).textAlign === "justify";
+    }).map(function (e) { return label(e) + " " + e.textContent.trim().slice(0, 60); }).slice(0, 8);
+
+    // tight-leading: elements where line-height < 1.3 * font-size
+    R.tightLeading = all("*").filter(function (e) {
+      var s = cs(e);
+      var fs = parseFloat(s.fontSize);
+      var lh = s.lineHeight;
+      if (!fs || lh === "normal") return false;
+      var lhPx = parseFloat(lh);
+      if (isNaN(lhPx)) return false;
+      return lhPx < fs * 1.3 && e.textContent.trim().length >= 20;
+    }).map(function (e) { return label(e) + " lh=" + Math.round(parseFloat(cs(e).lineHeight)) + "px fs=" + Math.round(parseFloat(cs(e).fontSize)) + "px"; }).slice(0, 8);
+
+    // cramped-padding: text nodes too close to container edge (less than 8px from border box)
+    R.crampedPadding = [];
+    var textWalker = doc.createTreeWalker(root, 4);
+    for (var n; (n = textWalker.nextNode());) {
+      var t = n.nodeValue.trim(), e = n.parentElement;
+      if (!t || !e || /^(SCRIPT|STYLE|NOSCRIPT)$/.test(e.tagName) || !vis(e) || e.closest("[disabled],[aria-disabled=true]")) continue;
+      var s = cs(e);
+      var r = box(e);
+      var pr = e.parentElement ? box(e.parentElement) : null;
+      if (pr) {
+        var leftGap = r.left - pr.left;
+        var rightGap = pr.right - r.right;
+        var topGap = r.top - pr.top;
+        var bottomGap = pr.bottom - r.bottom;
+        var minGap = Math.min(leftGap, rightGap, topGap, bottomGap);
+        if (minGap < 8 && (s.borderLeftWidth !== "0px" || s.borderRightWidth !== "0px" || s.borderTopWidth !== "0px" || s.borderBottomWidth !== "0px" || s.backgroundColor !== "rgba(0, 0, 0, 0)" && s.backgroundColor !== "transparent")) {
+          R.crampedPadding.push(label(e) + " gap=" + Math.round(minGap) + "px");
+        }
+      }
+    }
+    R.crampedPadding = R.crampedPadding.slice(0, 8);
+
+    // script errors captured during load
+    R.scriptErrors = scriptErrors.slice(0, 10);
 
     // text: sizes, contrast, project words, questions in the copy
     var P = function (s) {

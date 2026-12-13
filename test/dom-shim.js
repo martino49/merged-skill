@@ -322,6 +322,8 @@ class ShimDocument {
 // is under way (the probe captured globalThis as its `g` when it was loaded).
 function createShimDocument({ width = 1280, height = 800 } = {}) {
   const document = new ShimDocument();
+  // Set body rect to viewport size so parent rect calculations work
+  document.body.rect = { left: 0, top: 0, width, height };
   const getComputedStyle = (element) => ({ ...DEFAULT_COMPUTED, ...element.computed });
   const window = { document, getComputedStyle, innerWidth: width, innerHeight: height };
   let saved = null;
@@ -416,7 +418,7 @@ function el(tag, props = {}, ...kids) {
 // The slop DOM: one tell per element where possible, so a probe key that
 // stops firing shows up as a missing entry in the captured result. The run
 // that produced the pinned fixture passes SLOP_OPTIONS.
-const SLOP_OPTIONS = { vocab: ["seamless"] };
+const SLOP_OPTIONS = { vocab: ["seamless"], scriptErrors: ["Uncaught TypeError: Cannot read property 'foo' of undefined at app.js:42"] };
 
 function buildSlopDom() {
   const shim = createShimDocument({ width: 1280, height: 800 });
@@ -446,6 +448,8 @@ function buildSlopDom() {
     el("span", { className: "truncate", text: "The quick brown fox jumps over the lazy dog", rect: R(32, 352, 100, 16), style: { textOverflow: "ellipsis" }, scrollWidth: 220, clientWidth: 100 }),
     // The overflow offender: right edge 1400 on a 1280 viewport.
     el("div", { className: "wide", rect: R(1200, 400, 200, 10) }),
+    // Body text overflow offender for body-text-viewport-edge and text-overflow.
+    el("p", { className: "body-text", text: "This body paragraph runs far past the viewport edge without a container to constrain it, so it overflows and causes horizontal scrolling.", rect: R(32, 720, 1400, 24), style: { fontSize: "16px" } }),
     // Meaning by color alone: an aria-hidden strip of three empty, equal
     // boxes with three different fills.
     el("div", { className: "legend-strip", attrs: { "aria-hidden": "true" }, rect: R(32, 432, 240, 24) },
@@ -467,6 +471,12 @@ function buildSlopDom() {
     el("p", { text: "Not sure what to do next?", rect: R(48, 656, 400, 24) }),
     // An unreadable color: the probe counts it unchecked, not failed.
     el("span", { className: "mystery", text: "mystery link text", rect: R(48, 696, 120, 16), style: { color: "teal" } }),
+    // Justified text for justified-text probe key.
+    el("p", { className: "justified", text: "This paragraph is justified and runs long enough to trigger the rule with its word spacing issues that make it hard to read.", rect: R(32, 760, 600, 40), style: { textAlign: "justify", fontSize: "16px" } }),
+    // Tight leading for tight-leading probe key.
+    el("p", { className: "tight", text: "This paragraph has tight line height that makes it hard to read multiple lines.", rect: R(32, 810, 600, 36), style: { lineHeight: "18px", fontSize: "16px" } }),
+    // Cramped padding for cramped-padding probe key: div with border and text very close to edge.
+    el("div", { className: "cramped", text: "Cramped text", rect: R(32, 860, 100, 16), style: { border: "1px solid black", padding: "2px", fontSize: "16px" } }),
   );
   return shim;
 }

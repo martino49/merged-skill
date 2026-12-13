@@ -444,17 +444,11 @@ test('the engine\'s footer and remediation strings name the front door', () => {
 // would keep claiming it unimplemented.
 const BROWSER_DEPENDENT_IDS = [
   'line-length',
-  'text-overflow',
-  'cramped-padding',
-  'body-text-viewport-edge',
-  'tight-leading',
-  'justified-text',
   'straggler',
   'unbalanced-heading',
   'heading-rhythm',
   'edge-flush-cards',
   'first-viewport-column-overflow',
-  'script-error',
 ];
 
 test('the unimplemented stubs split into code-level and browser-dependent by a pinned inventory', async () => {

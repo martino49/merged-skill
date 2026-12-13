@@ -29,5 +29,9 @@
   "contrastFails": [],
   "contrastUnchecked": 0,
   "copy": [],
-  "questionsInCopy": []
+  "questionsInCopy": [],
+  "justifiedText": [],
+  "tightLeading": [],
+  "crampedPadding": [],
+  "scriptErrors": []
 }

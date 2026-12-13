@@ -24,7 +24,8 @@
   ],
   "pageOverflow": 120,
   "overflowOffenders": [
-    "div.wide right=1400 static in-scroller?"
+    "div.wide right=1400 static in-scroller?",
+    "p.body-text right=1432 static in-scroller?"
   ],
   "meaningAlone": [
     "div.legend-strip"
@@ -36,7 +37,7 @@
   },
   "sizes": {
     "10": 1,
-    "16": 11,
+    "16": 15,
     "32": 1
   },
   "smallText": 1,
@@ -58,5 +59,20 @@
   ],
   "questionsInCopy": [
     "Not sure what to do next?"
+  ],
+  "justifiedText": [
+    "p.justified This paragraph is justified and runs long enough to trigger "
+  ],
+  "tightLeading": [
+    "p.tight lh=18px fs=16px"
+  ],
+  "crampedPadding": [
+    "p.body-text gap=-152px",
+    "p.justified gap=0px",
+    "p.tight gap=-46px",
+    "div.cramped gap=-76px"
+  ],
+  "scriptErrors": [
+    "Uncaught TypeError: Cannot read property 'foo' of undefined at app.js:42"
   ]
 }
