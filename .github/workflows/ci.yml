@@ -14,19 +14,20 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      # Plain `npm test` exits 1 today: the two failures pinned in
-      # test/known-failures.txt. That is the known suite state (flipped to
-      # green by task v3-3); what this step proves is that the suite RUNS
-      # with no node_modules present - a missing dependency would be a
-      # module-not-found crash, not 143 pass / 2 fail.
+      # Plain `npm test` exits 0 today: task v3-3 fixed the two failures that
+      # were pinned in test/known-failures.txt and emptied the file. What this
+      # step proves is that the suite RUNS with no node_modules present - a
+      # missing dependency would be a module-not-found crash, not a green
+      # suite, and the second step below then runs too.
       - run: npm test
       - run: node scripts/check-baseline.mjs
 
-  # The test gate: node 18/20/22 x ubuntu/windows. Until task v3-3 empties
-  # test/known-failures.txt, scripts/check-baseline.mjs is the ONLY test gate
-  # - plain `npm test` exits 1 on the two pinned failures, so it cannot be
-  # the gate while the baseline is non-empty. Once the baseline is empty this
-  # job flips to a plain `npm test`.
+  # The test gate: node 18/20/22 x ubuntu/windows. Task v3-3 emptied
+  # test/known-failures.txt, so the flip this job was written for has happened:
+  # the suite is fully green and the gate below is a plain one - check-baseline
+  # spawns the suite itself, and with the baseline empty any failure is a new
+  # one. It stays as it is rather than being edited mid-plan (v3-6 flips it to
+  # `npm test` outright at release time).
   matrix:
     runs-on: ${{ matrix.os }}
     strategy:

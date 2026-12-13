@@ -7,6 +7,7 @@
   },
   "scripts": {
     "test": "node --test test/",
-    "test:baseline": "node scripts/check-baseline.mjs"
+    "test:baseline": "node scripts/check-baseline.mjs",
+    "test:browser": "node test/browser-validation.mjs"
   }
 }

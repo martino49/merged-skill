@@ -1,0 +1,87 @@
+<!doctype html>
+<!--
+  Task V3-4: the clean page of the opt-in browser-validation harness
+  (test/browser-validation.mjs). It mirrors, in real HTML, the DOM intent of
+  the shim fixture test/fixtures/probe/clean-result.json (built by
+  test/dom-shim.js): every near-miss of the slop tells and none of the tells,
+  so the capture is expected to be empty on every interesting key.
+
+  Test-only asset: no external requests, one screen, inline CSS.
+
+  Three choices look odd on purpose:
+   - body has padding. The cramped-padding tell compares a text box with its
+     parent's border box, so nothing on this page may sit within 8px of one.
+   - no numeric line-height anywhere. The probe's tight-leading, straggler,
+     line-length and unbalanced-heading keys need one to fire, and the shim's
+     clean fixture trips none of them.
+   - every control is at least 24px in both directions, links included: a
+     browser's default inline link is a line box, not a 24px target.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>tastecheck browser fixture: clean</title>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    padding: 32px;
+    font-family: system-ui, sans-serif;
+    font-size: 16px;
+    color: #18181b;
+    background: #ffffff;
+  }
+  h1 { margin: 0 0 24px; font-size: 32px; font-weight: 700; }
+
+  button { min-height: 32px; padding: 6px 12px; border: 1px solid #d4d4d8; background: #fafafa; }
+  a { display: inline-block; min-height: 28px; padding: 4px 0; }
+  input, select { min-height: 32px; }
+
+  /* a visually-hidden label: the probe reads it for the name, the text walk
+     skips it (display: none) */
+  .hidden-label { display: none; }
+
+  .logo { width: 48px; height: 48px; }
+
+  /* an aria-hidden decoration with no children: not a color-only group */
+  .decoration { width: 24px; height: 24px; }
+
+  .body-copy { max-width: 60ch; }
+</style>
+</head>
+<body>
+  <h1>Settings</h1>
+
+  <button type="button">Save changes</button>
+  <span class="hidden-label" id="save-label">Save workspace</span>
+  <!-- named only through aria-labelledby -> getElementById -->
+  <button type="button" aria-labelledby="save-label"></button>
+
+  <a href="/docs">Read the docs</a>
+
+  <input type="text" aria-label="Workspace name" value="Ada">
+
+  <label for="email">Email address</label>
+  <input type="email" id="email">
+
+  <select aria-label="Region"><option>us-east-1</option></select>
+
+  <img class="logo" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" alt="Acme logo">
+
+  <!-- a tooltip on a control: the correct use -->
+  <button type="button" data-tip="Publish">Publish</button>
+
+  <div class="decoration" aria-hidden="true"></div>
+
+  <p class="body-copy">Everything syncs in the background.</p>
+
+  <!-- a question mark inside a link: the walk excludes controls -->
+  <a href="/help">What is this?</a>
+
+  <!-- a titled span: the probe defers to the title when text is clipped -->
+  <span class="full-name" title="The full product name">Full product name</span>
+
+  <!-- tabindex="0": not a positive tabindex -->
+  <button type="button" tabindex="0">Close</button>
+</body>
+</html>

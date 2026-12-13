@@ -178,9 +178,10 @@ function parseContext(text, file, knownIds) {
       flush();
       const body = bullet[1];
 
-      // For fields, split on first ": "; for waivers, split on last ": ".
-      // We don't know yet which it is, so try field split first (for known field aliases),
-      // then waiver split if it might be a waiver.
+      // For fields and for waivers the separator is the FIRST ": ": a rule id
+      // may hold colons but never ": ", and a reason is free text that may.
+      // We don't know yet which it is, so try the field split first (for known
+      // field aliases), then the waiver split if it might be a waiver.
       const fieldKV = splitFieldKeyValue(body);
       const fieldKey = fieldKV ? normalizeKey(fieldKV[0]) : null;
       const isKnownField = fieldKey && Object.prototype.hasOwnProperty.call(FIELD_ALIASES, fieldKey);
@@ -193,7 +194,7 @@ function parseContext(text, file, knownIds) {
         continue;
       }
 
-      // Not a known field: try waiver split (last ": ")
+      // Not a known field: try the waiver split (first ": ")
       const waiverKV = splitWaiverKeyValue(body);
       const waiverKey = waiverKV ? normalizeKey(waiverKV[0]) : null;
       const isKnownRule = waiverKey && (knownIds.has(waiverKV[0].trim()) || PROBE_RULE_IDS.has(waiverKV[0].trim()));

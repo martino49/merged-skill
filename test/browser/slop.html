@@ -1,0 +1,128 @@
+<!doctype html>
+<!--
+  Task V3-4: the slop page of the opt-in browser-validation harness
+  (test/browser-validation.mjs). It mirrors, in real HTML, the DOM intent of
+  the shim fixture test/fixtures/probe/slop-result.json (built by
+  test/dom-shim.js): one tell per element, so a probe key that stops firing in
+  a real browser shows up as a missing entry in the captured JSON.
+
+  Test-only asset: no external requests, one screen, inline CSS.
+
+  Two layout choices look odd on purpose:
+   - body has no padding. The cramped-padding tell is a text box within 8px of
+     its PARENT's border box, so the text has to sit flush against the page.
+   - only .tight carries a numeric line-height. The probe's tight-leading,
+     straggler, line-length and unbalanced-heading keys all need one, and the
+     clean page must not have any (it would fire all four).
+-->
+<html lang="en" style="overflow-x: hidden">
+<head>
+<meta charset="utf-8">
+<title>tastecheck browser fixture: slop</title>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    padding: 0;
+    font-family: system-ui, sans-serif;
+    font-size: 16px;
+    color: #18181b;
+    background: #ffffff;
+  }
+  h1 { margin: 0 0 24px; font-size: 32px; font-weight: 700; }
+
+  /* a clickable non-control: a div with cursor:pointer and no role */
+  .card { width: 420px; height: 56px; cursor: pointer; }
+
+  /* an unnamed control: no text, no aria-label, no title, no label */
+  .icon { width: 24px; height: 24px; padding: 0; border: 0; background: #e4e4e7; }
+
+  /* an undersized control: 20x20 against the 24px minimum */
+  .go { width: 20px; height: 20px; padding: 0; border: 0; }
+
+  /* a positive tabindex, named and right-sized so it trips exactly one key */
+  .featured { width: 48px; height: 48px; }
+
+  /* the duplicate-name pair, and a tooltip on a control - the correct use */
+  .dup, .save { height: 32px; border: 0; background: transparent; }
+
+  .hero { width: 120px; height: 80px; }
+
+  /* ellipsis-clipped text with no title attribute */
+  .truncate {
+    display: inline-block;
+    width: 100px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  /* what pushes the page wider than the window */
+  .wide { margin-left: 1200px; width: 200px; height: 10px; }
+  .body-text { width: 1400px; }
+
+  /* meaning by color alone: an aria-hidden strip of empty, equal boxes with
+     three different fills */
+  .legend-strip { }
+  .key { display: inline-block; width: 60px; height: 24px; }
+  .key-a { background: #dc2626; }
+  .key-b { background: #16a34a; }
+  .key-c { background: #2563eb; }
+
+  /* a misused tooltip: on a non-control, outside any control */
+  .tooltip-off { width: 88px; height: 32px; }
+
+  /* low-contrast paragraph, and sub-12px text */
+  .panel { background: #ffffff; padding: 16px; }
+  .low { color: #969696; }
+  .fine { font-size: 10px; }
+
+  /* contrast the probe cannot check: the background is an image, so its
+     effective background is unknown */
+  .mystery { background-image: linear-gradient(90deg, #6366f1, #ec4899); }
+
+  .justified { text-align: justify; }
+  .tight { width: 400px; line-height: 18px; }
+
+  /* cramped padding: text hard against the container edge */
+  .cramped { background: #f4f4f5; border: 1px solid #d4d4d8; padding: 2px; }
+</style>
+</head>
+<body>
+  <h1>We Build Digital Experiences</h1>
+
+  <div class="card">Read the whole story</div>
+
+  <button class="icon"></button>
+  <button class="go">Go</button>
+  <div class="featured" tabindex="2" aria-label="Featured"></div>
+
+  <img class="hero" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7">
+
+  <button class="dup">Learn more</button>
+  <button class="dup">Learn more</button>
+  <button class="save" data-tip="Save">Save</button>
+
+  <span class="truncate">The quick brown fox jumps over the lazy dog</span>
+
+  <div class="wide"></div>
+  <p class="body-text">This body paragraph runs far past the viewport edge without a container to constrain it, so it overflows and causes horizontal scrolling.</p>
+
+  <div class="legend-strip" aria-hidden="true"><span class="key key-a"></span><span class="key key-b"></span><span class="key key-c"></span></div>
+  <div class="tooltip-off" data-tooltip="Settings">Settings</div>
+
+  <div class="panel"><p class="low">Subtle helper text that nobody can read</p></div>
+  <span class="fine">Fine print</span>
+
+  <p>TODO: rewrite this copy before launch</p>
+  <p>This journey will feel effortless and seamless.</p>
+  <p>Not sure what to do next?</p>
+
+  <div class="mystery">mystery link text</div>
+
+  <p class="justified">This paragraph is justified and runs long enough to trigger the rule with its word spacing issues that make it hard to read.</p>
+  <p class="tight">This paragraph has tight line height that makes it hard to read multiple lines.</p>
+
+  <div class="cramped">Cramped text</div>
+</body>
+</html>
