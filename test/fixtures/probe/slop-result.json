@@ -1,0 +1,62 @@
+{
+  "viewport": [
+    1280,
+    800
+  ],
+  "controls": 6,
+  "noName": [
+    "<button class=\"icon\"></button>"
+  ],
+  "small": [
+    "Go 20x20"
+  ],
+  "positiveTabindex": 1,
+  "imgNoAlt": 1,
+  "h1": 1,
+  "dupNames": [
+    "BUTTON:Learn more x2"
+  ],
+  "clickableNonControls": [
+    "div.card"
+  ],
+  "clipped": [
+    "The quick brown fox jumps over the lazy "
+  ],
+  "pageOverflow": 120,
+  "overflowOffenders": [
+    "div.wide right=1400 static in-scroller?"
+  ],
+  "meaningAlone": [
+    "div.legend-strip"
+  ],
+  "tooltips": {
+    "total": 2,
+    "onControl": 1,
+    "insideControl": 0
+  },
+  "sizes": {
+    "10": 1,
+    "16": 11,
+    "32": 1
+  },
+  "smallText": 1,
+  "contrastFailTotal": 1,
+  "contrastFails": [
+    {
+      "n": 1,
+      "ratio": 2.96,
+      "size": 16,
+      "color": "rgb(150, 150, 150)",
+      "bg": "255,255,255,1",
+      "sample": "Subtle helper text that nobody can"
+    }
+  ],
+  "contrastUnchecked": 1,
+  "copy": [
+    "TODO: rewrite this copy before launch",
+    "This journey will feel effortless and seamless."
+  ],
+  "questionsInCopy": [
+    "Not sure what to do next?"
+  ]
+}

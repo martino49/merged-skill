@@ -449,8 +449,12 @@ test('a missing or broken ports module fails the scan loudly, naming the path', 
     // parses .tastecheck/design.md for the four token checks (Task V2-7).
     // Without them the copy cannot run at all, so they are always copied -
     // the case under test here stays the one about the ports module.
+    // probe.js (Task V2-8) is the DOM probe: detect.js does not read it until
+    // V2-9 wires the CLI surface, but it ships in the engine folder, so the
+    // copy carries it with the rest.
     fs.copyFileSync(CONTEXT_MODULE, path.join(dir, 'context.js'));
     fs.copyFileSync(path.join(ENGINE_DIR, 'design.js'), path.join(dir, 'design.js'));
+    fs.copyFileSync(path.join(ENGINE_DIR, 'probe.js'), path.join(dir, 'probe.js'));
     if (withModule) {
       const text = broken
         ? fs.readFileSync(PORTS_MODULE, 'utf8').replace('export const impeccablePorts', 'export const broken = ;')
