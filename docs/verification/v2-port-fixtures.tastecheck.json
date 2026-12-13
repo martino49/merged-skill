@@ -1,0 +1,818 @@
+{
+  "version": 1,
+  "filesScanned": 89,
+  "unreadable": [],
+  "skipped": [],
+  "findings": [
+    {
+      "rule": "ai-color-palette",
+      "family": "looks-generated",
+      "severity": "noticeable",
+      "file": "test\\fixtures\\web\\slop\\ai-color-palette-slop.tsx",
+      "line": 4,
+      "snippet": "<h1 className=\"text-5xl text-cyan-300\">Ship faster</h1>",
+      "message": "AI color palette: a purple/violet gradient, or cyan/neon tell-hue ink on a dark ground.",
+      "fix": "Choose a distinctive, intentional palette; keep one brand accent, not the default gradient."
+    },
+    {
+      "rule": "ai-color-palette",
+      "family": "looks-generated",
+      "severity": "noticeable",
+      "file": "test\\fixtures\\web\\slop\\ai-color-palette-slop.tsx",
+      "line": 5,
+      "snippet": "<p className=\"text-cyan-100\">One dashboard for every edge location your team owns.</p>",
+      "message": "AI color palette: a purple/violet gradient, or cyan/neon tell-hue ink on a dark ground.",
+      "fix": "Choose a distinctive, intentional palette; keep one brand accent, not the default gradient."
+    },
+    {
+      "rule": "all-caps-body",
+      "family": "a11y",
+      "severity": "noticeable",
+      "file": "test\\fixtures\\web\\slop\\all-caps-body-slop.tsx",
+      "line": 4,
+      "snippet": "<p>WE BUILD SOFTWARE THAT HELPS TEAMS COLLABORATE ACROSS TIMEZONES AND SHIP FASTER THAN EVER BEFORE ANYWHERE</p>",
+      "message": "All-caps body text: a long run set in uppercase is hard to read.",
+      "fix": "Set body copy in sentence case; reserve uppercase for short labels and headings."
+    },
+    {
+      "rule": "border-accent-on-rounded",
+      "family": "looks-generated",
+      "severity": "noticeable",
+      "file": "test\\fixtures\\web\\slop\\border-accent-on-rounded-slop.tsx",
+      "line": 3,
+      "snippet": "<article className=\"rounded-2xl border-2 border-violet-500 p-6\">",
+      "message": "Thick accent border on a rounded card clashes with the rounded corners.",
+      "fix": "Remove the border or the border-radius; pick one edge treatment per card."
+    },
+    {
+      "rule": "buried-raster",
+      "family": "looks-generated",
+      "severity": "noticeable",
+      "file": "test\\fixtures\\web\\slop\\buried-raster-slop.tsx",
+      "line": 5,
+      "snippet": "<div",
+      "message": "Raster buried under a wash or opacity: a background image behind a near-opaque gradient, or a raster at near-zero opacity.",
+      "fix": "Let the material show - a tint under 0.9 alpha, a blend mode, an opacity you can see - or remove the file."
+    },
+    {
+      "rule": "buried-raster",
+      "family": "looks-generated",
+      "severity": "noticeable",
+      "file": "test\\fixtures\\web\\slop\\buried-raster-slop.tsx",
+      "line": 12,
+      "snippet": "<div",
+      "message": "Raster buried under a wash or opacity: a background image behind a near-opaque gradient, or a raster at near-zero opacity.",
+      "fix": "Let the material show - a tint under 0.9 alpha, a blend mode, an opacity you can see - or remove the file."
+    },
+    {
+      "rule": "ai-color-palette",
+      "family": "looks-generated",
+      "severity": "noticeable",
+      "file": "test\\fixtures\\web\\slop\\dark-glow-slop.css",
+      "line": 6,
+      "snippet": ".neon-card {",
+      "message": "AI color palette: a purple/violet gradient, or cyan/neon tell-hue ink on a dark ground.",
+      "fix": "Choose a distinctive, intentional palette; keep one brand accent, not the default gradient."
+    },
+    {
+      "rule": "extreme-negative-tracking",
+      "family": "a11y",
+      "severity": "noticeable",
+      "file": "test\\fixtures\\web\\slop\\extreme-negative-tracking-slop.tsx",
+      "line": 5,
+      "snippet": "<p className=\"mt-4 text-base leading-7 tracking-tighter text-zinc-700\">",
+      "message": "Crushed letter spacing: tracking at or past -0.05em on body copy costs legibility.",
+      "fix": "Tighten display type optically rather than destructively; keep body copy at or above -0.05em."
+    },
+    {
+      "rule": "extreme-negative-tracking",
+      "family": "a11y",
+      "severity": "noticeable",
+      "file": "test\\fixtures\\web\\slop\\extreme-negative-tracking-slop.tsx",
+      "line": 10,
+      "snippet": "<p className=\"mt-4 text-base leading-7 tracking-tighter text-zinc-700\">",
+      "message": "Crushed letter spacing: tracking at or past -0.05em on body copy costs legibility.",
+      "fix": "Tighten display type optically rather than destructively; keep body copy at or above -0.05em."
+    },
+    {
+      "rule": "flat-type-hierarchy",
+      "family": "looks-generated",
+      "severity": "noticeable",
+      "file": "test\\fixtures\\web\\slop\\flat-type-hierarchy-slop.tsx",
+      "line": 4,
+      "snippet": "<h1 className=\"text-lg font-semibold text-zinc-900\">Zones 3.1 is out</h1>",
+      "message": "Flat type hierarchy: every size step between the heading and body roles is under 1.25x.",
+      "fix": "Add at least one stronger size step between the dominant heading and the body, so the roles read apart."
+    },
+    {
+      "rule": "slop-gradient",
+      "family": "looks-generated",
+      "severity": "noticeable",
+      "file": "test\\fixtures\\web\\slop\\gradient-text-slop.tsx",
+      "line": 4,
+      "snippet": "<h1 className=\"bg-gradient-to-r from-violet-600 to-fuchsia-500 bg-clip-text text-5xl text-transparent\">",
+      "message": "Purple, indigo, or pink gradient: the default AI palette.",
+      "fix": "Use a flat surface from the theme. Keep a gradient only if it comes from the brand (logo, icon) and record that as a Keep line under Brand in .tastecheck/chart.md."
+    },
+    {
+      "rule": "gradient-text",
+      "family": "looks-generated",
+      "severity": "noticeable",
+      "file": "test\\fixtures\\web\\slop\\gradient-text-slop.tsx",
+      "line": 4,
+      "snippet": "<h1 className=\"bg-gradient-to-r from-violet-600 to-fuchsia-500 bg-clip-text text-5xl text-transparent\">",
+      "message": "Gradient-filled text.",
+      "fix": "Emphasize with weight or size from the type scale, in a solid theme color."
+    },
+    {
+      "rule": "ai-color-palette",
+      "family": "looks-generated",
+      "severity": "noticeable",
+      "file": "test\\fixtures\\web\\slop\\gradient-text-slop.tsx",
+      "line": 4,
+      "snippet": "<h1 className=\"bg-gradient-to-r from-violet-600 to-fuchsia-500 bg-clip-text text-5xl text-transparent\">",
+      "message": "AI color palette: a purple/violet gradient, or cyan/neon tell-hue ink on a dark ground.",
+      "fix": "Choose a distinctive, intentional palette; keep one brand accent, not the default gradient."
+    },
+    {
+      "rule": "gray-on-color",
+      "family": "a11y",
+      "severity": "noticeable",
+      "file": "test\\fixtures\\web\\slop\\gray-on-color-slop.tsx",
+      "line": 4,
+      "snippet": "<h2 className=\"text-2xl text-gray-300\">Ready when you are</h2>",
+      "message": "Gray text on a colored background reads washed out.",
+      "fix": "Use a darker shade of the background color, or white/near-white for contrast."
+    },
+    {
+      "rule": "gray-on-color",
+      "family": "a11y",
+      "severity": "noticeable",
+      "file": "test\\fixtures\\web\\slop\\gray-on-color-slop.tsx",
+      "line": 5,
+      "snippet": "<p className=\"text-gray-400\">Start with one zone and add the rest as you grow.</p>",
+      "message": "Gray text on a colored background reads washed out.",
+      "fix": "Use a darker shade of the background color, or white/near-white for contrast."
+    },
+    {
+      "rule": "marquee",
+      "family": "motion",
+      "severity": "noticeable",
+      "file": "test\\fixtures\\web\\slop\\marquee-slop.css",
+      "line": 11,
+      "snippet": "animation: marquee 18s linear infinite;",
+      "message": "Auto-scrolling marquee: content that loops forever, moving on its own and hiding half of itself.",
+      "fix": "Let the content stand still and scroll at the reader's own pace, or keep motion for content that really changes."
+    },
+    {
+      "rule": "monotonous-spacing",
+      "family": "looks-generated",
+      "severity": "noticeable",
+      "file": "test\\fixtures\\web\\slop\\monotonous-spacing-slop.tsx",
+      "line": 3,
+      "snippet": "<main className=\"p-4\">",
+      "message": "Monotonous spacing: one spacing value all the way through, so nothing reads as grouped.",
+      "fix": "Use tight spacing inside a group and a larger step between groups, so the grouping reads without a border."
+    },
+    {
+      "rule": "nested-cards",
+      "family": "looks-generated",
+      "severity": "noticeable",
+      "file": "test\\fixtures\\web\\slop\\nested-cards-slop.tsx",
+      "line": 3,
+      "snippet": "<Card>",
+      "message": "A card inside a card.",
+      "fix": "Keep one container level. Group inner content with spacing, a divider, or a list section instead."
+    },
+    {
+      "rule": "oversized-h1",
+      "family": "looks-generated",
+      "severity": "noticeable",
+      "file": "test\\fixtures\\web\\slop\\oversized-h1-slop.tsx",
+      "line": 4,
+      "snippet": "<h1 className=\"text-6xl\">One dashboard for every edge location your team owns</h1>",
+      "message": "Oversized hero headline: a full-sentence headline at display size dominates the fold.",
+      "fix": "Set long headlines smaller on the type scale, or tighten the copy to a punchy phrase."
+    },
+    {
+      "rule": "slop-gradient",
+      "family": "looks-generated",
+      "severity": "noticeable",
+      "file": "test\\fixtures\\web\\slop\\radial-halo-slop.css",
+      "line": 2,
+      "snippet": "background: radial-gradient(ellipse at top, #a855f7 0%, transparent 65%), #0b0c14;",
+      "message": "Purple, indigo, or pink gradient: the default AI palette.",
+      "fix": "Use a flat surface from the theme. Keep a gradient only if it comes from the brand (logo, icon) and record that as a Keep line under Brand in .tastecheck/chart.md."
+    },
+    {
+      "rule": "ai-color-palette",
+      "family": "looks-generated",
+      "severity": "noticeable",
+      "file": "test\\fixtures\\web\\slop\\radial-halo-slop.css",
+      "line": 2,
+      "snippet": "background: radial-gradient(ellipse at top, #a855f7 0%, transparent 65%), #0b0c14;",
+      "message": "AI color palette: a purple/violet gradient, or cyan/neon tell-hue ink on a dark ground.",
+      "fix": "Choose a distinctive, intentional palette; keep one brand accent, not the default gradient."
+    },
+    {
+      "rule": "side-tab",
+      "family": "looks-generated",
+      "severity": "noticeable",
+      "file": "test\\fixtures\\web\\slop\\side-tab-slop.tsx",
+      "line": 3,
+      "snippet": "<aside className=\"rounded-lg border-l-4 border-indigo-500 bg-white p-4\">",
+      "message": "Side-tab accent border: a bar down one side of a rounded box.",
+      "fix": "Use a full border, a background tint, or a leading icon or label instead of a side-tab bar."
+    },
+    {
+      "rule": "skipped-heading",
+      "family": "a11y",
+      "severity": "noticeable",
+      "file": "test\\fixtures\\web\\slop\\skipped-heading-slop.tsx",
+      "line": 5,
+      "snippet": "<h3 className=\"text-base font-medium text-zinc-800\">Before you start</h3>",
+      "message": "Skipped heading level: this heading jumps more than one level below the heading above it.",
+      "fix": "Keep the levels in order (h1 then h2 then h3), so the document outline stays navigable by heading."
+    },
+    {
+      "rule": "wide-tracking",
+      "family": "a11y",
+      "severity": "noticeable",
+      "file": "test\\fixtures\\web\\slop\\wide-tracking-slop.tsx",
+      "line": 5,
+      "snippet": "<p className=\"mt-4 text-base leading-7 tracking-widest text-zinc-700\">",
+      "message": "Wide letter spacing on body text: tracking past 0.05em slows reading.",
+      "fix": "Keep body copy at or under 0.05em and reserve wide tracking for short uppercase labels."
+    },
+    {
+      "rule": "wide-tracking",
+      "family": "a11y",
+      "severity": "noticeable",
+      "file": "test\\fixtures\\web\\slop\\wide-tracking-slop.tsx",
+      "line": 10,
+      "snippet": "<p className=\"mt-4 text-base leading-7 tracking-[0.14em] text-zinc-700\">",
+      "message": "Wide letter spacing on body text: tracking past 0.05em slows reading.",
+      "fix": "Keep body copy at or under 0.05em and reserve wide tracking for short uppercase labels."
+    },
+    {
+      "rule": "wide-tracking",
+      "family": "a11y",
+      "severity": "noticeable",
+      "file": "test\\fixtures\\web\\slop\\wide-tracking-slop.tsx",
+      "line": 15,
+      "snippet": "<p className=\"mt-4 text-base leading-7 tracking-[0.14em] text-zinc-700\">",
+      "message": "Wide letter spacing on body text: tracking past 0.05em slows reading.",
+      "fix": "Keep body copy at or under 0.05em and reserve wide tracking for short uppercase labels."
+    },
+    {
+      "rule": "unvirtualized-list",
+      "family": "native-fit",
+      "severity": "noticeable",
+      "file": "test\\fixtures\\web\\universal\\App.tsx",
+      "line": 5,
+      "snippet": "<ScrollView>",
+      "message": "A list built by mapping items inside a plain scroll container. Every row renders up front, which matters once the list can grow past a screen or two.",
+      "fix": "Use the virtualized list: FlatList or FlashList, List or LazyVStack, LazyColumn, ListView.builder. Then profile scrolling on a real device."
+    },
+    {
+      "rule": "nested-cards",
+      "family": "looks-generated",
+      "severity": "noticeable",
+      "file": "test\\fixtures\\web\\universal\\App.tsx",
+      "line": 6,
+      "snippet": "<Card>",
+      "message": "A card inside a card.",
+      "fix": "Keep one container level. Group inner content with spacing, a divider, or a list section instead."
+    },
+    {
+      "rule": "aphoristic-cadence",
+      "family": "copy",
+      "severity": "minor",
+      "file": "test\\fixtures\\web\\slop\\aphoristic-cadence-slop.tsx",
+      "line": 7,
+      "snippet": "<p className=\"mt-2 text-sm text-zinc-600\">Every statement you have ever imported. No retyping.</p>",
+      "message": "Aphoristic cadence: three or more sections landing on the rebuttal or the manufactured-contrast sentence.",
+      "fix": "Say the thing once, plainly. One such sentence is a voice; three of them is a cadence."
+    },
+    {
+      "rule": "aphoristic-cadence",
+      "family": "copy",
+      "severity": "minor",
+      "file": "test\\fixtures\\web\\slop\\aphoristic-cadence-slop.tsx",
+      "line": 11,
+      "snippet": "<p className=\"mt-2 text-sm text-zinc-600\">Not a feature. A promise kept on the date you set.</p>",
+      "message": "Aphoristic cadence: three or more sections landing on the rebuttal or the manufactured-contrast sentence.",
+      "fix": "Say the thing once, plainly. One such sentence is a voice; three of them is a cadence."
+    },
+    {
+      "rule": "aphoristic-cadence",
+      "family": "copy",
+      "severity": "minor",
+      "file": "test\\fixtures\\web\\slop\\aphoristic-cadence-slop.tsx",
+      "line": 15,
+      "snippet": "<p className=\"mt-2 text-sm text-zinc-600\">Agreed once, then quiet. No reminders.</p>",
+      "message": "Aphoristic cadence: three or more sections landing on the rebuttal or the manufactured-contrast sentence.",
+      "fix": "Say the thing once, plainly. One such sentence is a voice; three of them is a cadence."
+    },
+    {
+      "rule": "aphoristic-cadence",
+      "family": "copy",
+      "severity": "minor",
+      "file": "test\\fixtures\\web\\slop\\aphoristic-cadence-slop.tsx",
+      "line": 19,
+      "snippet": "<p className=\"mt-2 text-sm text-zinc-600\">Just the numbers. Nothing else.</p>",
+      "message": "Aphoristic cadence: three or more sections landing on the rebuttal or the manufactured-contrast sentence.",
+      "fix": "Say the thing once, plainly. One such sentence is a voice; three of them is a cadence."
+    },
+    {
+      "rule": "reduced-motion",
+      "family": "motion",
+      "severity": "minor",
+      "file": "test\\fixtures\\web\\slop\\blinking-cursor-slop.tsx",
+      "line": 6,
+      "snippet": "<span className=\"ml-1 inline-block h-6 w-0.5 animate-blink bg-emerald-500\" aria-hidden=\"true\" />",
+      "message": "Animation with no prefers-reduced-motion fallback (first use in this file).",
+      "fix": "Add a @media (prefers-reduced-motion: reduce) fallback, guard the class with a motion-reduce: variant, or check a reduced-motion hook in JS (useReducedMotion(), usePrefersReducedMotion(), usePreferredReducedMotion(), prefersReducedMotion.current, AccessibilityInfo)."
+    },
+    {
+      "rule": "blinking-cursor",
+      "family": "motion",
+      "severity": "minor",
+      "file": "test\\fixtures\\web\\slop\\blinking-cursor-slop.tsx",
+      "line": 6,
+      "snippet": "<span className=\"ml-1 inline-block h-6 w-0.5 animate-blink bg-emerald-500\" aria-hidden=\"true\" />",
+      "message": "Decorative blinking cursor: a caret that blinks where there is no input (advisory).",
+      "fix": "Drop the fake prompt, or if the section really invites typing, give it a real field with its own caret."
+    },
+    {
+      "rule": "bounce-easing",
+      "family": "motion",
+      "severity": "minor",
+      "file": "test\\fixtures\\web\\slop\\bounce-easing-slop.css",
+      "line": 2,
+      "snippet": "transition: transform 220ms cubic-bezier(0.68, -0.55, 0.265, 1.55);",
+      "message": "Bounce or elastic easing: a control point outside 0 to 1, or a bounce/elastic easing name.",
+      "fix": "Use exponential easing (ease-out-quart/quint/expo) or a spring, so the motion decelerates smoothly."
+    },
+    {
+      "rule": "decorative-pulse",
+      "family": "motion",
+      "severity": "minor",
+      "file": "test\\fixtures\\web\\slop\\bounce-easing-slop.css",
+      "line": 5,
+      "snippet": ".badge {",
+      "message": "Pulsing or pinging element that is not a loading skeleton.",
+      "fix": "Animate only what is live or loading. Remove looping motion from badges, dots, and buttons."
+    },
+    {
+      "rule": "reduced-motion",
+      "family": "motion",
+      "severity": "minor",
+      "file": "test\\fixtures\\web\\slop\\bounce-easing-slop.css",
+      "line": 6,
+      "snippet": "animation: bounce 1s infinite;",
+      "message": "Animation with no prefers-reduced-motion fallback (first use in this file).",
+      "fix": "Add a @media (prefers-reduced-motion: reduce) fallback, guard the class with a motion-reduce: variant, or check a reduced-motion hook in JS (useReducedMotion(), usePrefersReducedMotion(), usePreferredReducedMotion(), prefersReducedMotion.current, AccessibilityInfo)."
+    },
+    {
+      "rule": "bounce-easing",
+      "family": "motion",
+      "severity": "minor",
+      "file": "test\\fixtures\\web\\slop\\bounce-easing-slop.css",
+      "line": 6,
+      "snippet": "animation: bounce 1s infinite;",
+      "message": "Bounce or elastic easing: a control point outside 0 to 1, or a bounce/elastic easing name.",
+      "fix": "Use exponential easing (ease-out-quart/quint/expo) or a spring, so the motion decelerates smoothly."
+    },
+    {
+      "rule": "clipped-overflow-container",
+      "family": "looks-generated",
+      "severity": "minor",
+      "file": "test\\fixtures\\web\\slop\\clipped-overflow-container-slop.tsx",
+      "line": 3,
+      "snippet": "<header className=\"relative overflow-hidden px-6 py-4\">",
+      "message": "Positioned child clipped by an overflow container: a tooltip, menu or popover that cannot escape (advisory).",
+      "fix": "Let the overflow be visible, or move the positioned layer out of the clipping container."
+    },
+    {
+      "rule": "codex-grid-background",
+      "family": "looks-generated",
+      "severity": "minor",
+      "file": "test\\fixtures\\web\\slop\\codex-grid-background-slop.css",
+      "line": 3,
+      "snippet": "linear-gradient(to right, rgba(24, 24, 27, 0.06) 1px, transparent 1px),",
+      "message": "Decorative grid background: hairline gradient layers tiled by a fixed pixel cell (advisory).",
+      "fix": "Leave the surface plain, or reserve the grid overlay for a canvas, map or measurement surface."
+    },
+    {
+      "rule": "cream-palette",
+      "family": "looks-generated",
+      "severity": "minor",
+      "file": "test\\fixtures\\web\\slop\\cream-palette-slop.tsx",
+      "line": 3,
+      "snippet": "<main className=\"bg-[#f7f0e4] px-6 py-16\">",
+      "message": "Cream or beige page background: the safe warm off-white surface reached for by reflex.",
+      "fix": "Choose a page background from a deliberate palette; if the warm off-white is the brand's, record it as a Keep line."
+    },
+    {
+      "rule": "glow-shadow",
+      "family": "looks-generated",
+      "severity": "minor",
+      "file": "test\\fixtures\\web\\slop\\dark-glow-slop.css",
+      "line": 3,
+      "snippet": "box-shadow: 0 0 24px rgba(139, 92, 246, 0.45);",
+      "message": "Colored glow shadow.",
+      "fix": "Shadows carry depth, not color: use the platform elevation or a soft neutral shadow, or remove it."
+    },
+    {
+      "rule": "dark-glow",
+      "family": "looks-generated",
+      "severity": "minor",
+      "file": "test\\fixtures\\web\\slop\\dark-glow-slop.css",
+      "line": 3,
+      "snippet": "box-shadow: 0 0 24px rgba(139, 92, 246, 0.45);",
+      "message": "Colored glow shadow: a zero-offset chromatic halo, or a colored blur on a dark surface.",
+      "fix": "Use neutral elevation shadows and subtle, purposeful lighting instead of a colored glow."
+    },
+    {
+      "rule": "glow-shadow",
+      "family": "looks-generated",
+      "severity": "minor",
+      "file": "test\\fixtures\\web\\slop\\dark-glow-slop.css",
+      "line": 8,
+      "snippet": "box-shadow: 0 8px 24px rgba(56, 189, 248, 0.35);",
+      "message": "Colored glow shadow.",
+      "fix": "Shadows carry depth, not color: use the platform elevation or a soft neutral shadow, or remove it."
+    },
+    {
+      "rule": "dark-glow",
+      "family": "looks-generated",
+      "severity": "minor",
+      "file": "test\\fixtures\\web\\slop\\dark-glow-slop.css",
+      "line": 8,
+      "snippet": "box-shadow: 0 8px 24px rgba(56, 189, 248, 0.35);",
+      "message": "Colored glow shadow: a zero-offset chromatic halo, or a colored blur on a dark surface.",
+      "fix": "Use neutral elevation shadows and subtle, purposeful lighting instead of a colored glow."
+    },
+    {
+      "rule": "em-dash-overuse",
+      "family": "copy",
+      "severity": "minor",
+      "file": "test\\fixtures\\web\\slop\\em-dash-overuse-slop.tsx",
+      "line": 6,
+      "snippet": "The first version told you everything -- every sync, every import, every field you touched.",
+      "message": "Em-dash overuse: eight or more em-dashes at a density near one per 500 characters of body copy (advisory).",
+      "fix": "Prefer commas, colons, periods, or parentheses; a few em-dashes in a long piece are legitimate."
+    },
+    {
+      "rule": "gpt-thin-border-wide-shadow",
+      "family": "looks-generated",
+      "severity": "minor",
+      "file": "test\\fixtures\\web\\slop\\gpt-thin-border-wide-shadow-slop.tsx",
+      "line": 4,
+      "snippet": "<div className=\"rounded-xl border border-zinc-200 bg-white p-6 shadow-[0_25px_50px_-12px_rgba(0,0,0,0.25)]\">",
+      "message": "Hairline border paired with a wide, diffuse shadow: the generated card-row signature (advisory).",
+      "fix": "Across the row, commit to one edge treatment: a defined border or a soft elevation, not both on every card."
+    },
+    {
+      "rule": "gpt-thin-border-wide-shadow",
+      "family": "looks-generated",
+      "severity": "minor",
+      "file": "test\\fixtures\\web\\slop\\gpt-thin-border-wide-shadow-slop.tsx",
+      "line": 8,
+      "snippet": "<div className=\"rounded-xl border border-zinc-200 bg-white p-6 shadow-[0_25px_50px_-12px_rgba(0,0,0,0.25)]\">",
+      "message": "Hairline border paired with a wide, diffuse shadow: the generated card-row signature (advisory).",
+      "fix": "Across the row, commit to one edge treatment: a defined border or a soft elevation, not both on every card."
+    },
+    {
+      "rule": "hard-offset-shadow",
+      "family": "looks-generated",
+      "severity": "minor",
+      "file": "test\\fixtures\\web\\slop\\hard-offset-shadow-slop.tsx",
+      "line": 3,
+      "snippet": "<div className=\"rounded-xl border-2 border-zinc-900 bg-amber-100 p-6 shadow-[6px_6px_0_rgba(24,24,27,0.9)]\">",
+      "message": "Hard offset shadow: an unblurred shadow displaced by 4px or more. Advisory: check it fits the intended direction; waive an intentional use.",
+      "fix": "Keep it only where the neobrutalist direction is intended and waive it there; otherwise soften it into an elevation shadow."
+    },
+    {
+      "rule": "tracked-caps-label",
+      "family": "tasteful-default",
+      "severity": "minor",
+      "file": "test\\fixtures\\web\\slop\\hero-eyebrow-chip-slop.tsx",
+      "line": 4,
+      "snippet": "<p className=\"text-xs uppercase tracking-[0.25em] text-zinc-500\">Platform</p>",
+      "message": "Small label in tracked capitals, the eyebrow above every section.",
+      "fix": "Use sentence case in the body face, one step smaller, without letter spacing. Or delete the label and let the heading carry the section."
+    },
+    {
+      "rule": "hero-eyebrow-chip",
+      "family": "tasteful-default",
+      "severity": "minor",
+      "file": "test\\fixtures\\web\\slop\\hero-eyebrow-chip-slop.tsx",
+      "line": 4,
+      "snippet": "<p className=\"text-xs uppercase tracking-[0.25em] text-zinc-500\">Platform</p>",
+      "message": "Hero eyebrow: a tiny tracked uppercase label above an oversized hero headline, or the same shape as a pill chip.",
+      "fix": "Drop the eyebrow, work its words into the headline, or run it as a navigation breadcrumb."
+    },
+    {
+      "rule": "kicker-above-heading",
+      "family": "tasteful-default",
+      "severity": "minor",
+      "file": "test\\fixtures\\web\\slop\\hero-eyebrow-chip-slop.tsx",
+      "line": 4,
+      "snippet": "<p className=\"text-xs uppercase tracking-[0.25em] text-zinc-500\">Platform</p>",
+      "message": "Kicker above a heading: a tiny tracked uppercase label sitting as its own block directly above it.",
+      "fix": "Delete the label and let the heading speak, or work its words into the heading or the body."
+    },
+    {
+      "rule": "icon-tile",
+      "family": "tasteful-default",
+      "severity": "minor",
+      "file": "test\\fixtures\\web\\slop\\icon-tile-stack-slop.tsx",
+      "line": 5,
+      "snippet": "<div className=\"flex h-10 w-10 items-center justify-center rounded-lg bg-indigo-50\">",
+      "message": "Icon in a tinted rounded square, the generated default for every row and feature card.",
+      "fix": "Put the icon inline in the text color, or drop it. Keep a tile only where the shape carries meaning, like an app icon."
+    },
+    {
+      "rule": "icon-tile-stack",
+      "family": "tasteful-default",
+      "severity": "minor",
+      "file": "test\\fixtures\\web\\slop\\icon-tile-stack-slop.tsx",
+      "line": 5,
+      "snippet": "<div className=\"flex h-10 w-10 items-center justify-center rounded-lg bg-indigo-50\">",
+      "message": "Icon tile stacked above a heading: the generated feature-card template.",
+      "fix": "Run the icon beside the heading, or let the icon sit in flow without its own rounded-square container."
+    },
+    {
+      "rule": "italic-serif-display",
+      "family": "tasteful-default",
+      "severity": "minor",
+      "file": "test\\fixtures\\web\\slop\\italic-serif-display-slop.tsx",
+      "line": 4,
+      "snippet": "<h1 className=\"font-serif text-6xl italic text-zinc-900\">Ledger that argues back</h1>",
+      "message": "Italic serif display headline: the oversized italic serif hero the generated landing page reaches for.",
+      "fix": "Set the hero in roman, or move to a non-serif display face; an editorial register may keep an italic serif on purpose."
+    },
+    {
+      "rule": "tracked-caps-label",
+      "family": "tasteful-default",
+      "severity": "minor",
+      "file": "test\\fixtures\\web\\slop\\kicker-above-heading-slop.tsx",
+      "line": 4,
+      "snippet": "<span className=\"text-xs uppercase tracking-widest text-indigo-600\">New</span>",
+      "message": "Small label in tracked capitals, the eyebrow above every section.",
+      "fix": "Use sentence case in the body face, one step smaller, without letter spacing. Or delete the label and let the heading carry the section."
+    },
+    {
+      "rule": "kicker-above-heading",
+      "family": "tasteful-default",
+      "severity": "minor",
+      "file": "test\\fixtures\\web\\slop\\kicker-above-heading-slop.tsx",
+      "line": 4,
+      "snippet": "<span className=\"text-xs uppercase tracking-widest text-indigo-600\">New</span>",
+      "message": "Kicker above a heading: a tiny tracked uppercase label sitting as its own block directly above it.",
+      "fix": "Delete the label and let the heading speak, or work its words into the heading or the body."
+    },
+    {
+      "rule": "buzzword-copy",
+      "family": "copy",
+      "severity": "minor",
+      "file": "test\\fixtures\\web\\slop\\marketing-buzzword-slop.tsx",
+      "line": 6,
+      "snippet": "Streamline your release process with actionable insights, and take your team to the next level.",
+      "message": "Marketing filler in the interface.",
+      "fix": "Say what the screen does in plain words, or delete the line."
+    },
+    {
+      "rule": "marketing-buzzword",
+      "family": "copy",
+      "severity": "minor",
+      "file": "test\\fixtures\\web\\slop\\marketing-buzzword-slop.tsx",
+      "line": 6,
+      "snippet": "Streamline your release process with actionable insights, and take your team to the next level.",
+      "message": "Marketing buzzword: a generic SaaS phrase where a specific verb and noun belong.",
+      "fix": "Pick a specific verb and noun that says what the product literally does."
+    },
+    {
+      "rule": "buzzword-copy",
+      "family": "copy",
+      "severity": "minor",
+      "file": "test\\fixtures\\web\\slop\\marketing-buzzword-slop.tsx",
+      "line": 8,
+      "snippet": "<p className=\"mt-2 text-sm text-zinc-500\">Enterprise-grade. Next-generation. Cutting-edge.</p>",
+      "message": "Marketing filler in the interface.",
+      "fix": "Say what the screen does in plain words, or delete the line."
+    },
+    {
+      "rule": "marketing-buzzword",
+      "family": "copy",
+      "severity": "minor",
+      "file": "test\\fixtures\\web\\slop\\marketing-buzzword-slop.tsx",
+      "line": 8,
+      "snippet": "<p className=\"mt-2 text-sm text-zinc-500\">Enterprise-grade. Next-generation. Cutting-edge.</p>",
+      "message": "Marketing buzzword: a generic SaaS phrase where a specific verb and noun belong.",
+      "fix": "Pick a specific verb and noun that says what the product literally does."
+    },
+    {
+      "rule": "numbered-section-labels",
+      "family": "tasteful-default",
+      "severity": "minor",
+      "file": "test\\fixtures\\web\\slop\\numbered-section-labels-slop.tsx",
+      "line": 5,
+      "snippet": "<span className=\"text-sm tabular-nums text-zinc-400\">01</span>",
+      "message": "Numbered section labels: small numeric indexes riding next to heading after heading (advisory).",
+      "fix": "Let hierarchy, content and rhythm carry the sequence instead of numbering the page's own chapters."
+    },
+    {
+      "rule": "numbered-section-labels",
+      "family": "tasteful-default",
+      "severity": "minor",
+      "file": "test\\fixtures\\web\\slop\\numbered-section-labels-slop.tsx",
+      "line": 9,
+      "snippet": "<span className=\"text-sm tabular-nums text-zinc-400\">02</span>",
+      "message": "Numbered section labels: small numeric indexes riding next to heading after heading (advisory).",
+      "fix": "Let hierarchy, content and rhythm carry the sequence instead of numbering the page's own chapters."
+    },
+    {
+      "rule": "numbered-section-labels",
+      "family": "tasteful-default",
+      "severity": "minor",
+      "file": "test\\fixtures\\web\\slop\\numbered-section-labels-slop.tsx",
+      "line": 13,
+      "snippet": "<span className=\"text-sm tabular-nums text-zinc-400\">03</span>",
+      "message": "Numbered section labels: small numeric indexes riding next to heading after heading (advisory).",
+      "fix": "Let hierarchy, content and rhythm carry the sequence instead of numbering the page's own chapters."
+    },
+    {
+      "rule": "organic-clip-path",
+      "family": "looks-generated",
+      "severity": "minor",
+      "file": "test\\fixtures\\web\\slop\\organic-clip-path-slop.tsx",
+      "line": 3,
+      "snippet": "<div",
+      "message": "Organic contour drawn in CSS: a many-vertex polygon, or a curved clip-path path().",
+      "fix": "Derive an alpha matte from the real image, or ship the shape as a cut-out raster; keep clip-path for geometry."
+    },
+    {
+      "rule": "default-font",
+      "family": "tasteful-default",
+      "severity": "minor",
+      "file": "test\\fixtures\\web\\slop\\overused-font-slop.tsx",
+      "line": 4,
+      "snippet": "<link href=\"https://fonts.googleapis.com/css2?family=Inter:wght@400;600&display=swap\" rel=\"stylesheet\" />",
+      "message": "Inter is the only font: the default of generated websites.",
+      "fix": "Pick a type system for this product, or use the platform's system stack. Keep it if the brand chose it, and record that in .tastecheck/chart.md."
+    },
+    {
+      "rule": "overused-font",
+      "family": "tasteful-default",
+      "severity": "minor",
+      "file": "test\\fixtures\\web\\slop\\overused-font-slop.tsx",
+      "line": 4,
+      "snippet": "<link href=\"https://fonts.googleapis.com/css2?family=Inter:wght@400;600&display=swap\" rel=\"stylesheet\" />",
+      "message": "Overused font face: Inter, Roboto, Fraunces, Geist, Plus Jakarta Sans or Space Grotesk.",
+      "fix": "Choose a face that gives the interface personality and record it in the type system."
+    },
+    {
+      "rule": "status-dot",
+      "family": "tasteful-default",
+      "severity": "minor",
+      "file": "test\\fixtures\\web\\slop\\pulsing-dot-slop.tsx",
+      "line": 5,
+      "snippet": "<span className=\"h-2 w-2 animate-ping rounded-full bg-emerald-400\" />",
+      "message": "Small colored dot. Decorative dots next to labels are a common generated tell.",
+      "fix": "Keep it only if it shows a real status the user acts on, with a text label or shape, never color alone. Otherwise delete it."
+    },
+    {
+      "rule": "decorative-pulse",
+      "family": "motion",
+      "severity": "minor",
+      "file": "test\\fixtures\\web\\slop\\pulsing-dot-slop.tsx",
+      "line": 5,
+      "snippet": "<span className=\"h-2 w-2 animate-ping rounded-full bg-emerald-400\" />",
+      "message": "Pulsing or pinging element that is not a loading skeleton.",
+      "fix": "Animate only what is live or loading. Remove looping motion from badges, dots, and buttons."
+    },
+    {
+      "rule": "reduced-motion",
+      "family": "motion",
+      "severity": "minor",
+      "file": "test\\fixtures\\web\\slop\\pulsing-dot-slop.tsx",
+      "line": 5,
+      "snippet": "<span className=\"h-2 w-2 animate-ping rounded-full bg-emerald-400\" />",
+      "message": "Animation with no prefers-reduced-motion fallback (first use in this file).",
+      "fix": "Add a @media (prefers-reduced-motion: reduce) fallback, guard the class with a motion-reduce: variant, or check a reduced-motion hook in JS (useReducedMotion(), usePrefersReducedMotion(), usePreferredReducedMotion(), prefersReducedMotion.current, AccessibilityInfo)."
+    },
+    {
+      "rule": "pulsing-dot",
+      "family": "motion",
+      "severity": "minor",
+      "file": "test\\fixtures\\web\\slop\\pulsing-dot-slop.tsx",
+      "line": 5,
+      "snippet": "<span className=\"h-2 w-2 animate-ping rounded-full bg-emerald-400\" />",
+      "message": "Pulsing status dot: a small round indicator that loops a pulse where nothing is live.",
+      "fix": "Show the status with a static indicator and a text label; keep pulse animation for genuinely live, changing data."
+    },
+    {
+      "rule": "radial-halo",
+      "family": "looks-generated",
+      "severity": "minor",
+      "file": "test\\fixtures\\web\\slop\\radial-halo-slop.css",
+      "line": 2,
+      "snippet": "background: radial-gradient(ellipse at top, #a855f7 0%, transparent 65%), #0b0c14;",
+      "message": "Chromatic radial-gradient halo: a saturated wash fading to transparent on a dark surface.",
+      "fix": "Ground the surface with a solid or subtly shifted background instead of a chromatic halo."
+    },
+    {
+      "rule": "radial-spotlight-glow",
+      "family": "looks-generated",
+      "severity": "minor",
+      "file": "test\\fixtures\\web\\slop\\radial-spotlight-glow-slop.tsx",
+      "line": 3,
+      "snippet": "<section className=\"bg-[radial-gradient(60%_50%_at_50%_0%,rgba(56,189,248,0.25),transparent_70%)] px-6 py-16\">",
+      "message": "Translucent accent radial glow behind the hero or section: a colored haze floating over the copy.",
+      "fix": "Let the surface stand on its own, or light the composition with a deliberate material accent."
+    },
+    {
+      "rule": "repeated-container-text",
+      "family": "copy",
+      "severity": "minor",
+      "file": "test\\fixtures\\web\\slop\\repeated-container-text-slop.tsx",
+      "line": 5,
+      "snippet": "<ul className=\"mt-4 space-y-2\">",
+      "message": "Repeated container text: the same literal text three or more times inside one card or panel.",
+      "fix": "Say it once, in the slot where it matters most."
+    },
+    {
+      "rule": "repeating-stripes-gradient",
+      "family": "looks-generated",
+      "severity": "minor",
+      "file": "test\\fixtures\\web\\slop\\repeating-stripes-gradient-slop.tsx",
+      "line": 3,
+      "snippet": "<div className=\"bg-[repeating-linear-gradient(45deg,#e4e4e7_0_4px,#ffffff_4px_8px)] px-6 py-10\">",
+      "message": "Repeating-gradient stripes used as surface decoration.",
+      "fix": "Reach for a deliberate texture, or leave the surface plain."
+    },
+    {
+      "rule": "shape-assembled-illustration",
+      "family": "looks-generated",
+      "severity": "minor",
+      "file": "test\\fixtures\\web\\slop\\shape-assembled-illustration-slop.tsx",
+      "line": 4,
+      "snippet": "<svg viewBox=\"0 0 480 320\" className=\"h-80 w-full\" role=\"img\" aria-label=\"A network of services\">",
+      "message": "Shape-assembled illustration: a hero-sized inline SVG built from a pile of primitive shapes (advisory).",
+      "fix": "Ship real artwork, a photograph or a deliberately drawn graphic for a hero-sized visual; keep SVG for icons and data graphics at their own scale."
+    },
+    {
+      "rule": "theater-slop-phrase",
+      "family": "copy",
+      "severity": "minor",
+      "file": "test\\fixtures\\web\\slop\\theater-slop-phrase-slop.tsx",
+      "line": 6,
+      "snippet": "No security theater: the audit log is the same one we read.",
+      "message": "Theater framing copy: something dismissed as theater instead of described (advisory).",
+      "fix": "Say plainly what the thing does or does not do."
+    },
+    {
+      "rule": "theater-slop-phrase",
+      "family": "copy",
+      "severity": "minor",
+      "file": "test\\fixtures\\web\\slop\\theater-slop-phrase-slop.tsx",
+      "line": 8,
+      "snippet": "<p className=\"mt-2 text-sm text-zinc-600\">Venture theater stops here.</p>",
+      "message": "Theater framing copy: something dismissed as theater instead of described (advisory).",
+      "fix": "Say plainly what the thing does or does not do."
+    },
+    {
+      "rule": "tracked-caps-label",
+      "family": "tasteful-default",
+      "severity": "minor",
+      "file": "test\\fixtures\\web\\slop\\wide-tracking-slop.tsx",
+      "line": 20,
+      "snippet": "<span className=\"text-xs uppercase tracking-[0.2em] text-zinc-500\">Field notes</span>",
+      "message": "Small label in tracked capitals, the eyebrow above every section.",
+      "fix": "Use sentence case in the body face, one step smaller, without letter spacing. Or delete the label and let the heading carry the section."
+    },
+    {
+      "rule": "invented-stat",
+      "family": "truthfulness",
+      "severity": "minor",
+      "file": "test\\fixtures\\web\\universal\\App.tsx",
+      "line": 8,
+      "snippet": "<Text>12.5k</Text>",
+      "message": "Hard-coded statistic in the interface.",
+      "fix": "Compute it from real data, or mark it as placeholder content. Stat tiles with invented numbers mislead users."
+    },
+    {
+      "rule": "status-dot",
+      "family": "tasteful-default",
+      "severity": "minor",
+      "file": "test\\fixtures\\web\\universal\\App.tsx",
+      "line": 12,
+      "snippet": "<View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: \"green\" }} />",
+      "message": "Small colored dot. Decorative dots next to labels are a common generated tell.",
+      "fix": "Keep it only if it shows a real status the user acts on, with a text label or shape, never color alone. Otherwise delete it."
+    }
+  ]
+}
