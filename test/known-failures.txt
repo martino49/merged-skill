@@ -1,0 +1,28 @@
+# Known test failures, pinned BY NAME (never by count).
+#
+# Why this file exists
+#
+#   These are the two pre-existing failures in test/context.test.js, both about
+#   waiver reasons (see the V2-10 review): the waiver parser splits a
+#   `- <rule-id>: <reason>` line on the LAST ": ", so a reason that itself
+#   contains ": " mis-parses the rule id. They were carried over from v2 rather
+#   than fixed inside a v2 task, and task V3-3 of the v3 plan pays them off.
+#
+# What this file is for
+#
+#   `node scripts/check-baseline.mjs` (or `npm run test:baseline`) runs the
+#   suite, collects the failing test names, and compares the SETS. Every name
+#   below must still fail, and every failure must be listed below: a new failure
+#   exits 1, and a pinned test that starts passing exits 1 too. Pinning by name
+#   rather than by count is what makes that possible.
+#
+# When these are fixed
+#
+#   Delete the line for each test that now passes and leave the header behind.
+#   With no names left the script prints `baseline: 0 known failure(s), 0 new`
+#   and the gate becomes plain `npm test`. A pin list that stays non-empty after
+#   the tests pass is debt that got comfortable - the script fails on purpose to
+#   stop that.
+
+a waiver with no reason is refused, naming the rule
+the CLI refuses a reason-less waiver, naming the rule

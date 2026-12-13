@@ -6,6 +6,7 @@
     "tastecheck": "skills/tastecheck/scripts/cli.js"
   },
   "scripts": {
-    "test": "node --test test/"
+    "test": "node --test test/",
+    "test:baseline": "node scripts/check-baseline.mjs"
   }
 }
