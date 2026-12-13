@@ -1,0 +1,56 @@
+name: ci
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  # Zero-dependency proof. Checkout, then run the suite IMMEDIATELY: no
+  # actions/setup-node and no package-manager install step of any kind stands
+  # between checkout and the run (no install step exists anywhere in this
+  # workflow), so if the repo ever grows a runtime dependency this job fails
+  # before the suite starts instead of silently hiding an install.
+  zero-dep:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      # Plain `npm test` exits 1 today: the two failures pinned in
+      # test/known-failures.txt. That is the known suite state (flipped to
+      # green by task v3-3); what this step proves is that the suite RUNS
+      # with no node_modules present - a missing dependency would be a
+      # module-not-found crash, not 143 pass / 2 fail.
+      - run: npm test
+      - run: node scripts/check-baseline.mjs
+
+  # The test gate: node 18/20/22 x ubuntu/windows. Until task v3-3 empties
+  # test/known-failures.txt, scripts/check-baseline.mjs is the ONLY test gate
+  # - plain `npm test` exits 1 on the two pinned failures, so it cannot be
+  # the gate while the baseline is non-empty. Once the baseline is empty this
+  # job flips to a plain `npm test`.
+  matrix:
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        node-version: [18, 20, 22]
+        os: [ubuntu-latest, windows-latest]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node-version }}
+      # Windows parity: identical steps on both OSes. Every run line is a
+      # plain `node ...` command with no shell-specific syntax, so
+      # windows-latest runs exactly the same gate as ubuntu-latest.
+      - run: node scripts/check-baseline.mjs
+
+  # SARIF smoke: `detect --sarif` is a machine-readable contract, so this
+  # keeps it parseable and non-empty. The pipe into the assertion is
+  # deliberate - the CLI exits 2 when it finds slop, so the pipeline's status
+  # is the assertion's, not the detector's.
+  sarif-smoke:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          node skills/tastecheck/scripts/cli.js detect test/fixtures/web/slop --sarif | node -e "let s='';process.stdin.on('data',(c)=>s+=c);process.stdin.on('end',()=>{const d=JSON.parse(s);const n=d&&d.runs&&d.runs[0]&&Array.isArray(d.runs[0].results)?d.runs[0].results.length:-1;if(n<1){console.error('sarif-smoke: runs[0].results missing or empty');process.exit(1)}console.log('sarif-smoke: ok ('+n+' results in runs[0].results)')})"
