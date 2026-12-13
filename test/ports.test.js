@@ -100,6 +100,12 @@ const IMPLEMENTED = [
   'design-system-color',
   'design-system-radius',
   'design-system-font-size',
+  'broken-image',
+  'content-hidden-at-rest',
+  'text-occlusion',
+  'low-contrast',
+  'tiny-text',
+  'undersized-ui-text',
 ];
 
 // The file extension each port's fixture pair is written in: a rule about a
@@ -165,10 +171,12 @@ function findByRule(result, id) {
 
 // The ports as rule-shaped records, exactly as the engine's loadPortRules
 // builds them, so a direct scanSource call is the same thing the CLI runs.
+// Browser-dependent ports (Task V2-11) are excluded - they only run against
+// probe data, not source code.
 async function portRuleRecords() {
   const { impeccablePorts } = await portsPromise;
   return impeccablePorts
-    .filter((port) => typeof port.match === 'function')
+    .filter((port) => typeof port.match === 'function' && port.browserDependent !== true)
     .map((port) => ({
       id: port.id,
       family: port.family,
@@ -202,8 +210,19 @@ function sourceFiles(dir) {
   return out.sort();
 }
 
+// Browser-dependent ports (Task V2-11) don't have code fixtures - they run against probe data.
+const BROWSER_DEPENDENT_PORTS = new Set([
+  'broken-image',
+  'content-hidden-at-rest',
+  'text-occlusion',
+  'low-contrast',
+  'tiny-text',
+  'undersized-ui-text',
+]);
+
 test('every ported rule fires on its slop fixture, once', async () => {
   for (const id of IMPLEMENTED) {
+    if (BROWSER_DEPENDENT_PORTS.has(id)) continue; // probe-based, no code fixture
     const file = fixture(id, 'slop');
     assert.ok(fs.existsSync(file), `missing slop fixture for ${id}: ${file}`);
     const { status, result } = scanDir(file);
@@ -225,6 +244,7 @@ test('every ported rule fires on its slop fixture, once', async () => {
 
 test('every ported rule stays silent on its clean fixture', async () => {
   for (const id of [...IMPLEMENTED, ...COVERED_BY]) {
+    if (BROWSER_DEPENDENT_PORTS.has(id)) continue; // probe-based, no code fixture
     const file = fixture(id, 'clean');
     assert.ok(fs.existsSync(file), `missing clean fixture for ${id}: ${file}`);
     const { status, result } = scanDir(file);
@@ -595,7 +615,9 @@ test('every ported finding cites an existing line that carries the rule\'s own e
   // carries one of the tokens the rule's message or description names. A matcher
   // that composes a base offset twice - the codex-grid defect this task repaired -
   // cites a line past the end of the file and fails here on the first assertion.
+  // Browser-dependent ports (Task V2-11) don't have code fixtures - they run against probe data.
   for (const id of IMPLEMENTED) {
+    if (BROWSER_DEPENDENT_PORTS.has(id)) continue;
     assert.ok(PORT_LINE_EVIDENCE[id], `the evidence map has no entry for ${id}`);
     const file = fixture(id, 'slop');
     const lines = fs.readFileSync(file, 'utf8').split('\n');
@@ -619,6 +641,6 @@ test('the merged registry still counts the ports it implements, honestly', async
   const implemented = impeccablePorts.filter((port) => port.implemented === true).map((port) => port.id).sort();
   assert.deepEqual(implemented, [...IMPLEMENTED].sort(), 'the implemented-port set changed');
   assert.equal(impeccablePorts.length, 62, 'the spec still registers 62 ids');
-  assert.equal(impeccableStubs.length, 18, `unimplemented ports: ${impeccableStubs.length}, expected 18 after batch 5`);
-  console.log(`62 spec ids: ${implemented.length} implemented in place, 2 covered-by, ${impeccableStubs.length} TODO stubs, every one browser-dependent`);
+  assert.equal(impeccableStubs.length, 12, `unimplemented ports: ${impeccableStubs.length}, expected 12 after batch 5 + V2-11`);
+  console.log(`62 spec ids: ${implemented.length} implemented in place, 2 covered-by, ${impeccableStubs.length} TODO stubs, all browser-dependent`);
 });

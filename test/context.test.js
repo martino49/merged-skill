@@ -56,9 +56,11 @@ async function fullRegistry() {
   const { impeccablePorts } = await portsPromise;
   // The implemented ports only, exactly as the engine's own loader filters
   // them: a registered stub has no matcher, so it is not a rule a waiver can
-  // name and the engine refuses it. The test registry must match the engine's.
+  // name and the engine refuses it. Browser-dependent ports (Task V2-11) are
+  // excluded - they only run against probe data, not source code.
+  // The test registry must match the engine's.
   return forkRules.concat(impeccablePorts
-    .filter((port) => typeof port.match === 'function')
+    .filter((port) => typeof port.match === 'function' && port.browserDependent !== true)
     .map((port) => ({
     id: port.id,
     family: port.family,

@@ -58,6 +58,16 @@ const README_TOTAL = /\*\*(\d+) rules\*\*/;
 const README_IMPLEMENTED = /\*\*(\d+) implemented\*\*/;
 const README_TODO = /\*\*(\d+) registered TODO\*\*/;
 
+// The 6 browser-dependent rules implemented in Task V2-11
+const V2_11_BROWSER_DEPENDENT = [
+  'broken-image',
+  'content-hidden-at-rest',
+  'text-occlusion',
+  'low-contrast',
+  'tiny-text',
+  'undersized-ui-text',
+];
+
 function oneNumber(text, pattern, label) {
   const matches = [...text.matchAll(new RegExp(pattern.source, 'g'))];
   assert.equal(matches.length, 1, `${label}: the README must state it exactly once, found ${matches.length}`);
@@ -433,10 +443,6 @@ test('the engine\'s footer and remediation strings name the front door', () => {
 // browser rule could be implemented by adding a matcher, and the list in the test
 // would keep claiming it unimplemented.
 const BROWSER_DEPENDENT_IDS = [
-  'low-contrast',
-  'tiny-text',
-  'undersized-ui-text',
-  'text-occlusion',
   'line-length',
   'text-overflow',
   'cramped-padding',
@@ -448,9 +454,7 @@ const BROWSER_DEPENDENT_IDS = [
   'heading-rhythm',
   'edge-flush-cards',
   'first-viewport-column-overflow',
-  'broken-image',
   'script-error',
-  'content-hidden-at-rest',
 ];
 
 test('the unimplemented stubs split into code-level and browser-dependent by a pinned inventory', async () => {

@@ -7296,6 +7296,7 @@ const rules = [
 // the same way, and every message names the module's path.
 const PORTS_MODULE = path.join(__dirname, "rules-impeccable.mjs");
 let portRulesCache;
+let browserDependentPortCache;
 async function loadPortRules() {
   if (portRulesCache) return portRulesCache;
   if (!fs.existsSync(PORTS_MODULE)) {
@@ -7307,7 +7308,9 @@ async function loadPortRules() {
   let ports;
   try {
     const url = require("url").pathToFileURL(PORTS_MODULE).href;
-    ports = (await import(url)).impeccablePorts;
+    const module = await import(url);
+    ports = module.impeccablePorts;
+    browserDependentPortCache = ports.filter((port) => port.browserDependent === true && typeof port.match === "function");
   } catch (err) {
     throw new Error(`Could not load ${PORTS_MODULE}: ${err.message}`);
   }
@@ -7315,7 +7318,7 @@ async function loadPortRules() {
     throw new Error(`${PORTS_MODULE} did not export an impeccablePorts array: the module is required for the full rule set.`);
   }
   portRulesCache = ports
-    .filter((port) => typeof port.match === "function")
+    .filter((port) => typeof port.match === "function" && port.browserDependent !== true)
     .map((port) => ({
       id: port.id,
       family: port.family,
@@ -7327,6 +7330,10 @@ async function loadPortRules() {
       find: port.match,
     }));
   return portRulesCache;
+}
+
+function getBrowserDependentPorts() {
+  return browserDependentPortCache || [];
 }
 
 // ---------- scanning ----------
@@ -7357,6 +7364,17 @@ const PROBE_RULE_IDS = new Set([
 function unknownRuleIds(ids, registry = rules) {
   const known = new Set(registry.map((r) => r.id));
   for (const id of PROBE_RULE_IDS) known.add(id);
+  // Browser-dependent registry rules (Task V2-11) are validated like probe rules
+  // for config/waiver purposes, even though they're registry rules.
+  const BROWSER_DEPENDENT_REGISTRY_IDS = new Set([
+    "broken-image",
+    "content-hidden-at-rest",
+    "text-occlusion",
+    "low-contrast",
+    "tiny-text",
+    "undersized-ui-text",
+  ]);
+  for (const id of BROWSER_DEPENDENT_REGISTRY_IDS) known.add(id);
   return ids.filter((id) => !known.has(id));
 }
 
@@ -8395,7 +8413,20 @@ async function main(argv) {
   // The implemented impeccable ports load before any rule-id validation, so
   // `--ignore <port-id>` and a config waiver naming a port both resolve.
   const portRules = await loadPortRules();
-  const unknown = unknownRuleIds(ignoreRules, portRules.length ? rules.concat(portRules) : rules);
+  // Include browser-dependent ports in the registry for ignore/waiver validation,
+  // even though they don't run in the code scan.
+  const browserPorts = getBrowserDependentPorts();
+  const allPortRules = [...portRules, ...browserPorts.map((port) => ({
+    id: port.id,
+    family: port.family,
+    severity: port.severity,
+    message: port.message,
+    fix: port.fix,
+    stacks: port.stacks || null,
+    platforms: port.platforms || null,
+  }))];
+  const registry = allPortRules.length ? rules.concat(allPortRules) : rules;
+  const unknown = unknownRuleIds(ignoreRules, registry);
   if (unknown.length) {
     console.error(`Unknown rule: ${unknown.join(", ")}. See tastecheck list-rules.`);
     return 1;
@@ -8409,7 +8440,6 @@ async function main(argv) {
   }
   // Load combined ignoreRules for probe findings (config + context waivers + CLI --ignore).
   const probeTargets = targets.length ? targets : ["."];
-  const registry = portRules.length ? rules.concat(portRules) : rules;
   const probeConfigIgnoreRules = loadProbeIgnoreRules(probeTargets, registry);
   const probeIgnoreSet = new Set([...probeConfigIgnoreRules, ...ignoreRules]);
 
@@ -8426,24 +8456,45 @@ async function main(argv) {
     // input (exit 1) naming the file and the problem - the same rule a broken
     // waiver or design file follows.
     let probeFinds = [];
-    if (probeFile) probeFinds = probeFindings(readProbeResult(probeFile), probeFile);
+    let browserDependentFinds = [];
+    if (probeFile) {
+      const probeResult = readProbeResult(probeFile);
+      probeFinds = probeFindings(probeResult, probeFile);
+      // Run browser-dependent impeccable port matchers against probe data (Task V2-11).
+      const browserPorts = getBrowserDependentPorts();
+      for (const port of browserPorts) {
+        try {
+          const findings = port.match(probeResult, probeFile);
+          if (Array.isArray(findings) && findings.length) {
+            browserDependentFinds.push(...findings);
+          }
+        } catch (err) {
+          console.error(`Browser-dependent rule ${port.id} failed: ${err.message}`);
+        }
+      }
+    }
+    // Combine probe findings and browser-dependent port findings for audit/suppression.
+    let allProbeFinds = [...probeFinds, ...browserDependentFinds];
     // Apply the probe audit BEFORE suppression, so waivers that suppress
     // probe findings are marked as used (Task V2-10).
     if (probeFile && probeAudit) {
-      applyProbeAudit(probeFinds, probeAudit);
+      applyProbeAudit(allProbeFinds, probeAudit);
     }
     // Apply the same suppression machinery to probe findings: config ignoreRules,
     // CLI --ignore, and context waivers all apply. Probe findings have no
     // inline comments, so only the rule-level ignoreRules set matters here.
     if (probeFile && probeIgnoreSet.size) {
-      probeFinds = probeFinds.filter((finding) => !probeIgnoreSet.has(finding.rule));
+      allProbeFinds = allProbeFinds.filter((finding) => !probeIgnoreSet.has(finding.rule));
+      probeFinds = allProbeFinds.filter((f) => probeFinds.some((pf) => pf.rule === f.rule));
+      browserDependentFinds = allProbeFinds.filter((f) => browserDependentFinds.some((bf) => bf.rule === f.rule));
     }
+    const combinedProbeFinds = [...probeFinds, ...browserDependentFinds];
     if (probeFile && targets.length === 0) {
       // A probe-only run: no source is read, so there is no scan to fold
       // into and the "checked nothing" guard below must not fire. The result
       // keeps the same shape a scan returns, with the probe file named so
       // the emitters can say what the findings came from.
-      result = { version: VERSION, filesScanned: 0, unreadable: [], skipped: [], findings: probeFinds, probeFile };
+      result = { version: VERSION, filesScanned: 0, unreadable: [], skipped: [], findings: combinedProbeFinds, probeFile };
     } else {
       result = scan(targets.length ? targets : ["."], { includeTests, ignoreRules, platform, portRules, reportUnusedIgnores });
       if (probeFile) {
@@ -8451,7 +8502,7 @@ async function main(argv) {
         // for display by the emitters, exit-coded by the same severity test
         // at the bottom of main(). They cite the probe file, not a source
         // line, and carry source "browser" plus the run's viewport.
-        result.findings.push(...probeFinds);
+        result.findings.push(...combinedProbeFinds);
         result.probeFile = probeFile;
       }
     }
@@ -8483,10 +8534,21 @@ async function main(argv) {
     : null;
   if (sarif) {
     // The log declares the registry the scan ran: fork rules plus the
-    // implemented ports, so a ported rule's result resolves in the driver.
-    // A probe run's ids are not registry rules, so they are declared the same
-    // way from the mapping table when the run carried a probe file.
-    const registry = portRules.length ? rules.concat(portRules) : rules;
+    // implemented ports (including browser-dependent), so a ported rule's
+    // result resolves in the driver. A probe run's ids are not registry rules,
+    // so they are declared the same way from the mapping table when the run
+    // carried a probe file.
+    const browserPorts = getBrowserDependentPorts();
+    const allPortRules = [...portRules, ...browserPorts.map((port) => ({
+      id: port.id,
+      family: port.family,
+      severity: port.severity,
+      message: port.message,
+      fix: port.fix,
+      stacks: port.stacks || null,
+      platforms: port.platforms || null,
+    }))];
+    const registry = allPortRules.length ? rules.concat(allPortRules) : rules;
     const text = toSarif(result, probeFile ? registry.concat(probeRuleRecords()) : registry, auditVerdict);
     if (sarifFile) {
       const temp = `${sarifFile}.${process.pid}.tmp`;

@@ -506,7 +506,7 @@ test('list-rules prints the registry, and --all adds the ports', () => {
   assert.match(all.stdout, /overused-font/);
   // 45 forked rules plus the implemented ports: a porting batch updates this
   // one number, as it updates the README's count of the same thing.
-  assert.match(all.stdout, /87 implemented/);
+  assert.match(all.stdout, /93 implemented/);
 });
 
 test('the front door names its commands and refuses anything else', () => {

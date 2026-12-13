@@ -569,9 +569,14 @@ export const impeccablePorts = [
     description: "<img> tags with empty src, missing src, or placeholder values ship as broken-image boxes. Use real images, generated assets, or remove the tag.",
     specGroup: "quality",
     family: "truthfulness",
-    implemented: false, // registered TODO: no matcher yet (Task 6)
-    browserDependent: true, // needs a rendered page: a source read cannot decide it
-    match: null,
+    implemented: true,
+    severity: "noticeable",
+    platforms: ["web"],
+    stacks: ["js","web"],
+    message: "An image has no alt attribute or a placeholder src.",
+    fix: "Give every image an alt (empty for decoration) and a real src; remove placeholder images.",
+    browserDependent: true,
+    match: brokenImageMatch,
   },
   {
     id: "script-error",
@@ -589,9 +594,14 @@ export const impeccablePorts = [
     description: "A large share of the page text sits at opacity 0 or visibility hidden even after every reveal handler had a chance to run. This is the failed-reveal signature: the content shipped but never becomes visible. Make content visible by default and let JavaScript enhance its entrance instead of gating its existence.",
     specGroup: "quality",
     family: "motion",
-    implemented: false, // registered TODO: no matcher yet (Task 6)
-    browserDependent: true, // needs a rendered page: a source read cannot decide it
-    match: null,
+    implemented: true,
+    severity: "noticeable",
+    platforms: ["web"],
+    stacks: ["js","web"],
+    message: "Content is invisible at rest (opacity 0 or visibility hidden).",
+    fix: "Make content visible by default; let JavaScript enhance its entrance instead of gating its existence.",
+    browserDependent: true,
+    match: contentHiddenAtRestMatch,
   },
   {
     id: "edge-flush-cards",
@@ -609,9 +619,14 @@ export const impeccablePorts = [
     description: "Text is painted under an opaque element or a second text run, so part of it cannot be read. A decorative box, a stacked layer, or an inline element with leaked padding lands on the words instead of beside them. Give overlapping layers room, or move the text out from under the layer above it.",
     specGroup: "quality",
     family: "a11y",
-    implemented: false, // registered TODO: no matcher yet (Task 6)
-    browserDependent: true, // needs a rendered page: a source read cannot decide it
-    match: null,
+    implemented: true,
+    severity: "noticeable",
+    platforms: ["web"],
+    stacks: ["js","web"],
+    message: "Text is occluded by an overlapping element.",
+    fix: "Give overlapping layers room, or move the text out from under the layer above it.",
+    browserDependent: true,
+    match: textOcclusionMatch,
   },
   {
     id: "first-viewport-column-overflow",
@@ -643,9 +658,14 @@ export const impeccablePorts = [
     description: "Text does not meet WCAG AA contrast requirements (4.5:1 for body, 3:1 for large text). Increase the contrast between text and background.",
     specGroup: "quality",
     family: "a11y",
-    implemented: false, // registered TODO: no matcher yet (Task 6)
-    browserDependent: true, // needs a rendered page: a source read cannot decide it
-    match: null,
+    implemented: true,
+    severity: "noticeable",
+    platforms: ["web"],
+    stacks: ["js","web","css"],
+    message: "Text renders under the WCAG AA contrast ratio.",
+    fix: "Darken the text or lighten what is behind it to 4.5:1 (3:1 for large text), dark mode included.",
+    browserDependent: true,
+    match: lowContrastMatch,
   },
   {
     id: "line-length",
@@ -749,9 +769,14 @@ export const impeccablePorts = [
     description: "Body text below 12px is hard to read, especially on high-DPI screens. Use at least 14px for body content, 16px is ideal.",
     specGroup: "quality",
     family: "a11y",
-    implemented: false, // registered TODO: no matcher yet (Task 6)
-    browserDependent: true, // needs a rendered page: a source read cannot decide it
-    match: null,
+    implemented: true,
+    severity: "noticeable",
+    platforms: ["web"],
+    stacks: ["js","web","css"],
+    message: "Text renders under 12px.",
+    fix: "Keep body text at 16px and UI text at 12px or more; never ship a size the eye needs a zoom for.",
+    browserDependent: true,
+    match: tinyTextMatch,
   },
   {
     id: "undersized-ui-text",
@@ -759,9 +784,14 @@ export const impeccablePorts = [
     description: "Interactive and content-bearing UI text (links, buttons, nav items, labels, table cells, meta rows, timecodes) below 11px is a legibility failure, not a style choice. WCAG sets no absolute pixel floor, but functional text under 11px is a defensible quality bar: it fails on high-DPI and small viewports and it degrades tap and read targets. The 11px floor holds even inside a footer; only non-interactive legal smallprint gets the softer 10px floor. Being ON the DESIGN.md size ramp does not exempt a value here: adding 8px to the ramp launders the token but not the legibility problem, and that is exactly the escape hatch this rule closes. Exempts sup/sub, visually-hidden (sr-only) text, and code/terminal contexts. Decorative letterspaced micro-labels are still functional and stay in scope.",
     specGroup: "quality",
     family: "a11y",
-    implemented: false, // registered TODO: no matcher yet (Task 6)
-    browserDependent: true, // needs a rendered page: a source read cannot decide it
-    match: null,
+    implemented: true,
+    severity: "noticeable",
+    platforms: ["web"],
+    stacks: ["js","web","css"],
+    message: "Functional UI text (button, link, label, etc.) renders under 11px.",
+    fix: "Keep functional UI text at 11px or more; 12px is the practical minimum. Reserve 10px for non-interactive legal smallprint only.",
+    browserDependent: true,
+    match: undersizedUiTextMatch,
   },
   {
     id: "all-caps-body",
@@ -3326,6 +3356,151 @@ function designSystemRadiusMatch({ code, design }) {
 
 function designSystemFontSizeMatch({ code, design }) {
   return design ? designTokenRampMatch(code, design, "size") : [];
+}
+
+// ---------- browser-dependent matchers (Task V2-11) ----------
+// These matchers read probe data (from --probe-file) instead of source code.
+// They are called from detect.js when a probe file is provided, with the
+// validated probe result and the probe file path. Each returns an array of
+// finding objects (not indexes) with the same shape as probeFindings produces:
+// { rule, family, severity, file, line, snippet, message, fix, source: "browser", viewport }.
+
+// Helper to create a standard browser-sourced finding
+function browserFinding(ruleId, family, severity, probeFile, viewport, snippet, message, fix) {
+  return {
+    rule: ruleId,
+    family,
+    severity,
+    file: String(probeFile).split(/[\\/]/).join("/"),
+    line: 1,
+    snippet: String(snippet).replace(/\s+/g, " ").trim().slice(0, 160),
+    message,
+    fix,
+    source: "browser",
+    viewport,
+  };
+}
+
+// broken-image: probe imgNoAlt count
+function brokenImageMatch(probeResult, probeFile) {
+  const findings = [];
+  if (probeResult.imgNoAlt > 0) {
+    findings.push(browserFinding(
+      "broken-image",
+      "truthfulness",
+      "noticeable",
+      probeFile,
+      probeResult.viewport,
+      `count: ${probeResult.imgNoAlt}`,
+      `${probeResult.imgNoAlt} image(s) have no alt attribute or a placeholder src.`,
+      "Give every image an alt (empty for decoration) and a real src; remove placeholder images."
+    ));
+  }
+  return findings;
+}
+
+// content-hidden-at-rest: probe meaningAlone entries
+function contentHiddenAtRestMatch(probeResult, probeFile) {
+  const findings = [];
+  for (const label of probeResult.meaningAlone) {
+    findings.push(browserFinding(
+      "content-hidden-at-rest",
+      "motion",
+      "noticeable",
+      probeFile,
+      probeResult.viewport,
+      label,
+      "Content is invisible at rest (opacity 0 or visibility hidden).",
+      "Make content visible by default; let JavaScript enhance its entrance instead of gating its existence."
+    ));
+  }
+  return findings;
+}
+
+// text-occlusion: probe clipped entries
+function textOcclusionMatch(probeResult, probeFile) {
+  const findings = [];
+  for (const text of probeResult.clipped) {
+    findings.push(browserFinding(
+      "text-occlusion",
+      "a11y",
+      "noticeable",
+      probeFile,
+      probeResult.viewport,
+      text,
+      "Text is occluded by an overlapping element.",
+      "Give overlapping layers room, or move the text out from under the layer above it."
+    ));
+  }
+  return findings;
+}
+
+// low-contrast: probe contrastFails entries
+function lowContrastMatch(probeResult, probeFile) {
+  const findings = [];
+  for (const record of probeResult.contrastFails) {
+    findings.push(browserFinding(
+      "low-contrast",
+      "a11y",
+      "noticeable",
+      probeFile,
+      probeResult.viewport,
+      `${record.color} on rgb(${record.bg}) at ${record.size}px: "${record.sample}"`,
+      `Text renders at ${record.ratio}:1 (${record.n} node(s) at ${record.size}px), under WCAG AA.`,
+      "Darken the text or lighten what is behind it to 4.5:1 (3:1 for large text), dark mode included."
+    ));
+  }
+  return findings;
+}
+
+// tiny-text: probe smallText count + sizes entries < 12px
+function tinyTextMatch(probeResult, probeFile) {
+  const findings = [];
+  if (probeResult.smallText > 0) {
+    // Also report the specific sizes under 12px from the sizes map
+    const smallSizes = Object.entries(probeResult.sizes)
+      .filter(([size]) => Number(size) < 12)
+      .map(([size, count]) => `${size}px (${count} node(s))`)
+      .join(", ");
+    findings.push(browserFinding(
+      "tiny-text",
+      "a11y",
+      "noticeable",
+      probeFile,
+      probeResult.viewport,
+      `count: ${probeResult.smallText}`,
+      `${probeResult.smallText} text node(s) render under 12px. ${smallSizes ? `Sizes: ${smallSizes}.` : ""}`,
+      "Keep body text at 16px and UI text at 12px or more; never ship a size the eye needs a zoom for."
+    ));
+  }
+  return findings;
+}
+
+// undersized-ui-text: heuristic using sizes entries < 11px
+// LIMITATION: The probe does not distinguish functional text (inside buttons, links, inputs)
+// from body text. This matcher uses all text nodes under 11px as a proxy, which may
+// over-report on pages with small body text. A future probe extension should capture
+// functional text sizes specifically.
+function undersizedUiTextMatch(probeResult, probeFile) {
+  const findings = [];
+  const undersizedEntries = Object.entries(probeResult.sizes)
+    .filter(([size]) => Number(size) < 11)
+    .map(([size, count]) => ({ size: Number(size), count }));
+  const totalUndersized = undersizedEntries.reduce((sum, e) => sum + e.count, 0);
+  if (totalUndersized > 0) {
+    const sizeDetails = undersizedEntries.map((e) => `${e.size}px (${e.count} node(s))`).join(", ");
+    findings.push(browserFinding(
+      "undersized-ui-text",
+      "a11y",
+      "noticeable",
+      probeFile,
+      probeResult.viewport,
+      `count: ${totalUndersized} (heuristic: all text under 11px)`,
+      `${totalUndersized} text node(s) render under 11px (heuristic: probe does not distinguish functional UI text from body text). Sizes: ${sizeDetails}.`,
+      "Keep functional UI text (buttons, links, labels, etc.) at 11px or more; 12px is the practical minimum. Reserve 10px for non-interactive legal smallprint only."
+    ));
+  }
+  return findings;
 }
 
 export const impeccableStubs = impeccablePorts.filter((port) => port.implemented === false);

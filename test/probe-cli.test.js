@@ -95,6 +95,19 @@ const MAPPED_IDS = [
 // against real mutated-DOM captures further down.
 const SLOP_FIRED_IDS = MAPPED_IDS.filter((id) => id !== 'probe:heading-structure' && id !== 'probe:tooltip-inside-control');
 
+// The 6 browser-dependent registry rules that fire on the slop probe fixture (Task V2-11).
+const BROWSER_DEPENDENT_FIRED_IDS = [
+  'low-contrast',
+  'tiny-text',
+  'undersized-ui-text',
+  'text-occlusion',
+  'content-hidden-at-rest',
+  'broken-image',
+];
+
+// All expected finding ids for a slop probe run: 16 probe:* + 6 browser-dependent registry rules.
+const ALL_SLOP_FIRED_IDS = [...SLOP_FIRED_IDS, ...BROWSER_DEPENDENT_FIRED_IDS].sort();
+
 // ---------- 1. the probe command ----------
 
 test('tastecheck probe prints the injectable snippet and the protocol, and exits 0', () => {
@@ -130,10 +143,13 @@ test('a probe-only slop run exits 2 with browser-sourced findings (--json)', () 
   assert.equal(result.probeFile, SLOP_RUN);
   assert.equal(result.filesScanned, 0, 'a probe-only run reads no source');
   assert.equal(result.unreadable.length, 0);
-  // One finding per element or record the probe listed: 16 from this run.
-  assert.equal(result.findings.length, 16, `expected 16 probe findings, got ${result.findings.length}`);
+  // 16 probe:* findings + 6 browser-dependent registry rules = 22 total.
+  assert.equal(result.findings.length, 22, `expected 22 findings (16 probe:* + 6 browser-dependent), got ${result.findings.length}`);
   for (const finding of result.findings) {
-    assert.match(finding.rule, /^probe:/, `a probe finding must carry a probe-sourced id, got ${finding.rule}`);
+    // Probe-sourced findings have probe:* ids; browser-dependent registry rules have their own ids.
+    const isProbeId = finding.rule.startsWith('probe:');
+    const isBrowserDependentId = BROWSER_DEPENDENT_FIRED_IDS.includes(finding.rule);
+    assert.ok(isProbeId || isBrowserDependentId, `finding must carry a probe-sourced id or a browser-dependent registry id, got ${finding.rule}`);
     assert.equal(finding.source, 'browser', `${finding.rule}: must be marked browser-sourced`);
     assert.deepEqual(finding.viewport, [1280, 800], `${finding.rule}: must cite the run's viewport`);
     assert.equal(finding.file, asDisplayed(SLOP_RUN), `${finding.rule}: must cite the probe file`);
@@ -142,10 +158,10 @@ test('a probe-only slop run exits 2 with browser-sourced findings (--json)', () 
     assert.ok(['noticeable', 'minor'].includes(finding.severity), `${finding.rule}: severity ${finding.severity} is not one the registry uses`);
   }
   const ids = [...new Set(result.findings.map((finding) => finding.rule))].sort();
-  assert.deepEqual(ids, [...SLOP_FIRED_IDS].sort());
+  assert.deepEqual(ids, [...ALL_SLOP_FIRED_IDS].sort());
   // The two rows this run cannot trip stay silent, and the evidence rides:
   assert.ok(result.findings.some((f) => f.rule === 'probe:page-overflow' && /120px wider than the 1280px viewport/.test(f.message)));
-  assert.ok(result.findings.some((f) => f.rule === 'probe:low-contrast' && f.snippet.includes('2.96') === false && /2\.96:1/.test(f.message)));
+  assert.ok(result.findings.some((f) => (f.rule === 'probe:low-contrast' || f.rule === 'low-contrast') && f.snippet.includes('2.96') === false && /2\.96:1/.test(f.message)));
 });
 
 test('a probe-only clean run exits 0 with no findings (--json)', () => {
@@ -169,7 +185,8 @@ test('SARIF marks probe findings browser-sourced and declares their ids in the d
     assert.equal(sarif.version, '2.1.0');
     const [invocation] = sarif.runs[0].invocations;
     assert.equal(invocation.executionSuccessful, true, 'a findings run is a successful invocation, like a code scan with findings');
-    assert.equal(sarif.runs[0].results.length, 16);
+    // 16 probe:* findings + 6 browser-dependent registry rules = 22 total.
+    assert.equal(sarif.runs[0].results.length, 22);
     for (const result of sarif.runs[0].results) {
       assert.equal(result.properties.source, 'browser', `${result.ruleId}: the log must mark it browser-sourced`);
       assert.deepEqual(result.properties.viewport, [1280, 800]);
@@ -178,6 +195,10 @@ test('SARIF marks probe findings browser-sourced and declares their ids in the d
     }
     const declared = new Set(sarif.runs[0].tool.driver.rules.map((rule) => rule.id));
     for (const id of MAPPED_IDS) {
+      assert.ok(declared.has(id), `the driver must declare ${id} for a probe run`);
+    }
+    // Browser-dependent registry rules must also be declared in the driver.
+    for (const id of BROWSER_DEPENDENT_FIRED_IDS) {
       assert.ok(declared.has(id), `the driver must declare ${id} for a probe run`);
     }
     // A probe file that is not probe output still fails the run loudly.
@@ -201,15 +222,17 @@ test('a merged run carries code findings and probe findings in one result', () =
   const codeFindings = result.findings.filter((finding) => finding.source === undefined);
   const probeFindings = result.findings.filter((finding) => finding.source === 'browser');
   assert.ok(codeFindings.length > 0, 'the code scan found nothing: the fixture is a slop fixture');
-  assert.equal(codeFindings.length, result.findings.length - 16, 'the probe contributed exactly its 16 findings');
+  // 16 probe:* + 6 browser-dependent registry rules = 22 probe-sourced findings.
+  assert.equal(codeFindings.length, result.findings.length - 22, 'the probe contributed exactly its 22 findings');
   for (const finding of codeFindings) {
     assert.equal(finding.viewport, undefined, 'a code finding cites no viewport');
     assert.doesNotMatch(finding.rule, /^probe:/);
   }
-  assert.equal(probeFindings.length, 16);
+  assert.equal(probeFindings.length, 22);
   // One exit code covers both kinds, through the same severity test.
   assert.ok(result.findings.some((finding) => finding.rule === 'all-caps-body'));
   assert.ok(result.findings.some((finding) => finding.rule === 'probe:unnamed-control'));
+  assert.ok(result.findings.some((finding) => finding.rule === 'low-contrast'));
 });
 
 // ---------- 5. files that are not probe output ----------
@@ -396,8 +419,8 @@ test('probe finding suppressed by CLI --ignore exits 0', () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'tastecheck-probe-ignore-'));
   try {
     write(dir, 'package.json', WEB_PKG);
-    // Suppress all probe findings from the slop run
-    const allProbeIds = MAPPED_IDS.join(',');
+    // Suppress all probe findings (probe:* + browser-dependent registry rules) from the slop run
+    const allProbeIds = ALL_SLOP_FIRED_IDS.join(',');
     const run = runCli(['detect', '--probe-file', SLOP_RUN, dir, '--ignore', allProbeIds, '--json']);
     assert.equal(run.status, 0, run.stderr);
     const result = jsonOf(run);
@@ -410,7 +433,7 @@ test('probe finding suppressed by CLI --ignore exits 0', () => {
 test('probe finding suppressed by config ignoreRules exits 0', () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'tastecheck-probe-config-'));
   try {
-    write(dir, '.tastecheck/config.json', '{ "ignoreRules": [' + MAPPED_IDS.map(id => '"' + id + '"').join(',') + '] }\n');
+    write(dir, '.tastecheck/config.json', '{ "ignoreRules": [' + ALL_SLOP_FIRED_IDS.map(id => '"' + id + '"').join(',') + '] }\n');
     write(dir, 'package.json', WEB_PKG);
     const run = runCli(['detect', '--probe-file', SLOP_RUN, dir, '--json']);
     assert.equal(run.status, 0, run.stderr);
@@ -491,7 +514,7 @@ test('combined code + probe findings with waivers on both', () => {
   try {
     // Code has all-caps-body finding, probe has all probe findings
     write(dir, 'src/Note.tsx', CLEAN_COMPONENT(true));
-    write(dir, '.tastecheck/config.json', '{ "ignoreRules": ["all-caps-body", ' + MAPPED_IDS.map(id => '"' + id + '"').join(',') + '] }\n');
+    write(dir, '.tastecheck/config.json', '{ "ignoreRules": ["all-caps-body", ' + ALL_SLOP_FIRED_IDS.map(id => '"' + id + '"').join(',') + '] }\n');
     write(dir, 'package.json', WEB_PKG);
     const run = runCli(['detect', '--probe-file', SLOP_RUN, dir, '--json']);
     assert.equal(run.status, 0, run.stderr);
@@ -499,8 +522,10 @@ test('combined code + probe findings with waivers on both', () => {
     // Both should be suppressed
     const codeSuppressed = result.findings.some((f) => f.rule === 'all-caps-body');
     const probeSuppressed = result.findings.some((f) => f.rule === 'probe:unnamed-control');
+    const browserDepSuppressed = result.findings.some((f) => f.rule === 'low-contrast');
     assert.equal(codeSuppressed, false, 'all-caps-body should be suppressed');
     assert.equal(probeSuppressed, false, 'probe:unnamed-control should be suppressed');
+    assert.equal(browserDepSuppressed, false, 'low-contrast should be suppressed');
     // All findings should be suppressed
     assert.equal(result.findings.length, 0, 'all findings should be suppressed');
   } finally {
@@ -549,19 +574,19 @@ test('--report-unused-ignores detects live probe waiver (exits 0 when combined w
 test('SARIF includes suppressed probe findings as absent from results', () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'tastecheck-probe-sarif-suppress-'));
   try {
-    write(dir, '.tastecheck/config.json', '{ "ignoreRules": [' + MAPPED_IDS.map(id => '"' + id + '"').join(',') + '] }\n');
+    write(dir, '.tastecheck/config.json', '{ "ignoreRules": [' + ALL_SLOP_FIRED_IDS.map(id => '"' + id + '"').join(',') + '] }\n');
     write(dir, 'package.json', WEB_PKG);
     const log = path.join(dir, 'run.sarif');
     const run = runCli(['detect', '--probe-file', SLOP_RUN, dir, '--sarif', log]);
     assert.equal(run.status, 0, run.stderr);
     const sarif = JSON.parse(fs.readFileSync(log, 'utf8'));
     const reported = new Set(sarif.runs[0].results.map((r) => r.ruleId));
-    for (const id of MAPPED_IDS) {
+    for (const id of ALL_SLOP_FIRED_IDS) {
       assert.equal(reported.has(id), false, `suppressed probe finding ${id} should not appear in SARIF results`);
     }
     // Driver should still declare the rules
     const declared = new Set(sarif.runs[0].tool.driver.rules.map((r) => r.id));
-    for (const id of MAPPED_IDS) {
+    for (const id of ALL_SLOP_FIRED_IDS) {
       assert.ok(declared.has(id), `driver should declare ${id}`);
     }
   } finally {
@@ -574,8 +599,8 @@ test('--ignore accepts probe:* rule ids without unknown rule error', () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'tastecheck-probe-ignore-accept-'));
   try {
     write(dir, 'package.json', WEB_PKG);
-    // Should not error on unknown rule - suppress all probe findings
-    const allProbeIds = MAPPED_IDS.join(',');
+    // Should not error on unknown rule - suppress all probe findings (probe:* + browser-dependent)
+    const allProbeIds = ALL_SLOP_FIRED_IDS.join(',');
     const run = runCli(['detect', '--probe-file', SLOP_RUN, dir, '--ignore', allProbeIds, '--json']);
     assert.equal(run.status, 0, run.stderr);
     const result = jsonOf(run);
@@ -588,7 +613,7 @@ test('--ignore accepts probe:* rule ids without unknown rule error', () => {
 test('config ignoreRules accepts probe:* rule ids', () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'tastecheck-probe-config-accept-'));
   try {
-    write(dir, '.tastecheck/config.json', '{ "ignoreRules": [' + MAPPED_IDS.map(id => '"' + id + '"').join(',') + '] }\n');
+    write(dir, '.tastecheck/config.json', '{ "ignoreRules": [' + ALL_SLOP_FIRED_IDS.map(id => '"' + id + '"').join(',') + '] }\n');
     write(dir, 'package.json', WEB_PKG);
     const run = runCli(['detect', '--probe-file', SLOP_RUN, dir, '--json']);
     assert.equal(run.status, 0, run.stderr);
@@ -602,7 +627,7 @@ test('config ignoreRules accepts probe:* rule ids', () => {
 test('context waiver accepts probe:* rule ids', () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'tastecheck-probe-context-accept-'));
   try {
-    const waivers = MAPPED_IDS.map(id => `- ${id}: reason for ${id}`).join('\n');
+    const waivers = ALL_SLOP_FIRED_IDS.map(id => `- ${id}: reason for ${id}`).join('\n');
     write(dir, '.tastecheck/context.md', `# Product
 Test
 

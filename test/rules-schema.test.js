@@ -153,6 +153,12 @@ const PORT_FAMILY = {
   'design-system-color': 'native-fit',
   'design-system-radius': 'native-fit',
   'design-system-font-size': 'native-fit',
+  'broken-image': 'truthfulness',
+  'content-hidden-at-rest': 'motion',
+  'text-occlusion': 'a11y',
+  'low-contrast': 'a11y',
+  'tiny-text': 'a11y',
+  'undersized-ui-text': 'a11y',
 };
 
 // Task 3's baseline, re-asserted through the forked CLI: one row per fixture
