@@ -435,6 +435,50 @@ test('the engine\'s footer and remediation strings name the front door', () => {
   }
 });
 
+// ---------- 5. the browser-validation doc names every skip the runner can take ----------
+
+// test/browser-validation.mjs is opt-in, and its whole value is the skip
+// contract: a machine with no browser on it must see a named skip and a zero
+// exit, never a failure. reference/browser-validation.md is where that contract
+// is written down for a maintainer, so it is pinned here against the runner's
+// own source: a skip path added to the runner that no doc names is drift, the
+// same way a README count that no longer matches the registry is. The new doc
+// needs no file-list entry of its own - DOC_FILES above is derived from
+// reference/, so a file landing there is already registered in that spelling
+// check - which is why this test pins content instead of a list.
+const BROWSER_VALIDATION = path.join(REPO_ROOT, 'test', 'browser-validation.mjs');
+const BROWSER_VALIDATION_DOC = path.join(SKILL_DIR, 'reference', 'browser-validation.md');
+
+test('the browser-validation reference names every skip path the runner can take', () => {
+  assert.ok(fs.existsSync(BROWSER_VALIDATION), 'test/browser-validation.mjs must exist');
+  assert.ok(fs.existsSync(BROWSER_VALIDATION_DOC), 'skills/tastecheck/reference/browser-validation.md must exist');
+
+  const doc = read(BROWSER_VALIDATION_DOC);
+  const runner = read(BROWSER_VALIDATION);
+
+  // Every message the runner can print for a decline, read out of its own
+  // source: the skip() calls, and the one "no references yet" line it prints
+  // directly. A reworded or added message is a message this test fails on - the
+  // point is that the doc and the runner move together.
+  const messages = new Set([
+    ...[...runner.matchAll(/skip\('([^']+)'\)/g)].map((m) => m[1]),
+    ...[...runner.matchAll(/'([^']*no reference captures yet[^']*)'/g)].map((m) => m[1]),
+  ]);
+  assert.ok(messages.size >= 3, `expected the runner to carry its skip messages in skip() calls, found ${messages.size}`);
+
+  const unnamed = [...messages].filter((message) => !doc.includes(message));
+  assert.deepEqual(unnamed, [],
+    `declines test/browser-validation.mjs can take that reference/browser-validation.md does not name: ${unnamed.join(' | ')}`);
+
+  // What a contributor needs to know to run it or feed it by hand: the switch,
+  // the flag that captures, and where a hand-written reference belongs.
+  for (const fact of ['TASTECHECK_BROWSER', '--refresh', 'test/fixtures/probe/browser-reference']) {
+    assert.ok(doc.includes(fact), `reference/browser-validation.md must name ${fact}`);
+  }
+
+  console.log(`reference/browser-validation.md names all ${messages.size} skip paths of test/browser-validation.mjs, the opt-in switch, --refresh and the reference directory`);
+});
+
 // ---------- 6. the unimplemented inventory: code-level vs browser-dependent ----------
 
 // Task V2-2: the rule inventory, codified. Every unimplemented stub is classified

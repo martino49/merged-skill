@@ -9,12 +9,13 @@
 //
 // The contract, which is the one thing that must never break:
 //
-//   TASTECHECK_BROWSER unset   -> "browser validation skipped (TASTECHECK_BROWSER not set)"   exit 0
-//   playwright not resolvable  -> "browser validation skipped (playwright not installed)"     exit 0
-//   no references, no --refresh-> "no reference captures yet — run --refresh with a browser"  exit 0
+//   TASTECHECK_BROWSER unset   -> "browser validation skipped (TASTECHECK_BROWSER not set)"        exit 0
+//   playwright not resolvable  -> "browser validation skipped (playwright not installed)"          exit 0
+//   no browser who will launch-> "browser validation skipped (playwright browser not available)"  exit 0
+//   no references, no --refresh-> "no reference captures yet — run --refresh with a browser"      exit 0
 //
-// Neither skip writes anything, and neither is a failure: a contributor with
-// no browser on the machine gets the same green as one with it. Playwright is
+// Every skip writes nothing, and every skip is a pass: a contributor with no
+// browser on the machine gets the same green as one with it. Playwright is
 // resolved dynamically below and never appears in package.json - this repo has
 // zero dependencies and `npm test` must pass with no node_modules present.
 //
@@ -77,6 +78,19 @@ const skip = (message) => {
   process.exitCode = 0;
 };
 
+// What "the browser will not run here" reads like in an error Playwright
+// throws. Playwright codes none of these, so the markers are its own wording,
+// and they are used only around the page work: there a probe error or a page
+// file that is missing is a real failure that must stay one. The launch below
+// does not need them - `chromium.launch()` takes no options, so nothing in this
+// file can cause it to fail and every refusal is the machine's answer.
+const BROWSER_WENT_AWAY = /has been closed|Target closed|Browser closed|browser process|Disconnected|crash/i;
+
+// Line one of an error's message: Playwright prints its "executable doesn't
+// exist" reason as a multi-line banner in which the useful sentence is the
+// first one, and a maintainer reading the skip wants that line.
+const firstLine = (err) => String((err && err.message) || err).split('\n')[0].trim();
+
 // A key "carries entries" when it holds something a reader would act on: a
 // non-empty array, a non-zero count, a non-empty string, a non-empty object.
 // `viewport: [1280, 800]` carries entries; `clipped: []` and `imgNoAlt: 0` do
@@ -135,7 +149,7 @@ async function main() {
   try {
     ({ chromium } = await import('playwright'));
   } catch {
-    // Not installed, or installed without a browser: the same clean skip.
+    // The package itself is missing.
     skip('browser validation skipped (playwright not installed)');
     return;
   }
@@ -151,7 +165,20 @@ async function main() {
     }
   }
 
-  const browser = await chromium.launch();
+  // The package resolved but the browser may not: a `npm i -D playwright`
+  // without the browser download leaves exactly this state, and the same
+  // population as no browser at all is the same clean skip. Every launch
+  // refusal is environmental here, because `chromium.launch()` is called with
+  // no options and nothing in this file can make it fail.
+  let browser;
+  try {
+    browser = await chromium.launch();
+  } catch (err) {
+    skip('browser validation skipped (playwright browser not available)');
+    console.log(`  chromium.launch() failed: ${firstLine(err)}`);
+    return;
+  }
+
   const captures = {};
   const failures = [];
   try {
@@ -180,8 +207,19 @@ async function main() {
       }
     }
     await page.close();
+  } catch (err) {
+    // The browser died mid-run: no usable browser here either, so the same
+    // skip, with the reason on its own line. Anything else rethrows, because a
+    // probe error or a page file that is missing is a failure this file owns.
+    if (!BROWSER_WENT_AWAY.test(firstLine(err))) throw err;
+    skip('browser validation skipped (playwright browser not available)');
+    console.log(`  the browser went away mid-run: ${firstLine(err)}`);
+    return;
   } finally {
-    await browser.close();
+    // A browser that already died closes with a refusal of its own: this run
+    // has nothing to say about that, and an unhandled rejection here would
+    // turn a clean skip into an exit 1.
+    await browser.close().catch(() => {});
   }
 
   if (refresh) {

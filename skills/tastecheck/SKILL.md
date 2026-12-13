@@ -47,6 +47,8 @@ Each verb runs only the steps it needs:
 11. **Verify.** Re-render the changed screens at every size, appearance, and text size the product supports. Tap or tab through every changed control. Contrast, computed size, occlusion, and layout at a real viewport cannot be read from code, so re-rendering is the check for them, and [reference/limits.md](reference/limits.md) says what to mark when you cannot run it. Run the detector again on the changed files and check the wiring record: anything gone is restored or put under Ask first with the reason, never dropped silently. Then get a fresh look: give a fresh context only the after screenshots and the product's one-line description, and ask whether they could belong to another product and what reads as generated. Act on what it finds. State plainly what you could not check.
 12. **Record the visit.** Save the report to `<project>/.tastecheck/visits/<YYYY-MM-DD-HHmm>-<scope>.md` unless the context file says visits are off. Mention the path in one line.
 
+For whoever maintains this skill rather than uses it: [reference/browser-validation.md](reference/browser-validation.md) is the contract of the probe's own browser validation - the opt-in run, every path it skips, and the manual route for a contributor with no Playwright.
+
 ## The short list
 
 The full catalog, with rule ids, is the engine's registry: `node <skill-dir>/scripts/cli.js list-rules --all`. The ones that matter most:
