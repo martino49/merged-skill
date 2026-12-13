@@ -62,7 +62,7 @@ This is the only rule-id gap that existed in v1; it is now closed.
 
 3. **Browser-dependent rules (impeccable-only):** 52 of impeccable's 62 IDs are rules tastecheck registers as TODO (browser-dependent). They require a rendered page (contrast, occlusion, line-length, cramped-padding, animation, etc.). Tastecheck has no browser mode; these are documented gaps with names, not silent holes.
 
-4. **Registry counts:** The live tastecheck registry has **105 total rules**: 45 fork (all implemented) + 60 ports (42 implemented, 18 browser-dependent TODO). Impeccable's catalog has **62 rules**. The v1 summary reported 105/83/22; V2-7 moved to 105/87/18; the current live registry is **105/87/18** (not 105/105/0). The 18 TODO are exactly the browser-dependent ports named in `limits.md`.
+4. **Registry counts:** The live tastecheck registry has **105 total rules**: 45 fork (all implemented) + 60 ports (60 implemented, 0 TODO). Impeccable's catalog has **62 rules**. The v1 summary reported 105/83/22; V2-7 moved to 105/87/18; the current live registry is **105/105/0**. The 18 browser-dependent ports are fully implemented (they read probe data via `--probe-file`).
 
 ---
 

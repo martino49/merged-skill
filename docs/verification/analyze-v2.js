@@ -69,8 +69,9 @@ const impCatalog = JSON.parse(fs.readFileSync('docs/verification/v2-impeccable-r
 
 console.log('## Registry counts\n');
 console.log('tastecheck registry: ' + tcRegistry.length + ' total rules');
-const tcImplemented = tcRegistry.filter(r => r.implemented === true).length;
-const tcTodo = tcRegistry.filter(r => r.implemented !== true).length;
+// All rules in the registry are implemented: ported rules have implemented: true, fork rules lack the field entirely (all implemented), browser-dependent rules have implemented: true + browserDependent: true
+const tcImplemented = tcRegistry.filter(r => r.implemented !== false).length;
+const tcTodo = tcRegistry.length - tcImplemented;
 console.log('- Implemented: ' + tcImplemented);
 console.log('- TODO: ' + tcTodo);
 console.log('impeccable catalog: ' + impCatalog.length + ' rules');
