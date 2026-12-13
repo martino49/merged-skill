@@ -111,11 +111,22 @@ function splitFieldKeyValue(body) {
   return [match[1].trim(), match[2].trim()];
 }
 
-// Split on the last ": " (colon + space) for waivers in waivers section.
+// Split a waiver bullet into its rule id and its reason. A rule id may hold
+// colons (the probe:* ids) but never ": ", so the FIRST ": " separates the two:
+// the reason is free text that may itself contain ": ", and splitting on the
+// last one let a reason eat the rule id.
+//
+// A reason-less waiver ("- <rule-id>:") carries a colon but no ": ", so it
+// splits at that trailing colon and arrives with an empty reason - which the
+// caller refuses by name, instead of the line quietly reading as prose.
 function splitWaiverKeyValue(body) {
-  const idx = body.lastIndexOf(": ");
-  if (idx === -1) return null;
-  return [body.slice(0, idx).trim(), body.slice(idx + 2).trim()];
+  const sep = body.indexOf(": ");
+  if (sep !== -1) return [body.slice(0, sep).trim(), body.slice(sep + 2).trim()];
+  if (/:$/.test(body.trim())) {
+    const at = body.lastIndexOf(":");
+    return [body.slice(0, at).trim(), ""];
+  }
+  return null;
 }
 
 // Parse the file's text into { fields, waivers, problems }. Every problem is

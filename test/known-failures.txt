@@ -2,11 +2,13 @@
 #
 # Why this file exists
 #
-#   These are the two pre-existing failures in test/context.test.js, both about
-#   waiver reasons (see the V2-10 review): the waiver parser splits a
-#   `- <rule-id>: <reason>` line on the LAST ": ", so a reason that itself
-#   contains ": " mis-parses the rule id. They were carried over from v2 rather
-#   than fixed inside a v2 task, and task V3-3 of the v3 plan pays them off.
+#   Two pre-existing failures in test/context.test.js, both about waiver reasons
+#   (see the V2-10 review): the waiver parser split a `- <rule-id>: <reason>`
+#   line on the LAST ": ", so a reason containing ": " mis-parsed the rule id,
+#   and a reason-less waiver read as prose instead of being refused. They were
+#   carried over from v2 rather than fixed inside a v2 task; task V3-3 fixed the
+#   split and emptied this file, so the suite is now green and the gate is plain
+#   `npm test`.
 #
 # What this file is for
 #
@@ -16,13 +18,12 @@
 #   exits 1, and a pinned test that starts passing exits 1 too. Pinning by name
 #   rather than by count is what makes that possible.
 #
-# When these are fixed
+# When a failure appears
 #
-#   Delete the line for each test that now passes and leave the header behind.
-#   With no names left the script prints `baseline: 0 known failure(s), 0 new`
-#   and the gate becomes plain `npm test`. A pin list that stays non-empty after
-#   the tests pass is debt that got comfortable - the script fails on purpose to
-#   stop that.
+#   Pin it here by name - one full failing test name per line - the same way
+#   the two above were pinned, and delete its line when it is fixed. With no
+#   names left the script prints `baseline: 0 known failure(s), 0 new` and the
+#   gate is plain `npm test`. A pin list that stays non-empty after the tests
+#   pass is debt that got comfortable - the script fails on purpose to stop that.
 
-a waiver with no reason is refused, naming the rule
-the CLI refuses a reason-less waiver, naming the rule
+# (no names: v3-3 paid the two waiver failures off and the suite is green)
