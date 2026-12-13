@@ -12,6 +12,8 @@
 //   tastecheck detect [paths...] [--json | --sarif [file.sarif]]
 //       [--fail-on critical|noticeable|minor] [--platform mobile|web|universal]
 //       [--ignore rule,rule] [--include-tests] [--report-unused-ignores]
+//       [--probe-file result.json]
+//   tastecheck probe           (prints the browser-injectable snippet + protocol)
 //   tastecheck record [paths...] [--check] [--file <path>] [--json]
 //   tastecheck hook            (the host pipes the edit it just made in on stdin)
 //   tastecheck list-rules [--all | --include-ports] [--json]
@@ -29,6 +31,7 @@
 // implemented ports is a dynamic import.
 
 const path = require("path");
+const fs = require("fs");
 
 const ENGINE_DIR = path.join(__dirname, "engine");
 const detect = require(path.join(ENGINE_DIR, "detect.js"));
@@ -40,6 +43,9 @@ const USAGE = `Usage: tastecheck <command> [options]
 Commands:
   detect [paths...]    scan source files for generated-looking UI and
                         website-in-a-phone patterns (the detector)
+  probe                print the browser-injectable DOM-probe snippet and
+                        the protocol for running it (no browser is launched,
+                        nothing is scanned)
   record [paths...]    snapshot the project's wiring before a treatment
                         (--check compares after it)
   hook                 check one edited file, for the edit hook: the host
@@ -48,7 +54,8 @@ Commands:
 
 Run \`tastecheck <command> --help\` for a command's own options.
 Common detect options: --json, --sarif [file], --fail-on <severity>,
---platform <mobile|web|universal>, --ignore <rules>, --report-unused-ignores.
+--platform <mobile|web|universal>, --ignore <rules>, --report-unused-ignores,
+--probe-file <result.json>.
 Exit codes: 0 clean, 1 unscanable target, 2 findings at or above --fail-on.`;
 
 // The scan an embedder calls: the same scan the detect command runs, with the
@@ -59,11 +66,58 @@ async function scanWithPorts(targets, options = {}) {
   return detect.scan(targets, { ...options, portRules });
 }
 
+// The probe command (Task V2-9): print the browser-injectable snippet and the
+// protocol for running it. No browser is launched and nothing is scanned - the
+// probe is opt-in and runs wherever the page is already open: agent browser
+// tools, the DevTools console, or a manual paste. The snippet is read from the
+// engine's own probe.js, so what a session pastes can never drift from what
+// detect --probe-file validates against. reference/rendered.md carries the
+// full protocol.
+function probeCommand() {
+  const snippet = fs.readFileSync(path.join(ENGINE_DIR, "probe.js"), "utf8");
+  console.log(`The rendered-page probe: one pass over a live page, one JSON result.
+
+No browser is launched and nothing is scanned here. The probe runs wherever the
+page is already open - agent browser tools, the DevTools console, a manual
+paste - reads the page, and changes nothing. A hit is a lead: confirm it on the
+screen. The full protocol is reference/rendered.md; the short version:
+
+  1. One run, one JSON: light mode at 375, 768, 1280 and 1920 px wide, then a
+     dark-mode second run at each width, plus 200% zoom on the screen that
+     holds the main action. Name each file for its run, e.g. home-375-light.json.
+  2. Paste the snippet below into the console. It defines
+     window.tastecheckProbe(options) and touches nothing else.
+  3. Run it and copy the JSON:
+
+       copy(window.tastecheckProbe({ vocab: ["your-project-words"] }))
+
+     options: root       CSS selector to measure (default: the open dialog,
+                         else the body)
+              vocab      project words that must not appear in the copy
+              minTarget  smallest pointer target in px (default 24)
+  4. Feed each run back through the detector:
+
+       tastecheck detect --probe-file home-375-light.json
+
+     Probe findings come back first-class: same shape, same --json and SARIF
+     emitters, same exit codes (findings -> 2), each marked browser-sourced
+     and citing the run's viewport. Pass source paths alongside --probe-file
+     to scan code and page in one run.
+
+--- the snippet (paste as-is) ---
+
+${snippet}
+--- end of snippet ---`);
+  return 0;
+}
+
 async function dispatch(argv) {
   const [command, ...rest] = argv;
   switch (command) {
     case "detect":
       return detect.main(rest);
+    case "probe":
+      return probeCommand();
     case "record":
       return record.main(rest);
     case "list-rules":

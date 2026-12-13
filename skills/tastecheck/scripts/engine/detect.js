@@ -22,6 +22,18 @@ const { loadContext } = require(path.join(__dirname, "context.js"));
 // ramp), and a malformed one throws, which main() reports as an error exit.
 const { loadDesign } = require(path.join(__dirname, "design.js"));
 
+// A captured DOM-probe run (Task V2-9), read and validated by probe-findings.js
+// next to this file. `--probe-file` folds one run's findings into the output as
+// first-class findings - same shape, same emitters, same exit-code decision -
+// each marked browser-sourced. The probe key to id mapping lives there and is
+// documented in reference/rendered.md; the registry and its 18 browser-dependent
+// stubs are untouched by it.
+const {
+  readProbeResult,
+  probeFindings,
+  probeRuleRecords,
+} = require(path.join(__dirname, "probe-findings.js"));
+
 const VERSION = 1;
 // The package version that --version prints. The skill folder ships on its own, without the root package.json, so
 // it keeps its own copy; a test checks that it matches package.json.
@@ -8002,14 +8014,20 @@ function formatText(result) {
   const { findings, filesScanned } = result;
   const out = [];
   if (findings.length === 0) {
-    out.push(filesScanned === 0 && result.message
-      ? result.message
-      : `tastecheck found nothing in ${counted(filesScanned, "file")}. Suspicious, but fine.`);
+    if (result.probeFile && filesScanned === 0) {
+      out.push(`The probe run ${result.probeFile} found nothing. A hit is a lead: run the other widths, the dark-mode second run and 200% zoom before calling the page clean.`);
+    } else {
+      out.push(filesScanned === 0 && result.message
+        ? result.message
+        : `tastecheck found nothing in ${counted(filesScanned, "file")}. Suspicious, but fine.`);
+    }
   } else {
     const count = (s) => findings.filter((f) => f.severity === s).length;
     const files = new Set(findings.map((f) => f.file)).size;
     const parts = ["critical", "noticeable", "minor"].filter((s) => count(s)).map((s) => `${count(s)} ${s}`);
-    out.push(`${counted(findings.length, "finding")} in ${files} of ${counted(filesScanned, "file")} (${parts.join(", ")})`);
+    out.push(result.probeFile && filesScanned === 0
+      ? `${counted(findings.length, "finding")} from the probe run ${result.probeFile} (${parts.join(", ")})`
+      : `${counted(findings.length, "finding")} in ${files} of ${counted(filesScanned, "file")} (${parts.join(", ")})`);
     const sorted = findings.slice().sort((a, b) => byCode(a.file, b.file) || a.line - b.line);
     const longestLine = new Map();
     for (const f of sorted) longestLine.set(f.file, Math.max(longestLine.get(f.file) || 0, String(f.line).length));
@@ -8028,7 +8046,16 @@ function formatText(result) {
     const n = result.skipped.length;
     out.push(`Skipped ${counted(n, "file")} over ${MAX_FILE_CHARS.toLocaleString("en-US")} characters: ${result.skipped.join(", ")}`);
   }
-  out.push("Static checks only. Nothing was run, profiled, or tapped. A clean scan is not a clean bill of health.");
+  // The footer says what produced the findings: a probe run's findings came
+  // off one rendered page and are leads, not verdicts; a source scan's are
+  // static reads and prove nothing about the running product. A merged run
+  // says both.
+  if (result.probeFile) {
+    out.push("Probe findings are browser-sourced leads off one rendered run. A hit is a lead: confirm it on the screen.");
+  }
+  if (filesScanned > 0 || !result.probeFile) {
+    out.push("Static checks only. Nothing was run, profiled, or tapped. A clean scan is not a clean bill of health.");
+  }
   return out.join("\n");
 }
 
@@ -8080,7 +8107,7 @@ function toSarif(result, registry = rules, audit = null) {
     message: { text: "Could not read this file. The scan is incomplete." },
     locations: [{ physicalLocation: { artifactLocation: { uri: sarifUri(file) } } }],
   }));
-  if (result.filesScanned === 0 && !result.unreadable.length) {
+  if (result.filesScanned === 0 && !result.unreadable.length && result.message) {
     notifications.push({ level: "error", message: { text: result.message } });
   }
   if (audit && audit.refused) {
@@ -8138,17 +8165,23 @@ function toSarif(result, registry = rules, audit = null) {
             region: { startLine: f.line, snippet: { text: f.snippet } },
           },
         }],
+        // A probe finding (Task V2-9) marks itself in the log the same way it
+        // does in --json: browser-sourced, with the run's viewport cited.
+        ...(f.source === "browser" ? { properties: { source: f.source, viewport: f.viewport } } : {}),
       })),
     }],
   }, null, 2);
 }
 
-const USAGE = `Usage: tastecheck detect [paths...] [--json | --sarif [file.sarif]] [--platform mobile|web|universal] [--fail-on critical|noticeable|minor] [--ignore rule,rule] [--include-tests] [--report-unused-ignores] [--list-rules] [-v | --version]
+const USAGE = `Usage: tastecheck detect [paths...] [--json | --sarif [file.sarif]] [--platform mobile|web|universal] [--fail-on critical|noticeable|minor] [--ignore rule,rule] [--include-tests] [--report-unused-ignores] [--probe-file result.json] [--list-rules] [-v | --version]
 
 Scans mobile and web source for generated-looking UI, website-in-a-phone patterns,
 and accessibility and motion defaults. The platform comes from the nearest
 package.json; --platform overrides it.
 --sarif prints SARIF 2.1.0 for GitHub code scanning, or writes it to the .sarif or .json file named after it.
+--probe-file folds one captured DOM-probe run (tastecheck probe prints the
+snippet and the protocol) into the findings, each marked browser-sourced; pass
+paths too to scan source alongside it.
 Exit code: 0 clean, 2 findings at or above --fail-on (default minor), 1 error.
 --report-unused-ignores also fails the run: exit 2 on a waiver that no longer swallows any finding, exit 1 on an inline ignore with no reason.
 Silence one line with a comment: tastecheck-ignore <rule-id>: <reason>
@@ -8185,6 +8218,9 @@ async function main(argv) {
   const includeTests = args.includes("--include-tests");
   let platform = null;
   let failOn = "minor";
+  // The captured DOM-probe run to fold in (Task V2-9), or null for a plain
+  // source scan.
+  let probeFile = null;
   // The ignore audit (Task 11) is off by default: it re-runs every waived
   // rule's matcher once per file, which an ordinary scan has no reason to pay.
   const reportUnusedIgnores = args.includes("--report-unused-ignores");
@@ -8237,6 +8273,15 @@ async function main(argv) {
       sarifSeen = true;
       const value = args[i + 1];
       if (value && !value.startsWith("--") && /\.(sarif|json)$/i.test(value)) sarifFile = args[++i];
+    } else if (a === "--probe-file") {
+      // One captured probe run's JSON (Task V2-9). Unlike --sarif, the value
+      // is required: a missing one is bad input, named here.
+      const value = args[++i];
+      if (!value || value.startsWith("--")) {
+        console.error("Missing value for --probe-file. Pass the path to one probe run's JSON result.");
+        return 1;
+      }
+      probeFile = value;
     } else if (!a.startsWith("-")) targets.push(a);
     // The flags with no value: --json and --include-tests switch output on,
     // --report-unused-ignores switches the waiver audit on (read from argv
@@ -8256,12 +8301,34 @@ async function main(argv) {
   }
   let result;
   try {
-    result = scan(targets.length ? targets : ["."], { includeTests, ignoreRules, platform, portRules, reportUnusedIgnores });
+    // The captured probe run, validated before anything is scanned: a file
+    // that is not probe output throws here, and the catch reports it as bad
+    // input (exit 1) naming the file and the problem - the same rule a broken
+    // waiver or design file follows.
+    let probeFinds = [];
+    if (probeFile) probeFinds = probeFindings(readProbeResult(probeFile), probeFile);
+    if (probeFile && targets.length === 0) {
+      // A probe-only run: no source is read, so there is no scan to fold
+      // into and the "checked nothing" guard below must not fire. The result
+      // keeps the same shape a scan returns, with the probe file named so
+      // the emitters can say what the findings came from.
+      result = { version: VERSION, filesScanned: 0, unreadable: [], skipped: [], findings: probeFinds, probeFile };
+    } else {
+      result = scan(targets.length ? targets : ["."], { includeTests, ignoreRules, platform, portRules, reportUnusedIgnores });
+      if (probeFile) {
+        // Probe findings join the code findings: pushed after them, sorted
+        // for display by the emitters, exit-coded by the same severity test
+        // at the bottom of main(). They cite the probe file, not a source
+        // line, and carry source "browser" plus the run's viewport.
+        result.findings.push(...probeFinds);
+        result.probeFile = probeFile;
+      }
+    }
   } catch (err) {
     console.error(err.message);
     return 1;
   }
-  if (result.filesScanned === 0 && !json && !sarif && !result.unreadable.length) {
+  if (!probeFile && result.filesScanned === 0 && !json && !sarif && !result.unreadable.length) {
     console.error(result.message);
     return 1;
   }
@@ -8277,7 +8344,10 @@ async function main(argv) {
   if (sarif) {
     // The log declares the registry the scan ran: fork rules plus the
     // implemented ports, so a ported rule's result resolves in the driver.
-    const text = toSarif(result, portRules.length ? rules.concat(portRules) : rules, auditVerdict);
+    // A probe run's ids are not registry rules, so they are declared the same
+    // way from the mapping table when the run carried a probe file.
+    const registry = portRules.length ? rules.concat(portRules) : rules;
+    const text = toSarif(result, probeFile ? registry.concat(probeRuleRecords()) : registry, auditVerdict);
     if (sarifFile) {
       const temp = `${sarifFile}.${process.pid}.tmp`;
       try {
@@ -8296,7 +8366,10 @@ async function main(argv) {
     console.error(`Could not read ${result.unreadable.length} file(s): ${result.unreadable.join(", ")}. The scan is incomplete.`);
     return 1;
   }
-  if (result.filesScanned === 0) {
+  // A probe-only run reads no source, so the "checked nothing" guard is about
+  // the code scan only; a probe file that failed validation already exited 1
+  // in the catch above.
+  if (!probeFile && result.filesScanned === 0) {
     console.error(result.message);
     return 1;
   }
