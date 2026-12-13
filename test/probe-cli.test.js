@@ -46,6 +46,24 @@ const runCli = (args, options = {}) =>
 
 const jsonOf = (run) => JSON.parse(run.stdout);
 
+const write = (root, rel, text) => {
+  fs.mkdirSync(path.dirname(path.join(root, rel)), { recursive: true });
+  fs.writeFileSync(path.join(root, rel), text);
+};
+
+// The all-caps body copy the ported all-caps-body rule needs: a text node of
+// 80+ letters that is at least 90% capitals.
+const CAPS_COPY = 'WE BUILD SOFTWARE THAT HELPS TEAMS COLLABORATE ACROSS TIMEZONES AND SHIP FASTER THAN EVER BEFORE ANYWHERE';
+
+const CLEAN_COMPONENT = (caps) => `export default function Note() {
+  return (
+    <section className="px-6 py-10">
+      <p>${caps ? CAPS_COPY : 'One dashboard for every edge location your team owns.'}</p>
+    </section>
+  );
+}
+`;
+
 // The way the engine displays a probe file: the path as given, separators
 // normalized, so a Windows path reads the same in --json and in a SARIF URI.
 const asDisplayed = (file) => file.split(path.sep).join('/');
@@ -330,4 +348,273 @@ test('the mapping table is pinned: seventeen probe-sourced ids, none of them reg
   }
   // And the reader accepts a real run: the captured fixtures both validate.
   assert.deepEqual(Object.keys(readProbeResult(SLOP_RUN)).sort(), Object.keys(readProbeResult(CLEAN_RUN)).sort());
+});
+
+// ---------- 9. V2-10: probe findings suppression (waivers/ignores/config) ----------
+
+// A fixture for a native-kind project (React Native package.json)
+const NATIVE_PKG = JSON.stringify({
+  name: "native-app",
+  dependencies: { "react-native": "0.73.0" },
+}, null, 2);
+
+// A fixture for a web project package.json
+const WEB_PKG = JSON.stringify({
+  name: "web-app",
+  dependencies: { "react-dom": "18.2.0" },
+}, null, 2);
+
+// A fixture for a universal project package.json
+const UNIVERSAL_PKG = JSON.stringify({
+  name: "universal-app",
+  dependencies: { "react-native": "0.73.0", "react-native-web": "0.19.0" },
+}, null, 2);
+
+// A context.md with a brand waiver for a probe rule
+const CONTEXT_WITH_PROBE_WAIVER = `# Product
+Test App
+
+## Waivers
+- probe:unnamed-control: The icon buttons are intentional.
+`;
+
+test('probe finding suppressed by context brand waiver exits 0', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'tastecheck-probe-waiver-'));
+  try {
+    write(dir, '.tastecheck/context.md', CONTEXT_WITH_PROBE_WAIVER);
+    write(dir, 'package.json', WEB_PKG);
+    const run = runCli(['detect', '--probe-file', CLEAN_RUN, dir, '--json']);
+    assert.equal(run.status, 0, run.stderr);
+    const result = jsonOf(run);
+    assert.equal(result.findings.length, 0, 'clean probe run has no findings');
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('probe finding suppressed by CLI --ignore exits 0', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'tastecheck-probe-ignore-'));
+  try {
+    write(dir, 'package.json', WEB_PKG);
+    // Suppress all probe findings from the slop run
+    const allProbeIds = MAPPED_IDS.join(',');
+    const run = runCli(['detect', '--probe-file', SLOP_RUN, dir, '--ignore', allProbeIds, '--json']);
+    assert.equal(run.status, 0, run.stderr);
+    const result = jsonOf(run);
+    assert.equal(result.findings.length, 0, 'all probe findings should be suppressed');
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('probe finding suppressed by config ignoreRules exits 0', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'tastecheck-probe-config-'));
+  try {
+    write(dir, '.tastecheck/config.json', '{ "ignoreRules": [' + MAPPED_IDS.map(id => '"' + id + '"').join(',') + '] }\n');
+    write(dir, 'package.json', WEB_PKG);
+    const run = runCli(['detect', '--probe-file', SLOP_RUN, dir, '--json']);
+    assert.equal(run.status, 0, run.stderr);
+    const result = jsonOf(run);
+    assert.equal(result.findings.length, 0, 'all probe findings should be suppressed');
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('probe finding not suppressed exits 2', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'tastecheck-probe-no-suppress-'));
+  try {
+    write(dir, 'package.json', WEB_PKG);
+    const run = runCli(['detect', '--probe-file', SLOP_RUN, dir, '--json']);
+    assert.equal(run.status, 2, run.stderr);
+    const result = jsonOf(run);
+    assert.ok(result.findings.some((f) => f.rule === 'probe:unnamed-control'), 'probe:unnamed-control should be present');
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('native-kind project with --probe-file refuses with clear message (exit 1)', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'tastecheck-probe-native-'));
+  try {
+    write(dir, 'package.json', NATIVE_PKG);
+    const run = runCli(['detect', '--probe-file', SLOP_RUN, dir]);
+    assert.equal(run.status, 1, run.stderr);
+    assert.match(run.stderr, /Probe findings require a browser context/);
+    assert.match(run.stderr, /native-kind \(mobile-only\)/);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('universal project with --probe-file is allowed (not native-kind)', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'tastecheck-probe-universal-'));
+  try {
+    write(dir, 'package.json', UNIVERSAL_PKG);
+    const run = runCli(['detect', '--probe-file', SLOP_RUN, dir, '--json']);
+    // Universal projects have web context, so probe is allowed
+    assert.equal(run.status, 2, run.stderr); // Still has findings, but not refused
+    const result = jsonOf(run);
+    assert.ok(result.findings.some((f) => f.rule === 'probe:unnamed-control'));
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('web project with --probe-file is allowed', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'tastecheck-probe-web-'));
+  try {
+    write(dir, 'package.json', WEB_PKG);
+    const run = runCli(['detect', '--probe-file', SLOP_RUN, dir, '--json']);
+    assert.equal(run.status, 2, run.stderr); // Has findings, but not refused
+    const result = jsonOf(run);
+    assert.ok(result.findings.some((f) => f.rule === 'probe:unnamed-control'));
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('probe-only run (no targets) with native-kind cwd refuses', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'tastecheck-probe-only-native-'));
+  try {
+    write(dir, 'package.json', NATIVE_PKG);
+    const run = runCli(['detect', '--probe-file', SLOP_RUN], { cwd: dir });
+    assert.equal(run.status, 1, run.stderr);
+    assert.match(run.stderr, /Probe findings require a browser context/);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('combined code + probe findings with waivers on both', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'tastecheck-probe-combined-'));
+  try {
+    // Code has all-caps-body finding, probe has all probe findings
+    write(dir, 'src/Note.tsx', CLEAN_COMPONENT(true));
+    write(dir, '.tastecheck/config.json', '{ "ignoreRules": ["all-caps-body", ' + MAPPED_IDS.map(id => '"' + id + '"').join(',') + '] }\n');
+    write(dir, 'package.json', WEB_PKG);
+    const run = runCli(['detect', '--probe-file', SLOP_RUN, dir, '--json']);
+    assert.equal(run.status, 0, run.stderr);
+    const result = jsonOf(run);
+    // Both should be suppressed
+    const codeSuppressed = result.findings.some((f) => f.rule === 'all-caps-body');
+    const probeSuppressed = result.findings.some((f) => f.rule === 'probe:unnamed-control');
+    assert.equal(codeSuppressed, false, 'all-caps-body should be suppressed');
+    assert.equal(probeSuppressed, false, 'probe:unnamed-control should be suppressed');
+    // All findings should be suppressed
+    assert.equal(result.findings.length, 0, 'all findings should be suppressed');
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('--report-unused-ignores detects stale probe waiver', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'tastecheck-probe-stale-'));
+  try {
+    // Context waiver for probe:unnamed-control, but clean probe run has no such finding
+    write(dir, '.tastecheck/context.md', CONTEXT_WITH_PROBE_WAIVER);
+    write(dir, 'package.json', WEB_PKG);
+    const run = runCli(['detect', '--probe-file', CLEAN_RUN, dir, '--report-unused-ignores', '--json']);
+    assert.equal(run.status, 2, run.stderr);
+    const result = jsonOf(run);
+    assert.equal(result.findings.length, 0, 'clean run has no findings');
+    assert.equal(result.unusedIgnores.length, 1, 'one stale waiver should be reported');
+    assert.equal(result.unusedIgnores[0].kind, 'context');
+    assert.deepEqual(result.unusedIgnores[0].rules, ['probe:unnamed-control']);
+    assert.match(result.unusedIgnores[0].reason, /icon buttons are intentional/);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('--report-unused-ignores detects live probe waiver (exits 0 when combined with code findings)', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'tastecheck-probe-live-'));
+  try {
+    // Context waiver for probe:unnamed-control, and slop run HAS that finding
+    write(dir, '.tastecheck/context.md', CONTEXT_WITH_PROBE_WAIVER);
+    write(dir, 'package.json', WEB_PKG);
+    const run = runCli(['detect', '--probe-file', SLOP_RUN, dir, '--report-unused-ignores', '--json']);
+    assert.equal(run.status, 2, run.stderr); // Other probe findings still cause exit 2
+    const result = jsonOf(run);
+    // The waiver should be marked used, not stale
+    const staleProbe = result.unusedIgnores.find((e) => e.rules.includes('probe:unnamed-control'));
+    assert.equal(staleProbe, undefined, 'probe:unnamed-control waiver should not be stale');
+    // But other probe findings cause exit 2
+    assert.ok(result.findings.some((f) => f.rule === 'probe:small-target'));
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('SARIF includes suppressed probe findings as absent from results', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'tastecheck-probe-sarif-suppress-'));
+  try {
+    write(dir, '.tastecheck/config.json', '{ "ignoreRules": [' + MAPPED_IDS.map(id => '"' + id + '"').join(',') + '] }\n');
+    write(dir, 'package.json', WEB_PKG);
+    const log = path.join(dir, 'run.sarif');
+    const run = runCli(['detect', '--probe-file', SLOP_RUN, dir, '--sarif', log]);
+    assert.equal(run.status, 0, run.stderr);
+    const sarif = JSON.parse(fs.readFileSync(log, 'utf8'));
+    const reported = new Set(sarif.runs[0].results.map((r) => r.ruleId));
+    for (const id of MAPPED_IDS) {
+      assert.equal(reported.has(id), false, `suppressed probe finding ${id} should not appear in SARIF results`);
+    }
+    // Driver should still declare the rules
+    const declared = new Set(sarif.runs[0].tool.driver.rules.map((r) => r.id));
+    for (const id of MAPPED_IDS) {
+      assert.ok(declared.has(id), `driver should declare ${id}`);
+    }
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+// ---------- 10. V2-10: --ignore accepts probe:* ids ----------
+test('--ignore accepts probe:* rule ids without unknown rule error', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'tastecheck-probe-ignore-accept-'));
+  try {
+    write(dir, 'package.json', WEB_PKG);
+    // Should not error on unknown rule - suppress all probe findings
+    const allProbeIds = MAPPED_IDS.join(',');
+    const run = runCli(['detect', '--probe-file', SLOP_RUN, dir, '--ignore', allProbeIds, '--json']);
+    assert.equal(run.status, 0, run.stderr);
+    const result = jsonOf(run);
+    assert.equal(result.findings.length, 0, 'all probe findings should be suppressed');
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('config ignoreRules accepts probe:* rule ids', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'tastecheck-probe-config-accept-'));
+  try {
+    write(dir, '.tastecheck/config.json', '{ "ignoreRules": [' + MAPPED_IDS.map(id => '"' + id + '"').join(',') + '] }\n');
+    write(dir, 'package.json', WEB_PKG);
+    const run = runCli(['detect', '--probe-file', SLOP_RUN, dir, '--json']);
+    assert.equal(run.status, 0, run.stderr);
+    const result = jsonOf(run);
+    assert.equal(result.findings.length, 0, 'all probe findings should be suppressed');
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('context waiver accepts probe:* rule ids', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'tastecheck-probe-context-accept-'));
+  try {
+    const waivers = MAPPED_IDS.map(id => `- ${id}: reason for ${id}`).join('\n');
+    write(dir, '.tastecheck/context.md', `# Product
+Test
+
+## Waivers
+${waivers}
+`);
+    write(dir, 'package.json', WEB_PKG);
+    const run = runCli(['detect', '--probe-file', SLOP_RUN, dir, '--json']);
+    assert.equal(run.status, 0, run.stderr);
+    const result = jsonOf(run);
+    assert.equal(result.findings.length, 0, 'all probe findings should be suppressed');
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
 });

@@ -44,9 +44,14 @@ const FIELD_ALIASES = {
 
 const HEADING_RE = /^\s{0,3}#{1,6}\s+(.*?)\s*#*\s*$/;
 const BULLET_RE = /^\s{0,3}[-*+]\s+(.*?)\s*$/;
-// A rule id: a letter followed by letters, digits, hyphens and underscores.
-const RULE_ID_RE = /^[A-Za-z][\w-]*$/;
-const KEY_VALUE_SPLIT = /^([A-Za-z][\w\s-]*?)\s*:(.*)$/;
+// A rule id: a letter followed by letters, digits, hyphens, underscores and colons (for probe:* ids).
+const RULE_ID_RE = /^[A-Za-z][\w:-]*$/;
+// Split on the last ": " (colon + space) to allow colons in rule ids (e.g., "probe:unnamed-control: reason").
+function splitKeyValue(body) {
+  const idx = body.lastIndexOf(": ");
+  if (idx === -1) return null;
+  return [body.slice(0, idx).trim(), body.slice(idx + 2).trim()];
+}
 
 function normalizeKey(key) {
   return key.replace(/[\s_-]+/g, "").toLowerCase();
@@ -75,6 +80,42 @@ function contextFileFor(root) {
     }
   }
   return null;
+}
+
+// Probe-sourced rule ids (Task V2-10). These are not in the registry but must
+// be accepted as valid waiver targets.
+const PROBE_RULE_IDS = new Set([
+  "probe:unnamed-control",
+  "probe:small-target",
+  "probe:positive-tabindex",
+  "probe:image-no-alt",
+  "probe:heading-structure",
+  "probe:duplicate-name",
+  "probe:clickable-non-control",
+  "probe:clipped-text",
+  "probe:page-overflow",
+  "probe:color-only-meaning",
+  "probe:tooltip-inside-control",
+  "probe:tooltip-off-control",
+  "probe:tiny-text",
+  "probe:low-contrast",
+  "probe:contrast-unchecked",
+  "probe:vocab-in-copy",
+  "probe:question-in-copy",
+]);
+
+// Split on first colon (with optional whitespace) for fields.
+function splitFieldKeyValue(body) {
+  const match = body.match(/^([^:]+?)\s*:\s*(.*)$/);
+  if (!match) return null;
+  return [match[1].trim(), match[2].trim()];
+}
+
+// Split on the last ": " (colon + space) for waivers in waivers section.
+function splitWaiverKeyValue(body) {
+  const idx = body.lastIndexOf(": ");
+  if (idx === -1) return null;
+  return [body.slice(0, idx).trim(), body.slice(idx + 2).trim()];
 }
 
 // Parse the file's text into { fields, waivers, problems }. Every problem is
@@ -125,23 +166,41 @@ function parseContext(text, file, knownIds) {
     if (bullet) {
       flush();
       const body = bullet[1];
-      const kv = KEY_VALUE_SPLIT.exec(body);
-      const key = kv ? normalizeKey(kv[1]) : null;
-      const value = kv ? kv[2].trim() : "";
 
-      if (key && (inWaiversSection || knownIds.has(kv[1].trim()))) {
+      // For fields, split on first ": "; for waivers, split on last ": ".
+      // We don't know yet which it is, so try field split first (for known field aliases),
+      // then waiver split if it might be a waiver.
+      const fieldKV = splitFieldKeyValue(body);
+      const fieldKey = fieldKV ? normalizeKey(fieldKV[0]) : null;
+      const isKnownField = fieldKey && Object.prototype.hasOwnProperty.call(FIELD_ALIASES, fieldKey);
+
+      if (isKnownField) {
+        // It's a field: use field split (first ": ")
+        const value = fieldKV[1];
+        fields[FIELD_ALIASES[fieldKey]] = value;
+        if (!value) pending = FIELD_ALIASES[fieldKey];
+        continue;
+      }
+
+      // Not a known field: try waiver split (last ": ")
+      const waiverKV = splitWaiverKeyValue(body);
+      const waiverKey = waiverKV ? normalizeKey(waiverKV[0]) : null;
+      const isKnownRule = waiverKey && (knownIds.has(waiverKV[0].trim()) || PROBE_RULE_IDS.has(waiverKV[0].trim()));
+
+      if (waiverKey && (inWaiversSection || isKnownRule)) {
         // A waiver: a rule id with the reason it is waived. Outside the waivers
         // section a bullet only counts when its key is a real rule id, so prose
         // that happens to look like a bullet is never read as a waiver.
-        const ruleId = kv[1].trim();
+        const ruleId = waiverKV[0].trim();
         if (!RULE_ID_RE.test(ruleId)) {
-          problems.push(at(`waiver "${ruleId}" is not a rule id (letters, digits and hyphens).`));
+          problems.push(at(`waiver "${ruleId}" is not a rule id (letters, digits, hyphens and colons).`));
           continue;
         }
-        if (!knownIds.has(ruleId)) {
+        if (!knownIds.has(ruleId) && !PROBE_RULE_IDS.has(ruleId)) {
           problems.push(at(`unknown rule "${ruleId}" in a waiver. See tastecheck list-rules for the rule ids.`));
           continue;
         }
+        const value = waiverKV[1];
         if (!value) {
           problems.push(at(`waiver "${ruleId}" has no reason. Say why the rule stays, as \`- ${ruleId}: <reason>\`.`));
           continue;
@@ -150,11 +209,6 @@ function parseContext(text, file, knownIds) {
         continue;
       }
 
-      if (key && Object.prototype.hasOwnProperty.call(FIELD_ALIASES, key)) {
-        fields[FIELD_ALIASES[key]] = value;
-        if (!value) pending = FIELD_ALIASES[key];
-        continue;
-      }
       // Any other bullet is prose: tolerated, never applied.
       continue;
     }
@@ -193,6 +247,8 @@ function loadContext(dir, registry) {
     );
   }
   const knownIds = new Set(registry.map((rule) => rule && rule.id));
+  // Add probe rule ids so they are recognized as valid waiver targets (Task V2-10).
+  for (const id of PROBE_RULE_IDS) knownIds.add(id);
 
   const file = contextFileFor(dir);
   if (file === null) return null;

@@ -7331,9 +7331,47 @@ async function loadPortRules() {
 
 // ---------- scanning ----------
 
+// The probe-sourced rule ids (Task V2-9). They are not registry rules but
+// must be accepted by --ignore, config ignoreRules, and context waivers so
+// probe findings can be suppressed like code findings (Task V2-10).
+const PROBE_RULE_IDS = new Set([
+  "probe:unnamed-control",
+  "probe:small-target",
+  "probe:positive-tabindex",
+  "probe:image-no-alt",
+  "probe:heading-structure",
+  "probe:duplicate-name",
+  "probe:clickable-non-control",
+  "probe:clipped-text",
+  "probe:page-overflow",
+  "probe:color-only-meaning",
+  "probe:tooltip-inside-control",
+  "probe:tooltip-off-control",
+  "probe:tiny-text",
+  "probe:low-contrast",
+  "probe:contrast-unchecked",
+  "probe:vocab-in-copy",
+  "probe:question-in-copy",
+]);
+
 function unknownRuleIds(ids, registry = rules) {
   const known = new Set(registry.map((r) => r.id));
+  for (const id of PROBE_RULE_IDS) known.add(id);
   return ids.filter((id) => !known.has(id));
+}
+
+// A project is "native-kind" when its detected kind is "mobile" (iOS, Android,
+// Flutter, React Native, Ionic) but not "universal" or "web". Probe findings
+// require a browser context, so a native-kind project using --probe-file is
+// refused with a clear error (Task V2-10).
+function isNativeKind(targets) {
+  const kindCache = new Map();
+  for (const target of targets) {
+    const root = path.resolve(target);
+    const kind = projectKind(root, kindCache);
+    if (kind === "mobile") return true;
+  }
+  return false;
 }
 
 const MAX_FILE_CHARS = 1_000_000;
@@ -7456,6 +7494,65 @@ function withContextWaivers(config, root, registry) {
   const waived = context.waivers.map((waiver) => waiver.ruleId);
   if (!waived.length) return config;
   return { ...config, ignoreRules: [...config.ignoreRules, ...waived], waivers: context.waivers, contextPath: context.path };
+}
+
+// Build an audit object for probe findings (Task V2-10). The audit tracks
+// which config and context waivers suppress probe findings, so
+// --report-unused-ignores can report stale probe waivers. The CLI --ignore
+// flag is deliberately not audited (same as code findings).
+// Load combined ignoreRules (config + context waivers) for a set of targets.
+// Returns a Set of rule ids that should be suppressed.
+function loadProbeIgnoreRules(targets, registry) {
+  const ignoreSet = new Set();
+  for (const target of targets) {
+    const root = path.resolve(target);
+    const config = loadConfig(root, registry);
+    for (const ruleId of config.ignoreRules) {
+      ignoreSet.add(ruleId);
+    }
+  }
+  return ignoreSet;
+}
+
+function buildProbeAudit(targets, registry) {
+  const audit = { inline: [], waivers: [] };
+  const kindCache = new Map();
+  for (const target of targets) {
+    const root = path.resolve(target);
+    const config = loadConfig(root, registry);
+    for (const ruleId of config.ignoreRules) {
+      const waiver = (config.waivers || []).find((entry) => entry.ruleId === ruleId);
+      audit.waivers.push({
+        kind: waiver ? "context" : "config",
+        file: waiver ? config.contextPath : config.configPath,
+        rules: [ruleId],
+        reason: waiver ? waiver.reason : null,
+        used: false,
+      });
+    }
+  }
+  // Deduplicate waivers by (kind, file, rule) - same rule waived in multiple
+  // targets should be reported once.
+  const seen = new Set();
+  audit.waivers = audit.waivers.filter((entry) => {
+    const key = `${entry.kind}:${entry.file}:${entry.rules[0]}`;
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+  return audit;
+}
+
+// Mark probe audit waivers as used when they suppress probe findings.
+function applyProbeAudit(probeFinds, probeAudit) {
+  if (!probeAudit) return;
+  for (const finding of probeFinds) {
+    for (const entry of probeAudit.waivers) {
+      if (entry.rules.includes(finding.rule)) {
+        entry.used = true;
+      }
+    }
+  }
 }
 
 // What the nearest package.json says the code ships to: "mobile", "universal"
@@ -7932,7 +8029,11 @@ function scan(targets, opts = {}) {
       // A waiver from the context file keeps its reason and its file; a config
       // entry is a bare rule id. The CLI's own --ignore is a one-shot flag and
       // is deliberately not audited.
+      // Only audit waivers for rule ids that are in the registry (code rules).
+      // Probe rule ids are handled by the probe audit, not the code audit.
+      const knownRuleIds = new Set(activeRules.map((rule) => rule.id));
       for (const ruleId of config.ignoreRules) {
+        if (!knownRuleIds.has(ruleId)) continue; // Skip probe rule ids
         const waiver = (config.waivers || []).find((entry) => entry.ruleId === ruleId);
         audit.waivers.push({
           kind: waiver ? "context" : "config",
@@ -8299,7 +8400,26 @@ async function main(argv) {
     console.error(`Unknown rule: ${unknown.join(", ")}. See tastecheck list-rules.`);
     return 1;
   }
+  // A native-kind project (mobile-only: iOS, Android, Flutter, React Native,
+  // Ionic) has no browser context, so --probe-file is refused with a clear
+  // error (Task V2-10).
+  if (probeFile && isNativeKind(targets.length ? targets : ["."])) {
+    console.error("Probe findings require a browser context (a web or universal project). This project is native-kind (mobile-only), so --probe-file cannot be used.");
+    return 1;
+  }
+  // Load combined ignoreRules for probe findings (config + context waivers + CLI --ignore).
+  const probeTargets = targets.length ? targets : ["."];
+  const registry = portRules.length ? rules.concat(portRules) : rules;
+  const probeConfigIgnoreRules = loadProbeIgnoreRules(probeTargets, registry);
+  const probeIgnoreSet = new Set([...probeConfigIgnoreRules, ...ignoreRules]);
+
   let result;
+  // For --report-unused-ignores with a probe file, build a probe audit to
+  // track which waivers suppress probe findings (Task V2-10).
+  let probeAudit = null;
+  if (reportUnusedIgnores && probeFile) {
+    probeAudit = buildProbeAudit(probeTargets, registry);
+  }
   try {
     // The captured probe run, validated before anything is scanned: a file
     // that is not probe output throws here, and the catch reports it as bad
@@ -8307,6 +8427,17 @@ async function main(argv) {
     // waiver or design file follows.
     let probeFinds = [];
     if (probeFile) probeFinds = probeFindings(readProbeResult(probeFile), probeFile);
+    // Apply the probe audit BEFORE suppression, so waivers that suppress
+    // probe findings are marked as used (Task V2-10).
+    if (probeFile && probeAudit) {
+      applyProbeAudit(probeFinds, probeAudit);
+    }
+    // Apply the same suppression machinery to probe findings: config ignoreRules,
+    // CLI --ignore, and context waivers all apply. Probe findings have no
+    // inline comments, so only the rule-level ignoreRules set matters here.
+    if (probeFile && probeIgnoreSet.size) {
+      probeFinds = probeFinds.filter((finding) => !probeIgnoreSet.has(finding.rule));
+    }
     if (probeFile && targets.length === 0) {
       // A probe-only run: no source is read, so there is no scan to fold
       // into and the "checked nothing" guard below must not fire. The result
@@ -8327,6 +8458,15 @@ async function main(argv) {
   } catch (err) {
     console.error(err.message);
     return 1;
+  }
+  // Merge probe audit problems into the code audit (Task V2-10).
+  if (reportUnusedIgnores && probeAudit) {
+    const probeProblems = unusedIgnoreProblems(probeAudit);
+    if (result.unusedIgnores) {
+      result.unusedIgnores = [...result.unusedIgnores, ...probeProblems];
+    } else {
+      result.unusedIgnores = probeProblems;
+    }
   }
   if (!probeFile && result.filesScanned === 0 && !json && !sarif && !result.unreadable.length) {
     console.error(result.message);
