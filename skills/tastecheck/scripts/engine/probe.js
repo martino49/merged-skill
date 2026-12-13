@@ -119,6 +119,203 @@
     }
     R.crampedPadding = R.crampedPadding.slice(0, 8);
 
+    // line-length: measure character count per rendered line for text blocks
+    R.lineLengths = [];
+    var lineWalker = doc.createTreeWalker(root, 4);
+    for (var n2; (n2 = lineWalker.nextNode());) {
+      var t2 = n2.nodeValue.trim(), e2 = n2.parentElement;
+      if (!t2 || !e2 || /^(SCRIPT|STYLE|NOSCRIPT|BR|HR|IMG|INPUT)$/.test(e2.tagName) || !vis(e2)) continue;
+      var s2 = cs(e2);
+      var fs2 = parseFloat(s2.fontSize);
+      var lh2 = s2.lineHeight;
+      if (!fs2 || lh2 === "normal") continue;
+      var lhPx2 = parseFloat(lh2);
+      if (isNaN(lhPx2)) continue;
+      var r2 = box(e2);
+      if (r2.width <= 0) continue;
+      // Estimate chars per line: container width / (font-size * 0.6 avg char width)
+      var avgCharWidth = fs2 * 0.6;
+      var charsPerLine = Math.round(r2.width / avgCharWidth);
+      if (charsPerLine > 80) {
+        R.lineLengths.push(label(e2) + " chars=" + charsPerLine + " width=" + Math.round(r2.width) + "px fs=" + Math.round(fs2) + "px");
+      }
+    }
+    R.lineLengths = R.lineLengths.slice(0, 8);
+
+    // straggler: detect last line of paragraph with single word
+    R.stragglers = [];
+    var stragglerWalker = doc.createTreeWalker(root, 4);
+    for (var n3; (n3 = stragglerWalker.nextNode());) {
+      var t3 = n3.nodeValue.trim(), e3 = n3.parentElement;
+      if (!t3 || !e3 || /^(SCRIPT|STYLE|NOSCRIPT|BR|HR|IMG|INPUT)$/.test(e3.tagName) || !vis(e3)) continue;
+      var s3 = cs(e3);
+      // Only check block-level text containers (p, div, li, etc.)
+      if (!/^(P|DIV|LI|ARTICLE|SECTION|BLOCKQUOTE|FIGCAPTION|TD|TH|SPAN|H[1-6])$/i.test(e3.tagName)) continue;
+      var r3 = box(e3);
+      if (r3.width <= 0 || r3.height <= 0) continue;
+      var fs3 = parseFloat(s3.fontSize);
+      var lh3 = s3.lineHeight;
+      if (!fs3 || lh3 === "normal") continue;
+      var lhPx3 = parseFloat(lh3);
+      if (isNaN(lhPx3)) continue;
+      // Estimate number of lines
+      var numLines = Math.max(1, Math.round(r3.height / lhPx3));
+      if (numLines < 2) continue; // Need at least 2 lines to have a "last line"
+      // Get last line approximate width by measuring the last words
+      // Simplified: check if text ends with a short word (single word on last line)
+      var words = t3.split(/\s+/).filter(Boolean);
+      if (words.length < 2) continue;
+      var lastWord = words[words.length - 1];
+      var secondLastWord = words[words.length - 2];
+      // Heuristic: if last word is short (< 8 chars) and second-last is longer, likely a straggler
+      if (lastWord.length <= 8 && secondLastWord.length > lastWord.length) {
+        // More precise: estimate last line width
+        var avgCharWidth3 = fs3 * 0.6;
+        var lastLineEstWidth = lastWord.length * avgCharWidth3;
+        var prevLineEstWidth = r3.width * 0.8; // rough estimate
+        if (lastLineEstWidth < prevLineEstWidth * 0.5) {
+          R.stragglers.push(label(e3) + " last-word=\"" + lastWord + "\" est-width=" + Math.round(lastLineEstWidth) + "px");
+        }
+      }
+    }
+    R.stragglers = R.stragglers.slice(0, 8);
+
+    // unbalanced-heading: heading wraps with last line much shorter than previous
+    R.unbalancedHeadings = [];
+    var headingWalker = doc.createTreeWalker(root, 4);
+    for (var n4; (n4 = headingWalker.nextNode());) {
+      var t4 = n4.nodeValue.trim(), e4 = n4.parentElement;
+      if (!t4 || !e4 || !/^H[1-6]$/i.test(e4.tagName) || !vis(e4)) continue;
+      var s4 = cs(e4);
+      var r4 = box(e4);
+      if (r4.width <= 0 || r4.height <= 0) continue;
+      var fs4 = parseFloat(s4.fontSize);
+      var lh4 = s4.lineHeight;
+      if (!fs4 || lh4 === "normal") continue;
+      var lhPx4 = parseFloat(lh4);
+      if (isNaN(lhPx4)) continue;
+      var numLines4 = Math.max(1, Math.round(r4.height / lhPx4));
+      if (numLines4 < 2) continue;
+      var words4 = t4.split(/\s+/).filter(Boolean);
+      if (words4.length < 2) continue;
+      var lastWord4 = words4[words4.length - 1];
+      var secondLastWord4 = words4[words4.length - 2];
+      if (lastWord4.length <= 8 && secondLastWord4.length > lastWord4.length * 2) {
+        var avgCharWidth4 = fs4 * 0.6;
+        var lastLineEstWidth4 = lastWord4.length * avgCharWidth4;
+        var fullWidth4 = r4.width;
+        if (lastLineEstWidth4 < fullWidth4 * 0.4) {
+          R.unbalancedHeadings.push(label(e4) + " last-word=\"" + lastWord4 + "\" est-width=" + Math.round(lastLineEstWidth4) + "px full=" + Math.round(fullWidth4) + "px");
+        }
+      }
+    }
+    R.unbalancedHeadings = R.unbalancedHeadings.slice(0, 8);
+
+    // heading-rhythm: space above heading vs space below heading
+    R.headingRhythm = [];
+    var rhythmWalker = doc.createTreeWalker(root, 4);
+    for (var n5; (n5 = rhythmWalker.nextNode());) {
+      var t5 = n5.nodeValue.trim(), e5 = n5.parentElement;
+      if (!t5 || !e5 || !/^H[1-6]$/i.test(e5.tagName) || !vis(e5)) continue;
+      var r5 = box(e5);
+      var prev = e5.previousElementSibling;
+      var next = e5.nextElementSibling;
+      var spaceAbove = 0, spaceBelow = 0;
+      if (prev) {
+        var prevBox = box(prev);
+        spaceAbove = r5.top - prevBox.bottom;
+      }
+      if (next) {
+        var nextBox = box(next);
+        spaceBelow = nextBox.top - r5.bottom;
+      }
+      // Also check margins
+      var cs5 = cs(e5);
+      var mt = parseFloat(cs5.marginTop) || 0;
+      var mb = parseFloat(cs5.marginBottom) || 0;
+      spaceAbove += mt;
+      spaceBelow += mb;
+      if (spaceAbove > 0 && spaceBelow > 0 && spaceAbove <= spaceBelow) {
+        R.headingRhythm.push(label(e5) + " above=" + Math.round(spaceAbove) + "px below=" + Math.round(spaceBelow) + "px");
+      }
+    }
+    R.headingRhythm = R.headingRhythm.slice(0, 8);
+
+    // Helper to get all elements in the tree (shim doesn't have getElementsByTagName)
+    function allElementsIn(root) {
+      var out = [];
+      function walk(node) {
+        // In browser: node.nodeType === 1 (ELEMENT_NODE)
+        // In shim: elements have tagName and children array
+        if (node.tagName && node.children) out.push(node);
+        if (node.childNodes) {
+          for (var i = 0; i < node.childNodes.length; i++) {
+            walk(node.childNodes[i]);
+          }
+        }
+      }
+      walk(root);
+      return out;
+    }
+
+    // edge-flush-cards: cards in horizontal scroller touching container edge
+    R.edgeFlushCards = [];
+    var allElements = allElementsIn(root);
+    for (var i6 = 0; i6 < allElements.length; i6++) {
+      var e6 = allElements[i6];
+      if (!vis(e6)) continue;
+      var s6 = cs(e6);
+      // Check if this is a horizontal scroller
+      var isScroller = s6.overflowX === "auto" || s6.overflowX === "scroll" || s6.overflow === "auto" || s6.overflow === "scroll";
+      if (!isScroller) continue;
+      var scrollerBox = box(e6);
+      // Check children for cards
+      for (var i = 0; i < e6.children.length; i++) {
+        var child = e6.children[i];
+        if (!vis(child)) continue;
+        var childBox = box(child);
+        var csChild = cs(child);
+        // Check if child looks like a card (has border, radius, or background)
+        var isCard = csChild.borderLeftWidth !== "0px" || csChild.borderRadius !== "0px" || (csChild.backgroundColor !== "rgba(0, 0, 0, 0)" && csChild.backgroundColor !== "transparent");
+        if (!isCard) continue;
+        // Check if card touches left or right edge of scroller
+        var leftGap = childBox.left - scrollerBox.left;
+        var rightGap = scrollerBox.right - childBox.right;
+        if (leftGap < 8 || rightGap < 8) {
+          R.edgeFlushCards.push(label(child) + " in " + label(e6) + " left-gap=" + Math.round(leftGap) + "px right-gap=" + Math.round(rightGap) + "px");
+        }
+      }
+    }
+    R.edgeFlushCards = R.edgeFlushCards.slice(0, 8);
+
+    // first-viewport-column-overflow: multi-column layout with one column far past fold
+    R.columnOverflows = [];
+    var allElements2 = allElementsIn(root);
+    for (var i7 = 0; i7 < allElements2.length; i7++) {
+      var e7 = allElements2[i7];
+      if (!vis(e7)) continue;
+      var s7 = cs(e7);
+      // Check for multi-column layout (CSS columns or flex/grid with multiple columns)
+      var isMultiCol = s7.columnCount && parseInt(s7.columnCount) > 1;
+      var isFlexRow = s7.display === "flex" && (s7.flexDirection === "row" || s7.flexDirection === "row-reverse");
+      var isGridCols = s7.display === "grid" && s7.gridTemplateColumns && s7.gridTemplateColumns.split(/\s+/).length > 1;
+      if (!isMultiCol && !isFlexRow && !isGridCols) continue;
+      var containerBox = box(e7);
+      var viewportHeight = g.innerHeight;
+      var fold = containerBox.top + viewportHeight;
+      // Check children (columns)
+      for (var j = 0; j < e7.children.length; j++) {
+        var col = e7.children[j];
+        if (!vis(col)) continue;
+        var colBox = box(col);
+        // If column extends far past the fold (more than 1.5x viewport height past fold)
+        if (colBox.bottom > fold + viewportHeight * 0.5) {
+          R.columnOverflows.push(label(col) + " in " + label(e7) + " bottom=" + Math.round(colBox.bottom) + "px fold=" + Math.round(fold) + "px viewport=" + viewportHeight + "px");
+        }
+      }
+    }
+    R.columnOverflows = R.columnOverflows.slice(0, 8);
+
     // script errors captured during load
     R.scriptErrors = scriptErrors.slice(0, 10);
 

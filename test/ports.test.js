@@ -112,6 +112,12 @@ const IMPLEMENTED = [
   'tight-leading',
   'justified-text',
   'text-overflow',
+  'line-length',
+  'straggler',
+  'unbalanced-heading',
+  'heading-rhythm',
+  'edge-flush-cards',
+  'first-viewport-column-overflow',
 ];
 
 // The file extension each port's fixture pair is written in: a rule about a
@@ -216,7 +222,7 @@ function sourceFiles(dir) {
   return out.sort();
 }
 
-// Browser-dependent ports (Task V2-11 + V2-12) don't have code fixtures - they run against probe data.
+// Browser-dependent ports (Task V2-11 + V2-12 + V2-13) don't have code fixtures - they run against probe data.
 const BROWSER_DEPENDENT_PORTS = new Set([
   'broken-image',
   'content-hidden-at-rest',
@@ -230,6 +236,12 @@ const BROWSER_DEPENDENT_PORTS = new Set([
   'tight-leading',
   'justified-text',
   'text-overflow',
+  'line-length',
+  'straggler',
+  'unbalanced-heading',
+  'heading-rhythm',
+  'edge-flush-cards',
+  'first-viewport-column-overflow',
 ]);
 
 test('every ported rule fires on its slop fixture, once', async () => {
@@ -653,6 +665,6 @@ test('the merged registry still counts the ports it implements, honestly', async
   const implemented = impeccablePorts.filter((port) => port.implemented === true).map((port) => port.id).sort();
   assert.deepEqual(implemented, [...IMPLEMENTED].sort(), 'the implemented-port set changed');
   assert.equal(impeccablePorts.length, 62, 'the spec still registers 62 ids');
-  assert.equal(impeccableStubs.length, 6, `unimplemented ports: ${impeccableStubs.length}, expected 6 after batch 5 + V2-11 + V2-12`);
+  assert.equal(impeccableStubs.length, 0, `unimplemented ports: ${impeccableStubs.length}, expected 0 after batch 5 + V2-11 + V2-12 + V2-13`);
   console.log(`62 spec ids: ${implemented.length} implemented in place, 2 covered-by, ${impeccableStubs.length} TODO stubs, all browser-dependent`);
 });

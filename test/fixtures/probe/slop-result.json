@@ -54,8 +54,14 @@
   ],
   "contrastUnchecked": 1,
   "copy": [
+    "We Build Digital Experiences",
+    "Read the whole story",
+    "This body paragraph runs far past the viewport edge without a container to const",
+    "Subtle helper text that nobody can read",
     "TODO: rewrite this copy before launch",
-    "This journey will feel effortless and seamless."
+    "Not sure what to do next?",
+    "This paragraph is justified and runs long enough to trigger the rule with its wo",
+    "This paragraph has tight line height that makes it hard to read multiple lines."
   ],
   "questionsInCopy": [
     "Not sure what to do next?"
@@ -74,5 +80,13 @@
   ],
   "scriptErrors": [
     "Uncaught TypeError: Cannot read property 'foo' of undefined at app.js:42"
-  ]
+  ],
+  "lineLengths": [],
+  "stragglers": [
+    "p.tight last-word=\"lines.\" est-width=58px"
+  ],
+  "unbalancedHeadings": [],
+  "headingRhythm": [],
+  "edgeFlushCards": [],
+  "columnOverflows": []
 }

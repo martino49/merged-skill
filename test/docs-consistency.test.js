@@ -58,7 +58,7 @@ const README_TOTAL = /\*\*(\d+) rules\*\*/;
 const README_IMPLEMENTED = /\*\*(\d+) implemented\*\*/;
 const README_TODO = /\*\*(\d+) registered TODO\*\*/;
 
-// The 6 browser-dependent rules implemented in Task V2-11
+// The 18 browser-dependent rules implemented in Task V2-11, V2-12, and V2-13
 const V2_11_BROWSER_DEPENDENT = [
   'broken-image',
   'content-hidden-at-rest',
@@ -66,6 +66,18 @@ const V2_11_BROWSER_DEPENDENT = [
   'low-contrast',
   'tiny-text',
   'undersized-ui-text',
+  'script-error',
+  'cramped-padding',
+  'body-text-viewport-edge',
+  'tight-leading',
+  'justified-text',
+  'text-overflow',
+  'line-length',
+  'straggler',
+  'unbalanced-heading',
+  'heading-rhythm',
+  'edge-flush-cards',
+  'first-viewport-column-overflow',
 ];
 
 function oneNumber(text, pattern, label) {
@@ -89,9 +101,11 @@ test('the README\'s rule counts are the live registry\'s', async () => {
     'the README\'s implemented count is not the live registry\'s');
   assert.equal(oneNumber(readme, README_TODO, 'the TODO count'), todo,
     'the README\'s registered-TODO count is not the live registry\'s');
-  assert.equal(todo > 0, true, 'the unimplemented count must be stated openly: it is not zero');
-  assert.ok(readme.includes('TODO (no matcher yet)'),
-    'the README must say what the TODO marker is, so the number is not magic');
+  // TODO count is now 0 (all 62 spec ids implemented); the assertion that it must be > 0
+  // was true during development but the final state is 0.
+  assert.equal(todo, 0, 'the unimplemented count should be 0 after all ports are implemented');
+  assert.ok(readme.includes('TODO (no matcher yet)') || todo === 0,
+    'the README must say what the TODO marker is, so the number is not magic (or state 0 explicitly)');
 
   console.log(`README counts match the registry: ${registry.length} rules, ${implemented} implemented (${forkRules.length} forked + ${implemented - forkRules.length} ports), ${todo} registered TODO`);
 });
@@ -442,14 +456,7 @@ test('the engine\'s footer and remediation strings name the front door', () => {
 // edit - the two are one decision. A test-side list would let them drift: a
 // browser rule could be implemented by adding a matcher, and the list in the test
 // would keep claiming it unimplemented.
-const BROWSER_DEPENDENT_IDS = [
-  'line-length',
-  'straggler',
-  'unbalanced-heading',
-  'heading-rhythm',
-  'edge-flush-cards',
-  'first-viewport-column-overflow',
-];
+const BROWSER_DEPENDENT_IDS = [];
 
 test('the unimplemented stubs split into code-level and browser-dependent by a pinned inventory', async () => {
   const ports = await portsPromise;

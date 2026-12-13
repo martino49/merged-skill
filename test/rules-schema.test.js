@@ -165,6 +165,12 @@ const PORT_FAMILY = {
   'tight-leading': 'a11y',
   'justified-text': 'a11y',
   'text-overflow': 'a11y',
+  'line-length': 'a11y',
+  'straggler': 'tasteful-default',
+  'unbalanced-heading': 'tasteful-default',
+  'heading-rhythm': 'tasteful-default',
+  'edge-flush-cards': 'looks-generated',
+  'first-viewport-column-overflow': 'looks-generated',
 };
 
 // Task 3's baseline, re-asserted through the forked CLI: one row per fixture

@@ -614,9 +614,14 @@ export const impeccablePorts = [
     description: "Cards inside a horizontal scroller or tab panel sit flush against the container edge at rest while keeping a gutter on the other side, so their edges and rounded corners get cut off. Usually the panel is sized wider than its clip box. Keep a consistent inset on both sides.",
     specGroup: "quality",
     family: "looks-generated",
-    implemented: false, // registered TODO: no matcher yet (Task 6)
-    browserDependent: true, // needs a rendered page: a source read cannot decide it
-    match: null,
+    implemented: true,
+    severity: "noticeable",
+    platforms: ["web"],
+    stacks: ["js","web"],
+    message: "Cards inside a horizontal scroller sit flush against the container edge at rest.",
+    fix: "Keep a consistent inset on both sides of the scroller so cards' edges and rounded corners are not cut off.",
+    browserDependent: true,
+    match: edgeFlushCardsMatch,
   },
   {
     id: "text-occlusion",
@@ -639,9 +644,14 @@ export const impeccablePorts = [
     description: "A multi-column opening section lets one column run far past the fold while its sibling fits in a single viewport, so the short column floats in dead space and the fold falls deep inside one section. Balance the columns, cap the tall one, or let the long content flow below the opening row.",
     specGroup: "quality",
     family: "looks-generated",
-    implemented: false, // registered TODO: no matcher yet (Task 6)
-    browserDependent: true, // needs a rendered page: a source read cannot decide it
-    match: null,
+    implemented: true,
+    severity: "noticeable",
+    platforms: ["web"],
+    stacks: ["js","web"],
+    message: "A multi-column opening section lets one column run far past the fold while its sibling fits.",
+    fix: "Balance the columns, cap the tall one, or let the long content flow below the opening row.",
+    browserDependent: true,
+    match: firstViewportColumnOverflowMatch,
   },
   {
     id: "gray-on-color",
@@ -678,9 +688,14 @@ export const impeccablePorts = [
     description: "Text lines wider than ~80 characters are hard to read. The eye loses its place tracking back to the start of the next line, so it is measured on the lines that rendered and charged when more than one of them runs long. Add a max-width (65ch to 75ch) to text containers.",
     specGroup: "quality",
     family: "a11y",
-    implemented: false, // registered TODO: no matcher yet (Task 6)
-    browserDependent: true, // needs a rendered page: a source read cannot decide it
-    match: null,
+    implemented: true,
+    severity: "noticeable",
+    platforms: ["web"],
+    stacks: ["js","web"],
+    message: "Text lines exceed ~80 characters, making them hard to read.",
+    fix: "Add a max-width (65ch to 75ch) to text containers.",
+    browserDependent: true,
+    match: lineLengthMatch,
   },
   {
     id: "cramped-padding",
@@ -747,9 +762,14 @@ export const impeccablePorts = [
     description: "A heading binds to the content it introduces, so the rendered space above it should exceed the space below it. When headings across a page sit as close or closer to the block above than to their own content, every section reads as if it captions the previous one. Open up the space above each heading.",
     specGroup: "quality",
     family: "tasteful-default",
-    implemented: false, // registered TODO: no matcher yet (Task 6)
-    browserDependent: true, // needs a rendered page: a source read cannot decide it
-    match: null,
+    implemented: true,
+    severity: "noticeable",
+    platforms: ["web"],
+    stacks: ["js","web"],
+    message: "A heading sits as close or closer to the block above than to its own content.",
+    fix: "Open up the space above each heading so it binds to the content it introduces.",
+    browserDependent: true,
+    match: headingRhythmMatch,
   },
   {
     id: "justified-text",
@@ -773,9 +793,14 @@ export const impeccablePorts = [
     specGroup: "quality",
     family: "tasteful-default",
     advisory: true,
-    implemented: false, // registered TODO: no matcher yet (Task 6)
-    browserDependent: true, // needs a rendered page: a source read cannot decide it
-    match: null,
+    implemented: true,
+    severity: "minor",
+    platforms: ["web"],
+    stacks: ["js","web"],
+    message: "The last line of this paragraph holds one word, leaving a hole under the block.",
+    fix: "Set text-wrap: pretty on body copy (Chrome, Safari) to pull a word down beside it. Where a browser ignores it, edit the last sentence or bind the last two words with a no-break space.",
+    browserDependent: true,
+    match: stragglerMatch,
   },
   {
     id: "unbalanced-heading",
@@ -784,9 +809,14 @@ export const impeccablePorts = [
     specGroup: "quality",
     family: "tasteful-default",
     advisory: true,
-    implemented: false, // registered TODO: no matcher yet (Task 6)
-    browserDependent: true, // needs a rendered page: a source read cannot decide it
-    match: null,
+    implemented: true,
+    severity: "minor",
+    platforms: ["web"],
+    stacks: ["js","web"],
+    message: "This heading wraps with its last line far shorter than the line above, often one word alone.",
+    fix: "Set text-wrap: balance on headings so the lines come out near even, or rewrite it to fit.",
+    browserDependent: true,
+    match: unbalancedHeadingMatch,
   },
   {
     id: "tiny-text",
@@ -3666,6 +3696,117 @@ function textOverflowMatch(probeResult, probeFile) {
       probeResult.overflowOffenders.join("; "),
       "Content overflows its container and is clipped or runs into another box.",
       "Let text wrap, constrain widths, or give the region a deliberate scroll affordance."
+    ));
+  }
+  return findings;
+}
+
+// ---------- browser-dependent matchers (Task V2-13) ----------
+// The final 6 browser-dependent rules implemented using probe data.
+
+// line-length: probe lineLengths entries (lines > 80 chars)
+function lineLengthMatch(probeResult, probeFile) {
+  const findings = [];
+  for (const entry of probeResult.lineLengths) {
+    findings.push(browserFinding(
+      "line-length",
+      "a11y",
+      "noticeable",
+      probeFile,
+      probeResult.viewport,
+      entry,
+      "Text lines exceed ~80 characters, making them hard to read.",
+      "Add a max-width (65ch to 75ch) to text containers."
+    ));
+  }
+  return findings;
+}
+
+// straggler: probe stragglers entries (last line single word)
+function stragglerMatch(probeResult, probeFile) {
+  const findings = [];
+  for (const entry of probeResult.stragglers) {
+    findings.push(browserFinding(
+      "straggler",
+      "tasteful-default",
+      "minor",
+      probeFile,
+      probeResult.viewport,
+      entry,
+      "The last line of this paragraph holds one word, leaving a hole under the block.",
+      "Set text-wrap: pretty on body copy (Chrome, Safari) to pull a word down beside it. Where a browser ignores it, edit the last sentence or bind the last two words with a no-break space."
+    ));
+  }
+  return findings;
+}
+
+// unbalanced-heading: probe unbalancedHeadings entries
+function unbalancedHeadingMatch(probeResult, probeFile) {
+  const findings = [];
+  for (const entry of probeResult.unbalancedHeadings) {
+    findings.push(browserFinding(
+      "unbalanced-heading",
+      "tasteful-default",
+      "minor",
+      probeFile,
+      probeResult.viewport,
+      entry,
+      "This heading wraps with its last line far shorter than the line above, often one word alone.",
+      "Set text-wrap: balance on headings so the lines come out near even, or rewrite it to fit."
+    ));
+  }
+  return findings;
+}
+
+// heading-rhythm: probe headingRhythm entries (space above <= space below)
+function headingRhythmMatch(probeResult, probeFile) {
+  const findings = [];
+  for (const entry of probeResult.headingRhythm) {
+    findings.push(browserFinding(
+      "heading-rhythm",
+      "tasteful-default",
+      "noticeable",
+      probeFile,
+      probeResult.viewport,
+      entry,
+      "A heading sits as close or closer to the block above than to its own content.",
+      "Open up the space above each heading so it binds to the content it introduces."
+    ));
+  }
+  return findings;
+}
+
+// edge-flush-cards: probe edgeFlushCards entries
+function edgeFlushCardsMatch(probeResult, probeFile) {
+  const findings = [];
+  for (const entry of probeResult.edgeFlushCards) {
+    findings.push(browserFinding(
+      "edge-flush-cards",
+      "looks-generated",
+      "noticeable",
+      probeFile,
+      probeResult.viewport,
+      entry,
+      "Cards inside a horizontal scroller sit flush against the container edge at rest.",
+      "Keep a consistent inset on both sides of the scroller so cards' edges and rounded corners are not cut off."
+    ));
+  }
+  return findings;
+}
+
+// first-viewport-column-overflow: probe columnOverflows entries
+function firstViewportColumnOverflowMatch(probeResult, probeFile) {
+  const findings = [];
+  for (const entry of probeResult.columnOverflows) {
+    findings.push(browserFinding(
+      "first-viewport-column-overflow",
+      "looks-generated",
+      "noticeable",
+      probeFile,
+      probeResult.viewport,
+      entry,
+      "A multi-column opening section lets one column run far past the fold while its sibling fits in a single viewport.",
+      "Balance the columns, cap the tall one, or let the long content flow below the opening row."
     ));
   }
   return findings;

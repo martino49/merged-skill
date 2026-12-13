@@ -54,6 +54,12 @@ const STRING_LIST_KEYS = [
   "tightLeading",
   "crampedPadding",
   "scriptErrors",
+  "lineLengths",
+  "stragglers",
+  "unbalancedHeadings",
+  "headingRhythm",
+  "edgeFlushCards",
+  "columnOverflows",
 ];
 
 const describe = (value) => {

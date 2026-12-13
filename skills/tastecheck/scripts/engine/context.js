@@ -249,7 +249,7 @@ function loadContext(dir, registry) {
   const knownIds = new Set(registry.map((rule) => rule && rule.id));
   // Add probe rule ids so they are recognized as valid waiver targets (Task V2-10).
   for (const id of PROBE_RULE_IDS) knownIds.add(id);
-  // Browser-dependent registry rules (Task V2-11 + V2-12) are validated like probe rules
+  // Browser-dependent registry rules (Task V2-11 + V2-12 + V2-13) are validated like probe rules
   // for waiver purposes, even though they're registry rules.
   const BROWSER_DEPENDENT_REGISTRY_IDS = new Set([
     "broken-image",
@@ -264,6 +264,12 @@ function loadContext(dir, registry) {
     "tight-leading",
     "justified-text",
     "text-overflow",
+    "line-length",
+    "straggler",
+    "unbalanced-heading",
+    "heading-rhythm",
+    "edge-flush-cards",
+    "first-viewport-column-overflow",
   ]);
   for (const id of BROWSER_DEPENDENT_REGISTRY_IDS) knownIds.add(id);
 
