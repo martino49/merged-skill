@@ -21,7 +21,8 @@
 //   no version source                  -> usage plus the current version
 //   an unknown argument                -> usage
 //   --to without a value               -> named
-//   --to and a bump flag together      -> named (one version source)
+//   --to and a bump flag together, either order
+//                                  -> named (one version source)
 //   two bump flags together            -> named
 //   --summary with an empty or multi-line value -> named
 //   a value that is not semver         -> names the value and the wanted shape
@@ -64,9 +65,11 @@ const SEMVER = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-((?:0|[1-9]\d*|\d*[
 const USAGE = [
   'usage: node scripts/release.mjs [--dry-run] (--to <semver> | --patch | --minor | --major) [--summary "<one line>"]',
   '',
-  '  --dry-run              print every planned action and change nothing',
-  '  --to <semver>          release this exact version (the only way to a prerelease)',
-  '  --patch/--minor/--major   bump from the current version and release',
+  '  --dry-run              plan only: print every planned action and change nothing',
+  '  --to <semver>          release this exact version (the only way to a prerelease);',
+  '                        WITHOUT --dry-run a bare --to is the real run - it writes,',
+  '                        commits and tags',
+  '  --patch/--minor/--major   bump from the current version instead, same real-run rule',
   '  --summary "..."        the changelog line; defaults to "Version <semver>."',
   '',
   'with no version source this prints the current version and releases nothing',
@@ -116,7 +119,6 @@ for (let i = 0; i < argv.length; i++) {
     process.exit(0);
   } else if (arg === '--patch' || arg === '--minor' || arg === '--major') {
     if (bump) fail(`give one bump flag, not --${bump} and ${arg}`);
-    if (target !== null) fail(`give one version source: --to ${target} or ${arg}, not both`);
     bump = arg.slice(2);
   } else if (arg === '--to' || arg.startsWith('--to=')) {
     const value = arg === '--to' ? argv[++i] : arg.slice('--to='.length);
@@ -134,6 +136,16 @@ for (let i = 0; i < argv.length; i++) {
 }
 
 // --- the target ----------------------------------------------------------
+
+// One version source, checked here and nowhere else: after the whole argv is
+// parsed. A per-branch check inside the argument loop cannot see the other
+// source when it arrives later, which is how `--minor --to 4.0.0` used to get
+// past the refusal and let the bump computation below overwrite the requested
+// 4.0.0 with the computed 3.6.0 - silently releasing the wrong version without
+// --dry-run. Both branches were named; the order was not.
+if (bump && target !== null) {
+  fail(`give one version source: --to ${target} or --${bump}, not both`);
+}
 
 const { pkg } = readPackage();
 const current = pkg.version;
