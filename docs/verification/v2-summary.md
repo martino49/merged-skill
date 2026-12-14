@@ -64,6 +64,8 @@ This is the only rule-id gap that existed in v1; it is now closed.
 
 4. **Registry counts:** The live tastecheck registry has **105 total rules**: 45 fork (all implemented) + 60 ports (60 implemented, 0 TODO). Impeccable's catalog has **62 rules**. The v1 summary reported 105/83/22; V2-7 moved to 105/87/18; the current live registry is **105/105/0**. The 18 browser-dependent ports are fully implemented (they read probe data via `--probe-file`).
 
+**Live registry, re-read 2026-12-14:** the live registry is now **109 rules: 109 implemented and 0 registered TODO** stubs. The four rules this repository authored from the vendored upstream documentation (`hover-reveal`, `unnamed-control`, `kit-default-token`, `error-code-in-copy`) landed after this v2 evidence was captured (Task V3-8), so the 105 above stands as the dated v2 snapshot rather than the current count, and the `analyze-v2.js` recompute keeps printing it from the saved JSONs.
+
 ---
 
 ## Reproducibility

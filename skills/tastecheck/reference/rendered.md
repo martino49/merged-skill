@@ -119,10 +119,11 @@ still reports them. The rest map to findings under these probe-sourced ids:
 | `questionsInCopy` | `probe:question-in-copy` | copy | minor | question |
 
 The ids are provisional by design: the registry's own browser-dependent rules
-(the eighteen TODOs [limits.md](limits.md) records) keep their registry names
-for the matchers that will read this same probe data, and these `probe:` ids
-stay probe-sourced until then. The registry's counts and the stubs are
-untouched by any of this.
+- the eighteen [limits.md](limits.md) records - keep their registry names
+for the matchers that already read this same probe data, and these `probe:`
+ids stay probe-sourced until then. The registry's counts are untouched by
+any of this: those eighteen are implemented, and since Task V2-13 the
+registry carries no TODO stub at all.
 
 ## What the probe cannot see
 
