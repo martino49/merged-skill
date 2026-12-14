@@ -18,8 +18,12 @@
 //  3. No authored rule fires on any native fixture, run twice: once through the
 //     CLI (the platform gate and the stacks filter in the way), and once by
 //     handing scanSource kind "unknown", which lifts the platform gate entirely
-//     so only the matcher's own discipline is left to keep it quiet.
-//  4. They run in the real scan path: the platform gate suppresses them on a
+//     so only the matcher's own discipline is left to keep it quiet. The vendored
+//     clean-web DOM runs the web rules by design and is asserted, never filtered:
+//     it is where the fixed `unnamed-control` false positive lived.
+//  4. Every quote each rule was mined from rides on the line its `derivedFrom`
+//     citation names - the check that caught the wrong line shipped with them.
+//  5. They run in the real scan path: the platform gate suppresses them on a
 //     mobile project, --ignore and an inline waiver suppress them by id, and each
 //     finding cites file:line like any other finding.
 
@@ -50,15 +54,21 @@ const AUTHORED = [
   { id: 'error-code-in-copy', class: 'oops-error', rank: 5 },
 ];
 
-// Every native fixture directory. slop/web and clean-web are the vendor's *web*
-// fixture sets, whose own package.json makes them web projects, so the authored
-// rules run on them by design (and the gate-lifted run below leaves them out for
-// the same reason).
+// Every native fixture directory. clean-web is the vendor's *web* fixture set,
+// whose own package.json makes it a web project, so the authored rules run on it
+// by design - which is exactly why the fixed false positive lived there and why
+// no filter may stand between that DOM and the assertion below.
 const NATIVE_DIRS = [
   path.join(VENDOR_FIXTURES, 'clean'),
   path.join(VENDOR_FIXTURES, 'slop'),
   path.join(VENDOR_FIXTURES, 'slop', 'android'),
 ];
+
+// The vendor's *slop* web fixture set: a slop fixture is built to fire, so a
+// finding inside it is by design and is the one pair of directories the
+// gate-lifted run leaves out. Its clean counterpart, clean-web, is not a slop
+// fixture and stays in scope.
+const VENDOR_SLOP_WEB = /(^|[\\/])slop[\\/]web([\\/]|$)/;
 
 function fixture(id, kind) {
   return path.join(WEB_FIXTURES, kind, `${id}-${kind}.tsx`);
@@ -154,12 +164,44 @@ test('every authored rule stays silent on its clean fixture, for every rule', as
 test('no authored rule fires on any native fixture, through the CLI (gates in place)', async () => {
   for (const dir of [...NATIVE_DIRS, path.join(VENDOR_FIXTURES, 'clean-web')]) {
     const { result } = scanDir(dir);
+    // No path filter. The `web` filter this replaces silently dropped the
+    // clean-web DOM - the very file the V3-8 false positive was fixed on - out
+    // of the assertion, so the fix was asserted never. clean-web is a *clean*
+    // web fixture: every authored rule must stay silent on it, like any other.
     const offenders = result.findings
-      .filter((finding) => AUTHORED.some((entry) => entry.id === finding.rule) && !finding.file.split(path.sep).includes('web'))
+      .filter((finding) => AUTHORED.some((entry) => entry.id === finding.rule))
       .map((finding) => `${finding.rule} ${finding.file}:${finding.line}`);
     assert.deepEqual(offenders, [], `${path.relative(REPO_ROOT, dir)}: authored rules fired on native files: ${offenders.join(', ')}`);
     console.log(`${path.relative(REPO_ROOT, dir)}: no authored rule fires on the native files`);
   }
+});
+
+// The fixed false positive, asserted instead of filtered out. The first version
+// of `unnamed-control` charged the named link at clean-web/Page.tsx:11, whose
+// label rides in a JSX expression (`{z.name}`), and the native-silent assertion
+// dropped every finding whose path contained `web`, so the fix - an expression
+// label and a server-template output tag both read as the control's name,
+// recorded in reference/limits.md - survived only as unverified code. The case
+// is pinned: the fixture still holds it, and the batch stays silent on that DOM.
+test('unnamed-control stays silent on the clean-web DOM: the interpolation-label case', async () => {
+  const file = path.join(VENDOR_FIXTURES, 'clean-web', 'Page.tsx');
+  const lines = fs.readFileSync(file, 'utf8').split(/\r?\n/);
+  // Precondition: the case still exists. Line 11 opens the link whose label
+  // rides in the `{z.name}` expression on the next line, and line 12 still
+  // holds it. A fixture edit that removed the case would make this test hollow.
+  assert.match(lines[10], /<a\b[^>]*href=\{/,
+    'clean-web/Page.tsx must still hold the interpolation-labeled link the carve-out was written for');
+  assert.match(lines[11], /\{\s*z\.name\s*\}/,
+    'clean-web/Page.tsx:12 must still carry the {z.name} expression the link is named from');
+  const { status, result } = scanDir(file);
+  assert.equal(status, 0, `exit ${status} on clean-web/Page.tsx, expected 0`);
+  const offenders = result.findings
+    .filter((finding) => AUTHORED.some((entry) => entry.id === finding.rule))
+    .map((finding) => `${finding.rule} ${finding.file}:${finding.line}`);
+  assert.deepEqual(offenders, [], `authored rules fired on the clean-web DOM: ${offenders.join(', ')}`);
+  assert.deepEqual(result.findings.filter((finding) => finding.line === 11), [],
+    'the named link at clean-web/Page.tsx:11, named by {z.name}, is charged');
+  console.log(`clean-web/Page.tsx:11 ({z.name} label): silent, and no authored rule fires on the clean-web DOM (exit ${status})`);
 });
 
 test('no authored rule fires on any native fixture, gate lifted: only the matchers stand between', async () => {
@@ -169,7 +211,11 @@ test('no authored rule fires on any native fixture, gate lifted: only the matche
   const records = await authoredRuleRecords();
   const offenders = [];
   for (const file of sourceFiles(VENDOR_FIXTURES)) {
-    if (file.split(path.sep).includes('web')) continue; // the vendor's web fixture set
+    // Only the vendor's *slop* web set is left out - a slop fixture is built to
+    // fire, so an authored rule finding there is by design. Its clean
+    // counterpart clean-web stays in scope: the fixed false positive lived in
+    // it, and this run is where only the matcher stands between.
+    if (VENDOR_SLOP_WEB.test(file)) continue;
     const text = fs.readFileSync(file, 'utf8');
     for (const finding of scanSource(text, path.relative(REPO_ROOT, file), { kind: 'unknown', extraRules: records })) {
       if (records.some((record) => record.id === finding.rule)) offenders.push(`${finding.rule} ${finding.file}:${finding.line}`);
@@ -210,6 +256,68 @@ test('every authored finding cites an existing line that carries the rule\'s own
   }
 });
 
+// Every citation in a `derivedFrom`, each with the quote it is cited for.
+//
+// The grammar Task V3-8 shipped: the primary citation first, written
+// `vendor/.../<file>.md:<line> - <prose> "<quote>"`, then any number of
+// secondary citations, either a bare `(line <n>: <prose> "<quote>")` - which
+// refers to the primary file - or a full `(vendor/.../<file>.md:<line>: <prose>
+// "<quote>")` for a quote mined from another document. Each quote belongs to the
+// citation written nearest before it, and a quote with no citation before it is a
+// malformed record, not a citation. No `derivedFrom` records a range (no
+// `283-285`), so nothing is tolerated against a range: the honest version is that
+// every quote sits on the line its citation names.
+const CITATION_OR_QUOTE = /([\w./-]+\.md):(\d+)|\bline (\d+)(?=\s*:)|"((?:[^"\\]|\\.)*)"/g;
+
+function citedQuotes(derivedFrom) {
+  const out = [];
+  let file = null;
+  for (const m of derivedFrom.matchAll(CITATION_OR_QUOTE)) {
+    if (m[1] !== undefined) {
+      file = m[1];
+      out.push({ file, line: Number(m[2]), quote: null });
+    } else if (m[3] !== undefined) {
+      if (file === null) throw new Error(`a bare "line ${m[3]}" citation before any file is named: ${derivedFrom}`);
+      out.push({ file, line: Number(m[3]), quote: null });
+    } else {
+      const citation = [...out].reverse().find((one) => one.quote === null);
+      if (citation === undefined) throw new Error(`a quote with no citation before it: ${derivedFrom}`);
+      citation.quote = m[4];
+    }
+  }
+  return out;
+}
+
+function lineAt(file, line) {
+  return fs.readFileSync(path.join(REPO_ROOT, file), 'utf8').split(/\r?\n/)[line - 1];
+}
+
+// A quote sits on its cited line when each of its fragments rides there, in
+// order. A faithful transcription makes three allowances and no others: the
+// upstream documents print a quoted span with markdown emphasis and inline-code
+// ticks around it (`**Critical**:`, `` `text-muted-foreground` ``), which are the
+// document's markup rather than the quote's words; a quote may elide the middle
+// with an explicit `...`, so each fragment around it must still ride the line;
+// and a nested quotation inside the span - the rubric's `("404 Not Found")` -
+// is flattened in `derivedFrom`, whose own grammar double-quotes the quote, so
+// both sides drop ASCII double quotes. Anything else - a quote that reads as the
+// quote's neighbour, or as another bullet on the same page - is the shipped
+// defect this check reads for.
+function quoteOnLine(quote, line) {
+  if (typeof line !== 'string') return false;
+  const plain = (text) => text.replace(/[*`"]/g, '').replace(/\s+/g, ' ').trim();
+  const target = plain(line);
+  const fragments = quote.split('...').map(plain).filter((one) => one.length > 0);
+  if (fragments.length === 0) return false;
+  let at = 0;
+  for (const fragment of fragments) {
+    const found = target.indexOf(fragment, at);
+    if (found === -1) return false;
+    at = found + fragment.length;
+  }
+  return true;
+}
+
 test('the authored rules are marked authored and cite the upstream they were mined from', async () => {
   const { authoredRules } = await import(authoredPromise);
   assert.deepEqual(authoredRules.map((rule) => rule.id).sort(), AUTHORED.map((entry) => entry.id).sort(),
@@ -223,12 +331,17 @@ test('the authored rules are marked authored and cite the upstream they were min
       `${rule.id}: an authored id must not read as a spec id`);
     assert.match(rule.derivedFrom, /^vendor\/\S+\.md:\d+ - /,
       `${rule.id}: derivedFrom must name the vendored doc, its line and the quote`);
-    const source = rule.derivedFrom.split(' - ')[0];
-    const [file, line] = source.split(':');
-    assert.ok(fs.existsSync(path.join(REPO_ROOT, file)), `${rule.id}: ${file} must exist in the repository`);
-    const text = fs.readFileSync(path.join(REPO_ROOT, file), 'utf8').split(/\r?\n/)[Number(line) - 1];
-    assert.ok(text !== undefined, `${rule.id}: ${source} is not a line in that file`);
-    console.log(`${rule.id}: marked authored, mined from ${file}:${line} - "${text.trim().slice(0, 72)}"`);
+    const cited = citedQuotes(rule.derivedFrom);
+    assert.ok(cited.length > 0, `${rule.id}: derivedFrom names no citation: ${rule.derivedFrom}`);
+    for (const { file, line, quote } of cited) {
+      assert.ok(fs.existsSync(path.join(REPO_ROOT, file)), `${rule.id}: ${file} must exist in the repository`);
+      const text = lineAt(file, line);
+      assert.notEqual(text, undefined, `${rule.id}: ${file}:${line} is not a line in that file`);
+      assert.notEqual(quote, null, `${rule.id}: ${file}:${line} cites a line with no quote to check it against`);
+      assert.ok(quoteOnLine(quote, text),
+        `${rule.id}: ${file}:${line} does not carry the words it is cited for: "${quote}" (that line reads "${String(text).trim().slice(0, 120)}")`);
+      console.log(`${rule.id}: ${file}:${line} carries its quote "${quote.slice(0, 60)}"`);
+    }
   }
 });
 

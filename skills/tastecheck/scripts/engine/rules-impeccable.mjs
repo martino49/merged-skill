@@ -4050,7 +4050,7 @@ export const authoredRules = [
     specGroup: "impeccable:critique-rubric.md",
     family: "copy",
     implemented: "authored",
-    derivedFrom: "vendor/impeccable-skill/reference/critique-rubric.md:283 - heuristic 9: \"Plain language error messages (no error codes for users)\" (line 375: persona Jordan, \"Technical jargon in error messages (404 Not Found)\")",
+    derivedFrom: "vendor/impeccable-skill/reference/critique-rubric.md:283 - heuristic 9: \"Plain language error messages (no error codes for users)\" (vendor/impeccable-skill/reference/critique.md:175: persona Jordan, \"Technical jargon in error messages (404 Not Found)\")",
     severity: "noticeable",
     platforms: ["web"],
     stacks: ["js", "web"],

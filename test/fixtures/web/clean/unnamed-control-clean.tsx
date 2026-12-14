@@ -1,4 +1,4 @@
-export default function NoticeBanner({ notice, onDismiss }) {
+export default function NoticeBanner({ notice, label, onDismiss }) {
   return (
     <div className="flex items-center justify-between gap-3 rounded-lg bg-zinc-100 px-4 py-3">
       <p className="text-sm text-zinc-800">{notice}</p>
@@ -14,6 +14,10 @@ export default function NoticeBanner({ notice, onDismiss }) {
         </svg>
         <span className="sr-only">Settings</span>
       </a>
+      <a href="/docs"><%= label %></a>
+      <button type="button" onClick={() => onDismiss(notice)}>
+        {label}
+      </button>
     </div>
   );
 }
