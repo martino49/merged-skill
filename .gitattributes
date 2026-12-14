@@ -1,0 +1,8 @@
+# Every text file in the repo is committed with LF and checked out with LF,
+# whatever a machine's core.autocrlf says. A Windows checkout with
+# autocrlf=true used to turn the fixtures CRLF, which changed what the suite
+# reads (the ports evidence test compares a fixture line against an expected
+# LF line) and failed three CI jobs. Git sniffs binary files in or out of
+# `text=auto`, so this is a no-op for anything that is not text.
+
+* text=auto eol=lf

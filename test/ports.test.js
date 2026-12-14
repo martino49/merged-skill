@@ -644,7 +644,10 @@ test('every ported finding cites an existing line that carries the rule\'s own e
     if (BROWSER_DEPENDENT_PORTS.has(id)) continue;
     assert.ok(PORT_LINE_EVIDENCE[id], `the evidence map has no entry for ${id}`);
     const file = fixture(id, 'slop');
-    const lines = fs.readFileSync(file, 'utf8').split('\n');
+    // Split on either line ending: a contributor whose checkout holds CRLF
+    // fixtures sees the same lines the rule cited, and the trailing \r never
+    // becomes the evidence (the same split the authored rules' check uses).
+    const lines = fs.readFileSync(file, 'utf8').split(/\r?\n/);
     const { result } = scanDir(file);
     const hits = findByRule(result, id);
     assert.ok(hits.length > 0, `${id}: its slop fixture produced no finding for it`);

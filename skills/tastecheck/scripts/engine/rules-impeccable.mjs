@@ -2107,15 +2107,22 @@ function darkGlowMatch({ code }) {
       }
     }
   };
+  // The base is where the chunk itself starts, not where the thing carrying it
+  // starts: a declaration's offset is chunk-relative, so `rule.index` or
+  // `cls.index` (the attribute's start, not the value's) lands a few characters
+  // early - and a few characters is a whole line once the file is CRLF, where
+  // the first ci run's checkout cited the line above the box-shadow.
   for (const rule of portCssRules(code)) {
     if (!portIsCssSelector(rule.selector)) continue;
-    tells(rule.body, rule.index, portIsDark(rule.body) || portIsDark(rule.selector));
+    tells(rule.body, rule.bodyStart, portIsDark(rule.body) || portIsDark(rule.selector));
   }
   for (const cls of portClassStrings(code)) {
-    tells(cls.value.replace(/_/g, ' '), cls.index, portIsDark(cls.value));
+    tells(cls.value.replace(/_/g, ' '), cls.valueStart, portIsDark(cls.value));
   }
   for (const tag of portTags(code)) {
-    tells(portStyleValue(tag.attrs), tag.index, portIsDark(tag.attrs));
+    const style = portStyleValueAt(tag.attrs);
+    if (style.start === -1) continue;
+    tells(style.value, tag.index + tag.name.length + style.start, portIsDark(tag.attrs));
   }
   return [...new Set(hits)];
 }

@@ -29,6 +29,28 @@ const TEST_DIR = path.join(REPO_ROOT, 'test');
 const BASELINE_FILE = path.join(TEST_DIR, 'known-failures.txt');
 const JOIN_SEP = ' > ';
 
+// The test files, named explicitly rather than as a directory.
+//
+// `node --test <dir>` stopped meaning "run everything under it": the newer
+// runners resolve a bare directory as the program entry point instead and exit
+// "Cannot find module '.../test'" - Node 22 (22.23.5 on the runner) and Node 24
+// both do, while 18 and 20 accept it, which is how the first ci run failed six
+// matrix jobs and zero-dep. File arguments are the one form every version from
+// 18 up takes, so the gate names them; the walk is what the directory argument
+// used to mean (recursive, js/cjs/mjs), so the same suite runs everywhere.
+function testFiles(dir) {
+  const found = [];
+  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+    const full = path.join(dir, entry.name);
+    if (entry.isDirectory()) {
+      found.push(...testFiles(full));
+    } else if (/\.[cm]?js$/.test(entry.name)) {
+      found.push(full);
+    }
+  }
+  return found.sort();
+}
+
 function readPinnedNames() {
   if (!fs.existsSync(BASELINE_FILE)) return [];
   return fs.readFileSync(BASELINE_FILE, 'utf8')
@@ -117,7 +139,12 @@ if (fromTapPath) {
     process.exit(1);
   }
 } else {
-  run = spawnSync(process.execPath, ['--test', '--test-reporter=tap', TEST_DIR], {
+  const files = testFiles(TEST_DIR);
+  if (files.length === 0) {
+    console.error(`baseline: no test files under ${TEST_DIR} - the suite cannot be empty, so treat this as a broken run`);
+    process.exit(1);
+  }
+  run = spawnSync(process.execPath, ['--test', '--test-reporter=tap', ...files], {
     cwd: REPO_ROOT,
     encoding: 'utf8',
     maxBuffer: 64 * 1024 * 1024,
