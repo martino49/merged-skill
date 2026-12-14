@@ -7,6 +7,19 @@ Both detectors were re-run on the **exact same targets** as v1 (2026-12-13), fro
 
 All JSON outputs are kept in full in `docs/verification/v2-*.json` (see list at end).
 
+**Exit codes, re-probed 2026-12-14:** the impeccable launcher was run again on
+all five v1 targets, twice each. It exits **2** on every findings run (slop: 5
+findings in both runs; repo source: 15; port fixtures: 9), **0** on the clean
+fixture (`[]` in both runs) and **0** on `--list-rules` (62 rules). The two
+runs per target produced byte-identical output, so there is no flake. The
+result agrees with the v1 summary's Exit column exactly, and nothing in this
+file's recomputation changes on account of it: the superset criterion tests
+the rule ids fired, not exit codes. Nor does a contradicting record survive here:
+no exit-0-on-findings claim appears in this file in any committed version, so
+the "exit 0 observed" attributed to a V2-7 checkpoint paragraph has no record
+left to annotate, and the v1 summary stands as the exit-code record this probe
+confirms.
+
 ---
 
 ## Targets (identical to v1)
@@ -62,6 +75,8 @@ This is the only rule-id gap that existed in v1; it is now closed.
 
 3. **Browser-dependent rules (impeccable-only):** 52 of impeccable's 62 IDs are rules tastecheck registers as TODO (browser-dependent). They require a rendered page (contrast, occlusion, line-length, cramped-padding, animation, etc.). Tastecheck has no browser mode; these are documented gaps with names, not silent holes.
 
+   **Live registry, re-read 2026-12-14:** the "52 of impeccable's 62 IDs … TODO" shape in this item is the v1-era snapshot and is long closed. The live registry reads **109 rules, 109 implemented and 0 registered TODO**: the 18 browser-dependent ports were implemented in Tasks V2-8 to V2-13 (they read probe data via `--probe-file`), and the four rules this repository authored (`hover-reveal`, `unnamed-control`, `kit-default-token`, `error-code-in-copy`) landed after this evidence was captured (Task V3-8) — the live-count line under item 4 states the same. This item stays as the dated record of what the v2 evidence saw; read it as history, not as the current registry.
+
 4. **Registry counts:** The live tastecheck registry has **105 total rules**: 45 fork (all implemented) + 60 ports (60 implemented, 0 TODO). Impeccable's catalog has **62 rules**. The v1 summary reported 105/83/22; V2-7 moved to 105/87/18; the current live registry is **105/105/0**. The 18 browser-dependent ports are fully implemented (they read probe data via `--probe-file`).
 
 **Live registry, re-read 2026-12-14:** the live registry is now **109 rules: 109 implemented and 0 registered TODO** stubs. The four rules this repository authored from the vendored upstream documentation (`hover-reveal`, `unnamed-control`, `kit-default-token`, `error-code-in-copy`) landed after this v2 evidence was captured (Task V3-8), so the 105 above stands as the dated v2 snapshot rather than the current count, and the `analyze-v2.js` recompute keeps printing it from the saved JSONs.
@@ -112,3 +127,5 @@ node docs/verification/analyze-v2.js
 ## Overall conclusion
 
 **The superset criterion now holds on every target where both detectors read the same files.** The single v1 breach (`bounce-easing` on slop fixtures) is closed. The only remaining "no" is the repo-source default run, which is a documented file-selection difference, not a rule gap. Tastecheck's fork rules extend coverage beyond impeccable's catalog; impeccable's browser-dependent rules remain unimplemented in tastecheck by design (documented as 18 TODO ports).
+
+**Live registry, re-read 2026-12-14:** the "(documented as 18 TODO ports)" phrase above is the v2-era snapshot. The live registry reads **109 rules, 109 implemented and 0 registered TODO** — the 18 browser-dependent ports were implemented in Tasks V2-8 to V2-13 (reading probe data via `--probe-file`) and the four authored rules landed after this evidence was captured (Task V3-8) — so the phrase no longer describes the registry, while the conclusion's superset claim stands: it is about rule ids fired, which the 2026-12-14 exit-code re-probe leaves untouched.

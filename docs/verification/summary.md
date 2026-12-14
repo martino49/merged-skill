@@ -36,6 +36,17 @@ Exit codes match each tool's contract (tastecheck: 0 clean / 2 findings;
 impeccable: 0 no primary findings / 2 primary findings): 2, 2, 2 everywhere
 except the clean fixture, where both exit 0.
 
+**Exit codes re-probed 2026-12-14:** the impeccable launcher was run again on
+all five targets in the table above, twice each. Every exit code reproduced
+this record: 2 on all four findings runs, 0 on the clean fixture and 0 on the
+catalog listing, with byte-identical output across the two runs — so this
+record's Exit column is confirmed, not corrected. Finding counts moved on the
+two repo-file targets (impeccable now reports 15 findings on the repo source
+and 9 on the port fixtures, against the 7 and 5 above) because the repo's own
+files have grown since 2026-12-11; the slop fixture's 5 findings, the clean
+fixture's `[]` and the 62-rule catalog came back byte-identical to the JSONs
+saved beside this file.
+
 | Target | tastecheck | impeccable |
 |---|---|---|
 | repo source, default selection | 8 files scanned, 24 findings, 13 ids | 7 findings, 4 ids |
