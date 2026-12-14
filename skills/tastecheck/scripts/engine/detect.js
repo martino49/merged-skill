@@ -7306,18 +7306,23 @@ async function loadPortRules() {
     );
   }
   let ports;
+  let authored;
   try {
     const url = require("url").pathToFileURL(PORTS_MODULE).href;
     const module = await import(url);
     ports = module.impeccablePorts;
-    browserDependentPortCache = ports.filter((port) => port.browserDependent === true && typeof port.match === "function");
+    // The authored registry (Task V3-8) rides in the same module, so a skill
+    // folder missing it is the same loud failure a missing ports module is.
+    authored = Array.isArray(module.authoredRules) ? module.authoredRules : [];
+    browserDependentPortCache = [...ports, ...authored]
+      .filter((port) => port.browserDependent === true && typeof port.match === "function");
   } catch (err) {
     throw new Error(`Could not load ${PORTS_MODULE}: ${err.message}`);
   }
   if (!Array.isArray(ports)) {
     throw new Error(`${PORTS_MODULE} did not export an impeccablePorts array: the module is required for the full rule set.`);
   }
-  portRulesCache = ports
+  portRulesCache = [...ports, ...authored]
     .filter((port) => typeof port.match === "function" && port.browserDependent !== true)
     .map((port) => ({
       id: port.id,

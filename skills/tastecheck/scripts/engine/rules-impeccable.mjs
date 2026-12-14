@@ -58,6 +58,26 @@
  * test/docs-consistency.test.js pins the split against the ids the plan named
  * and reference/limits.md records.
  *
+ * The authored registry (Task V3-8): both upstreams' rule inventories are fully
+ * ported, so the first evidence-ranked batch mined the vendored upstream
+ * *documentation* instead - `vendor/unslop/skills/unslop-anything/reference/` and
+ * `vendor/impeccable-skill/reference/` - and authored new ids for tells those
+ * docs describe as detectable patterns, aimed at the complaint classes the V3-7
+ * ranking (`docs/verification/complaint-frequency.md`) shows firing most. Four
+ * rules ship as `authoredRules` below: `hover-reveal`, `unnamed-control`,
+ * `kit-default-token` and `error-code-in-copy`. They are a third registry, not
+ * ports: `impeccablePorts` above must stay exactly the 62 spec ids, so
+ * `test/impeccable-coverage.test.js` (the id set) and
+ * `test/docs-consistency.test.js` (every port id resolving in
+ * `vendor/impeccable-rules.txt`) keep holding for the ports alone. Each authored
+ * record carries `implemented: "authored"` (the marker: `true` is a port with a
+ * matcher, `false` a registered-TODO stub, `"covered-by:<id>"` an id the fork
+ * already implements, `"authored"` one this repository wrote) and a
+ * `derivedFrom` line holding the file, line and quote it was mined from, so the
+ * citation travels with the rule. Their `specGroup` names the upstream document
+ * section the tell came from rather than a spec group, because they are not
+ * transcribed from the spec.
+ *
  * Stub schema (Task 4's merged schema, relaxed while a rule has no matcher):
  *   {id, label, description, specGroup, family, advisory?, browserDependent?,
  *    implemented, match}
@@ -3418,6 +3438,165 @@ function designSystemFontSizeMatch({ code, design }) {
   return design ? designTokenRampMatch(code, design, "size") : [];
 }
 
+// ---------- authored matchers (Task V3-8) ----------
+// Four rules this repository authored, mined from the vendored upstream
+// documentation rather than transcribed from a rule spec (both inventories are
+// fully ported, so there is no spec id left). The engine calls each matcher with
+// {code, stack, file}, the matcher returns indexes into the comment-blanked
+// code - one per finding's line - and each record carries the file, line and
+// quote it was mined from in `derivedFrom`, so the citation is auditable next to
+// the code instead of living only in a document.
+
+// hover-reveal: the two shapes that make content hover-only.
+//
+// (a) A class list that states a hidden-at-rest utility and reveals it on hover,
+//     with no focus counterpart in the same list. The utility idiom's fix rides
+//     beside it (`group-focus-within:opacity-100` on the same element), so the
+//     counterpart is read off the same list rather than guessed.
+// (b) A CSS rule that carries :hover and paints a visible state, over another
+//     rule for the same subject that states a hidden one, where no rule anywhere
+//     in the file carries a focus pseudo for that subject. A hovered rule with no
+//     hidden base (a card that lifts, an opacity that rises from .6) is a hover
+//     style, not a hover reveal, and stays quiet.
+const AUTH_HIDDEN_AT_REST = /(?:^|\s)(?:opacity-0|invisible|hidden|max-h-0|h-0|scale-95|scale-90|scale-0|translate-y-[124]|-translate-y-[124]|translate-x-[124]|-translate-x-[124])(?:\s|$)/;
+const AUTH_HOVER_REVEAL = /(?:^|\s)(?:(?:group|peer)-)?hover:(?:opacity-(?:100|1)\b|opacity-\[1(?:\.0+)?\]|visible\b|block\b|flex\b|grid\b|inline(?:-block)?\b|translate-y-0\b|scale-100\b|h-auto\b|max-h-\[|h-\[|w-auto\b)/;
+const AUTH_FOCUS_COUNTERPART = /(?:^|\s)(?:(?:group|peer)-)?focus(?:-within|-visible)?:/;
+
+// The declarations that state a hidden state and the ones that state a visible
+// one, for the CSS read.
+const AUTH_CSS_HIDDEN = /(?:^|[;{\s])(?:opacity\s*:\s*0(?:\.[0-9]+)?(?:\s*!important)?|visibility\s*:\s*hidden|display\s*:\s*none)/i;
+const AUTH_CSS_VISIBLE = /(?:^|[;{\s])(?:opacity\s*:\s*(?:1(?:\.0+)?|0?\.[6-9]\d*)|visibility\s*:\s*visible|display\s*:\s*(?:block|flex|grid|inline-block|inline)\b)/i;
+const AUTH_CSS_FOCUS = /:focus(?:-within|-visible)?(?![\w-])/;
+
+// One stylesheet head split into its selectors, with an at-rule prelude dropped:
+// a rule nested in @media is read as the rule it holds.
+const authCssSelectors = (head) => head
+  .replace(/@media[^{]*\{\s*/g, ' ')
+  .split(',')
+  .map((part) => part.replace(/\s+/g, ' ').trim())
+  .filter(Boolean);
+
+// The subject a selector paints: its last compound, hover removed. `.group:hover
+// .menu` and `.group .menu` and `.group:focus-within .menu` all name `.menu`.
+const authSubject = (selector) => {
+  const compounds = selector.replace(/:hover(?![\w-])/g, '').split(/[\s>+~]+/).filter(Boolean);
+  return compounds[compounds.length - 1] || '';
+};
+
+function hoverRevealMatch({ code }) {
+  const hits = [];
+  for (const cls of portClassStrings(code)) {
+    if (!AUTH_HIDDEN_AT_REST.test(cls.value)) continue;
+    if (!AUTH_HOVER_REVEAL.test(cls.value)) continue;
+    if (AUTH_FOCUS_COUNTERPART.test(cls.value)) continue;
+    hits.push(cls.index);
+  }
+  const blocks = [...portCssBodies(code)];
+  const selectors = [];
+  for (const block of blocks) {
+    for (const part of authCssSelectors(block.head)) selectors.push({ block, part });
+  }
+  for (const block of blocks) {
+    const hovered = authCssSelectors(block.head).filter((part) => /:hover(?![\w-])/.test(part));
+    if (!hovered.length) continue;
+    if (!AUTH_CSS_VISIBLE.test(block.value)) continue;
+    for (const part of hovered) {
+      const subject = authSubject(part);
+      if (!subject) continue;
+      // Every other rule that paints the same subject, hovered or not: one of
+      // them must state the hidden state, and none may carry a focus pseudo.
+      const same = selectors.filter((one) => one.part !== part && authSubject(one.part) === subject);
+      if (!same.some((one) => AUTH_CSS_HIDDEN.test(one.block.value))) continue;
+      if (same.some((one) => AUTH_CSS_FOCUS.test(one.part))) continue;
+      hits.push(block.index);
+      break;
+    }
+  }
+  return hits;
+}
+
+// unnamed-control: a button or link whose only content is an icon, with no
+// accessible name anywhere - no aria-label, no aria-labelledby, no title, no
+// sr-only text, no alt on a child image, no labelled svg. An aria-hidden icon
+// inside is the tell itself, not a carve-out. A tag whose props are spread may
+// take its name from the spread, so it is left to the reviewer.
+const AUTH_NAME_ATTR = /(?:^|\s)(?:aria-label|aria-labelledby|aria-hidden|title)\s*=/i;
+const AUTH_PROP_SPREAD = /\{\s*\.\.\./;
+const AUTH_HREF_ATTR = /(?:^|\s)href\s*=/i;
+const AUTH_IMG_WITH_ALT = /<img\b[^>]*\balt\s*=\s*(?:"[^"]+"|'[^']+')/i;
+const AUTH_SVG_NAMED = /<svg\b[^>]*(?:aria-label\s*=|role\s*=\s*["']img["'])/i;
+const AUTH_SR_ONLY = /\bsr-only\b/;
+const AUTH_VOID_OR_SELF_CLOSING = /\/>$/;
+
+function unnamedControlMatch({ code }) {
+  const hits = [];
+  for (const tag of portTags(code)) {
+    const lower = tag.name.toLowerCase();
+    if (lower !== 'button' && lower !== 'a') continue;
+    if (AUTH_NAME_ATTR.test(` ${tag.attrs} `)) continue;
+    if (AUTH_PROP_SPREAD.test(tag.attrs)) continue;
+    if (lower === 'a' && !AUTH_HREF_ATTR.test(` ${tag.attrs} `)) continue;
+    const selfClosing = AUTH_VOID_OR_SELF_CLOSING.test(code.slice(tag.index, tag.end));
+    const end = selfClosing ? tag.end : portElementEnd(code, tag.name, tag.end);
+    if (end === -1) continue;
+    const inner = code.slice(tag.end, end);
+    // The control's own content, if any. Only markup tags are stripped here, so a
+    // label that rides in a template output tag (`<%= ... %>`, `{{ ... }}`,
+    // `{% ... %}`) or in a JSX expression stays in `bare` and reads as the
+    // control's name: the sidebar link whose label comes from a role check is a
+    // named link, not an icon-only one, and this is a source read that cannot see
+    // the rendered string.
+    const bare = inner.replace(/<\/?[A-Za-z][^>]*>/g, ' ');
+    if (bare.replace(/\s+/g, ' ').trim()) continue;
+    if (AUTH_SR_ONLY.test(inner)) continue;
+    if (AUTH_IMG_WITH_ALT.test(inner)) continue;
+    if (AUTH_SVG_NAMED.test(inner)) continue;
+    hits.push(tag.index);
+  }
+  return hits;
+}
+
+// kit-default-token: the design kit's default secondary-text role, named by both
+// upstreams as the web's new default. Read as the kit's own class token; a
+// project's named role (text-slate-500, text-ink-60, text-secondary renamed) is
+// that project's decision and is not this tell.
+const AUTH_KIT_TOKEN = /(?:^|[\s"'`{])text-muted-foreground(?![\w-])/;
+
+function kitDefaultTokenMatch({ code }) {
+  const hits = [];
+  for (const cls of portClassStrings(code)) {
+    if (AUTH_KIT_TOKEN.test(` ${cls.value} `)) hits.push(cls.index);
+  }
+  return hits;
+}
+
+// error-code-in-copy: a bare status code printed in user-facing copy. Read over
+// the two places prose lives - a quoted string and a JSX text node - so a code in
+// an identifier, a URL path, a version literal or a numeric status assignment is
+// not charged, and the developer surfaces (a console call, a thrown Error's
+// argument) are carved out: a code kept in the log is doing its job.
+const AUTH_STATUS_CODE = /(?<![\w.\/-])(?:4\d\d|5\d\d)(?![\w.\-])/;
+const AUTH_ERROR_WORD = /(?<![\w-])(?:error|errors|failed|failure|not found|forbidden|unauthorized|unavailable|denied|timeout|timed out|bad request|too many requests|service unavailable|gateway|internal server)(?![\w-])/i;
+const AUTH_DEVELOPER_SURFACE = /(?:(?:console|logger|log|syslog|sentry|bugsnag|datadog)\s*\.\s*[\w$]+\s*\(|(?:throw\s+new\s+)?[\w$]*Error\s*\(|(?:status|statusCode|code|httpStatus|response\.status)\s*[:=])\s*$/i;
+
+function errorCodeInCopyMatch({ code }) {
+  const runs = [];
+  for (const m of code.matchAll(/"([^"\n]{1,300})"|'([^'\n]{1,300})'/g)) {
+    const value = m[1] ?? m[2];
+    runs.push({ index: m.index + m[0].length - value.length, value });
+  }
+  for (const m of code.matchAll(/(?<=>)([^<>{}]{1,300})(?=<)/g)) runs.push({ index: m.index, value: m[1] });
+  const hits = [];
+  for (const run of runs) {
+    if (!AUTH_STATUS_CODE.test(run.value)) continue;
+    if (!AUTH_ERROR_WORD.test(run.value)) continue;
+    const before = code.slice(Math.max(0, run.index - 80), run.index);
+    if (AUTH_DEVELOPER_SURFACE.test(before)) continue;
+    hits.push(run.index);
+  }
+  return hits;
+}
+
 // ---------- browser-dependent matchers (Task V2-11) ----------
 // These matchers read probe data (from --probe-file) instead of source code.
 // They are called from detect.js when a probe file is provided, with the
@@ -3811,6 +3990,77 @@ function firstViewportColumnOverflowMatch(probeResult, probeFile) {
   }
   return findings;
 }
+
+// The authored rules (Task V3-8): ids this repository wrote, mined from the
+// vendored upstream documentation rather than transcribed from a rule spec, so
+// they are registered apart from the 62 spec ids above. The marker is
+// `implemented: "authored"`; `derivedFrom` carries the file, line and quote each
+// one was mined from. Every record declares the full schema, exactly as a port
+// implemented in place does.
+export const authoredRules = [
+  {
+    id: "hover-reveal",
+    label: "Hover-only reveal",
+    description: "Content that only appears on hover. A menu, tooltip or action button held at opacity 0, invisible or display none and shown by a hover rule is unreachable without a pointer: a keyboard user gets no focus counterpart and a touch user gets nothing. Hover-only styling is fine; hover-only functionality is not.",
+    specGroup: "impeccable:adapt.md",
+    family: "native-fit",
+    implemented: "authored",
+    derivedFrom: "vendor/impeccable-skill/reference/adapt.md:241 - \"Critical: Don't rely on hover for functionality. Touch users can't hover.\" (line 150: \"Remove hover-dependent interactions\")",
+    severity: "noticeable",
+    platforms: ["web"],
+    stacks: ["js", "web", "css"],
+    message: "Content is revealed on hover only: no focus counterpart, so a keyboard or touch user never sees it.",
+    fix: "Reveal it on :focus-within (or focus-within:) as well as on hover, or keep the content visible at rest.",
+    match: hoverRevealMatch,
+  },
+  {
+    id: "unnamed-control",
+    label: "Unnamed control",
+    description: "A button or link whose only content is an icon, with no accessible name: no aria-label, no aria-labelledby, no title, no sr-only text, no alt on a child image. Screen readers announce it as \"button\" and nothing else.",
+    specGroup: "impeccable:critique-rubric.md",
+    family: "a11y",
+    implemented: "authored",
+    derivedFrom: "vendor/impeccable-skill/reference/critique-rubric.md:403 - persona Sam, red flags: \"Unlabeled form fields or buttons\" (line 373: persona Jordan, \"Icon-only navigation with no labels\")",
+    severity: "noticeable",
+    platforms: ["web"],
+    stacks: ["js", "web"],
+    message: "An icon-only button or link has no accessible name.",
+    fix: "Name it: an aria-label, a visible label, or sr-only text beside the icon.",
+    match: unnamedControlMatch,
+  },
+  {
+    id: "kit-default-token",
+    label: "Design-kit default token",
+    description: "The component kit's default muted-foreground role left on secondary text - the web's new default, named by both upstreams. Untouched defaults on every surface are the tell: a secondary text role should come from this product's palette.",
+    specGroup: "unslop:web.md",
+    family: "looks-generated",
+    implemented: "authored",
+    derivedFrom: "vendor/unslop/skills/unslop-anything/reference/web.md:62 - \"... text-muted-foreground under every title ... untouched defaults on every surface are the tell\"",
+    severity: "minor",
+    platforms: ["web"],
+    stacks: ["js", "web"],
+    message: "The kit's default text-muted-foreground role left on secondary text.",
+    fix: "Give secondary text a role of your own, derived from the surface or the brand hue, or say something the title does not.",
+    match: kitDefaultTokenMatch,
+  },
+  {
+    id: "error-code-in-copy",
+    label: "Error code in user-facing copy",
+    description: "An error string that shows a bare status or internal code to the user - \"Error 500: the request failed\", \"404 Not Found\", \"403 Forbidden\". A code is not a cause and not a next step; the same sentence in plain words is both.",
+    specGroup: "impeccable:critique-rubric.md",
+    family: "copy",
+    implemented: "authored",
+    derivedFrom: "vendor/impeccable-skill/reference/critique-rubric.md:283 - heuristic 9: \"Plain language error messages (no error codes for users)\" (line 375: persona Jordan, \"Technical jargon in error messages (404 Not Found)\")",
+    severity: "noticeable",
+    platforms: ["web"],
+    stacks: ["js", "web"],
+    message: "A user-facing error message carries a bare status code: not a cause, not a next step.",
+    fix: "Say what failed in the product's words and what the user can do; keep the code in the log.",
+    match: errorCodeInCopyMatch,
+  },
+];
+
+export const AUTHORED_RULE_COUNT = authoredRules.length;
 
 export const impeccableStubs = impeccablePorts.filter((port) => port.implemented === false);
 

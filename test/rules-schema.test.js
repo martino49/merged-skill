@@ -21,8 +21,14 @@ const LIST_RULES_SCRIPT = path.join(ENGINE_DIR, 'list-rules.js');
 const FORK_SCRIPT = path.join(ENGINE_DIR, 'detect.js');
 const FIXTURES_DIR = path.join(REPO_ROOT, 'vendor', 'unslop', 'test', 'fixtures');
 
-const { rules, formatRules, loadPorts, mergedRegistry } = require(LIST_RULES_SCRIPT);
+const { rules, formatRules, loadPorts, loadAuthored, mergedRegistry } = require(LIST_RULES_SCRIPT);
 const { runEngine, relFromRepo } = require('./fork.test.js');
+// The authored registry (Task V3-8): rules this repository wrote from the
+// vendored upstream documentation, marked `implemented: "authored"` in
+// rules-impeccable.mjs. They are registry rules, so the schema, family, doc and
+// text invariants below cover them exactly as they cover the fork rules and the
+// ports.
+const authoredPromise = loadAuthored();
 
 // The merged schema, pinned from the plan (not imported from the implementation,
 // so a wrong enum in list-rules.js cannot validate itself).
@@ -173,6 +179,19 @@ const PORT_FAMILY = {
   'first-viewport-column-overflow': 'looks-generated',
 };
 
+// The families the four authored rules (Task V3-8) keep, pinned here rather than
+// imported, the same way the fork's and the ports' are. Each one is placed in the
+// family of the complaint class it was mined to serve: hover-reveal beside
+// hover-only (native-fit), unnamed-control beside placeholder-label (a11y),
+// kit-default-token beside ai-color-palette (looks-generated), error-code-in-copy
+// beside oops-error (copy).
+const AUTHED_FAMILY = {
+  'hover-reveal': 'native-fit',
+  'unnamed-control': 'a11y',
+  'kit-default-token': 'looks-generated',
+  'error-code-in-copy': 'copy',
+};
+
 // Task 3's baseline, re-asserted through the forked CLI: one row per fixture
 // directory with files scanned, exit code, and the findings of the fork's own
 // rules. From Task 6 on the fork also emits the ported impeccable rules on web
@@ -217,8 +236,9 @@ function isRuleIdShaped(token) {
   return RULE_ID_SHAPE.test(token) && (token.match(/-/g) || []).length >= 2;
 }
 
-test('every rule declares the merged schema fields', () => {
-  for (const rule of rules) {
+test('every rule declares the merged schema fields', async () => {
+  const authored = await authoredPromise;
+  for (const rule of [...rules, ...authored]) {
     const where = `rule ${rule.id}`;
     assert.equal(typeof rule.id, 'string', `${where}: id must be a string`);
     assert.ok(rule.id.length > 0, `${where}: id must be non-empty`);
@@ -232,7 +252,7 @@ test('every rule declares the merged schema fields', () => {
     assert.ok(rule.fix.trim().length > 0, `${where}: fix must be a non-empty remediation line`);
     assert.ok(!rule.fix.includes('\n'), `${where}: fix must be one line`);
   }
-  console.log(`schema fields ok on all ${rules.length} rules`);
+  console.log(`schema fields ok on all ${rules.length + authored.length} rules (${rules.length} fork + ${authored.length} authored)`);
 });
 
 test('rule ids are unique and the forked rules are all registered', () => {
@@ -280,11 +300,12 @@ test('docs under the skill reference no rule id that is not registered', async (
   // The registry, not only the fork (Task 9): the docs cite ported impeccable
   // rules as well as the forked ones - the engine ships both - so an id
   // resolves against every registered rule: the 45 fork rules, the 22
-  // implemented ports and the 38 registered-TODO stubs. An id outside that set
+  // implemented ports and the 38 registered-TODO stubs, plus the rules authored
+  // from the upstream documentation (Task V3-8). An id outside that set
   // fails exactly as before; the universe is wider, never shorter, and the fork
   // side is asserted present below so the check cannot be weakened by dropping
   // ids from it.
-  const registered = mergedRegistry(await loadPorts());
+  const registered = mergedRegistry(await loadPorts(), await loadAuthored());
   const ids = new Set(registered.map((rule) => rule.id));
   for (const rule of rules) {
     assert.ok(ids.has(rule.id), `the merged registry lost the fork rule ${rule.id}`);
@@ -340,6 +361,8 @@ test('no rule text in the registry carries the double-encoded characters, nor an
   };
   rules.forEach((rule) => collect(rule, `fork ${rule.id}`));
   impeccablePorts.forEach((port) => collect(port, `port ${port.id}`));
+  const { authoredRules } = await import(portsPath);
+  authoredRules.forEach((rule) => collect(rule, `authored ${rule.id}`));
 
   // 1. The class check: any non-ASCII outside the allowlist is either the
   //    mojibake class (its pieces are U+0393, U+00C7, U+00F6, U+251C, U+00F9)
@@ -371,7 +394,7 @@ test('no rule text in the registry carries the double-encoded characters, nor an
   assert.ok(flat.description.includes('\u00d7'), 'flat-type-hierarchy must carry a real multiplication sign');
   const border = impeccablePorts.find((port) => port.id === 'border-accent-on-rounded');
   assert.ok(border.description.includes('\u2014'), 'border-accent-on-rounded must carry a real em dash');
-  console.log(`rule text clean: ${fields.length} text fields over ${rules.length} fork rules and ${impeccablePorts.length} ports, ` +
+  console.log(`rule text clean: ${fields.length} text fields over ${rules.length} fork rules, ${impeccablePorts.length} ports and ${authoredRules.length} authored rules, ` +
     `no ${MOJIBAKE_SEQUENCES.length} mojibake sequences, and every non-ASCII code point is one of the ${LEGITIMATE_NON_ASCII.length} allowed characters`);
 });
 
@@ -404,13 +427,13 @@ test('the Task 3 baseline fixture counts still hold for the fork-original rules 
 test('every rule with a matcher keeps its pinned family, fork rules and Task 6 ports alike', async () => {
   const { pathToFileURL } = require('node:url');
   const portsPath = pathToFileURL(path.join(ENGINE_DIR, 'rules-impeccable.mjs')).href;
-  const { impeccablePorts } = await import(portsPath);
+  const { impeccablePorts, authoredRules } = await import(portsPath);
   // Fork rules: every one of the 45 ships a find() matcher.
   for (const rule of rules) {
     assert.equal(typeof rule.find, 'function', `rule ${rule.id}: a fork rule must ship its matcher`);
     assert.equal(rule.family, FORK_FAMILY[rule.id], `rule ${rule.id}: family ${JSON.stringify(rule.family)}, pinned ${FORK_FAMILY[rule.id]}`);
   }
-  const pinned = { ...FORK_FAMILY, ...PORT_FAMILY };
+  const pinned = { ...FORK_FAMILY, ...PORT_FAMILY, ...AUTHED_FAMILY };
   // Ports: only the ones with a matcher are pinned here. A stub's family is
   // generated data (the generator test protects it); a port with a matcher is
   // hand-maintained code, exactly like a fork rule, and is pinned like one.
@@ -418,7 +441,13 @@ test('every rule with a matcher keeps its pinned family, fork rules and Task 6 p
   for (const port of implementedPorts) {
     assert.equal(port.family, PORT_FAMILY[port.id], `port ${port.id}: family ${JSON.stringify(port.family)}, pinned ${PORT_FAMILY[port.id]}`);
   }
-  const withMatcher = [...rules.map((rule) => rule.id), ...implementedPorts.map((port) => port.id)];
+  // The authored rules (Task V3-8) ship their matcher by definition, so every
+  // one of them is pinned here like a port implemented in place.
+  for (const rule of authoredRules) {
+    assert.equal(typeof rule.match, 'function', `authored rule ${rule.id}: it must ship its matcher`);
+    assert.equal(rule.family, AUTHED_FAMILY[rule.id], `authored rule ${rule.id}: family ${JSON.stringify(rule.family)}, pinned ${AUTHED_FAMILY[rule.id]}`);
+  }
+  const withMatcher = [...rules.map((rule) => rule.id), ...implementedPorts.map((port) => port.id), ...authoredRules.map((rule) => rule.id)];
   assert.equal(
     new Set(withMatcher).size,
     withMatcher.length,
@@ -426,9 +455,9 @@ test('every rule with a matcher keeps its pinned family, fork rules and Task 6 p
   );
   // Every id this test pins is a registered id: an entry nobody implements is a
   // stale pin.
-  const registered = new Set([...rules.map((rule) => rule.id), ...impeccablePorts.map((port) => port.id)]);
-  for (const id of [...Object.keys(FORK_FAMILY), ...Object.keys(PORT_FAMILY)]) {
+  const registered = new Set([...rules.map((rule) => rule.id), ...impeccablePorts.map((port) => port.id), ...authoredRules.map((rule) => rule.id)]);
+  for (const id of [...Object.keys(FORK_FAMILY), ...Object.keys(PORT_FAMILY), ...Object.keys(AUTHED_FAMILY)]) {
     assert.ok(registered.has(id), `the pinned family for ${id} names no registered rule`);
   }
-  console.log(`families pinned for ${withMatcher.length} rules with a matcher (${rules.length} fork + ${withMatcher.length - rules.length} ports) and all ${impeccablePorts.length} port ids`);
+  console.log(`families pinned for ${withMatcher.length} rules with a matcher (${rules.length} fork + ${implementedPorts.length} ports + ${authoredRules.length} authored) and all ${impeccablePorts.length} port ids`);
 });

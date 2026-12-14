@@ -11,6 +11,11 @@
 //     vendor/impeccable-rules.txt. Until each gains a matcher (Task 6) they are
 //     registered TODO stubs, shown with --all / --include-ports and never mixed
 //     into the default list.
+//   - the authored rules (rules-impeccable.mjs, Task V3-8), written for this
+//     repository from the vendored upstream documentation and marked
+//     `implemented: "authored"`. They are not spec ids, so they stay out of
+//     `impeccablePorts` (whose id set the coverage test pins) and join the
+//     merged registry beside the ports, behind the same --all surface.
 //
 // Merged schema (Task 4): every rule carries
 //   {id, family, severity, platforms, criticalOnSight?, fix, match?}
@@ -109,12 +114,27 @@ async function loadPorts() {
   return ports.impeccablePorts;
 }
 
+// The authored registry (Task V3-8), from the same module: rules this repository
+// wrote from the vendored upstream documentation, marked "authored". A skill
+// folder from before that batch carries no such export, which is an empty
+// registry rather than an error: the ids simply never existed.
+async function loadAuthored() {
+  const moduleUrl = require('url').pathToFileURL(path.join(__dirname, 'rules-impeccable.mjs')).href;
+  const module = await import(moduleUrl);
+  return Array.isArray(module.authoredRules) ? module.authoredRules : [];
+}
+
 // The merged registry: every fork rule plus every port whose id the fork does
-// not already implement. A port that shares an id with a fork rule is listed
-// separately by coveredByNote, never registered twice.
-function mergedRegistry(ports) {
+// not already implement, plus the authored rules (whose ids the spec does not
+// carry, so none of them can collide with a port). A port that shares an id with
+// a fork rule is listed separately by coveredByNote, never registered twice.
+function mergedRegistry(ports, authored = []) {
   const forkIds = new Set(rules.map((rule) => rule.id));
-  return [...rules, ...ports.filter((port) => !forkIds.has(port.id))];
+  return [
+    ...rules,
+    ...ports.filter((port) => !forkIds.has(port.id)),
+    ...authored.filter((rule) => !forkIds.has(rule.id)),
+  ];
 }
 
 function coveredByNote(ports) {
@@ -127,14 +147,26 @@ function coveredByNote(ports) {
   ].join('\n');
 }
 
+// The authored rules' note (Task V3-8): which side of the registry they came
+// from, so a reader never has to guess whether an id is a spec port.
+function authoredNote(authored) {
+  if (!authored.length) return '';
+  return [
+    'Rules authored for this repository (not spec ports):',
+    ...authored.map((rule) => `  - ${rule.id}: ${rule.label}  [implemented: authored, from ${rule.specGroup}]`),
+  ].join('\n');
+}
+
 async function main(argv) {
   const withPorts = argv.includes('--all') || argv.includes('--include-ports');
   let list = rules;
   let note = '';
   if (withPorts) {
     const ports = await loadPorts();
-    list = mergedRegistry(ports);
-    note = `\n\n${coveredByNote(ports)}`;
+    const authored = await loadAuthored();
+    list = mergedRegistry(ports, authored);
+    const notes = [coveredByNote(ports), authoredNote(authored)].filter(Boolean);
+    note = notes.length ? `\n\n${notes.join('\n\n')}` : '';
   }
   if (argv.includes('--json')) {
     console.log(JSON.stringify(list, null, 2));
@@ -146,7 +178,7 @@ async function main(argv) {
 
 module.exports = {
   rules, FAMILIES, SEVERITIES, PLATFORMS, isImplemented, statusOf, formatRules, main,
-  loadPorts, mergedRegistry, coveredByNote,
+  loadPorts, loadAuthored, mergedRegistry, coveredByNote, authoredNote,
 };
 
 if (require.main === module) {

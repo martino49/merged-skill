@@ -47,8 +47,12 @@ const LICENSE = path.join(REPO_ROOT, 'LICENSE');
 const MIT_NOTICE = path.join(REPO_ROOT, 'licenses', 'unslop-anything-MIT.txt');
 const VENDOR_MIT = path.join(REPO_ROOT, 'vendor', 'unslop', 'LICENSE');
 
-const { rules: forkRules, loadPorts, mergedRegistry, isImplemented } = require(path.join(ENGINE_DIR, 'list-rules.js'));
+const { rules: forkRules, loadPorts, loadAuthored, mergedRegistry, isImplemented } = require(path.join(ENGINE_DIR, 'list-rules.js'));
 const portsPromise = loadPorts();
+// The authored registry (Task V3-8) rides in the same module as the ports and
+// counts toward the README's totals alongside them: the registry this doc checks
+// is the fork plus the ports plus the authored rules, not two thirds of it.
+const authoredPromise = loadAuthored();
 
 const read = (file) => fs.readFileSync(file, 'utf8');
 
@@ -90,7 +94,8 @@ function oneNumber(text, pattern, label) {
 
 test('the README\'s rule counts are the live registry\'s', async () => {
   const ports = await portsPromise;
-  const registry = mergedRegistry(ports);
+  const authored = await authoredPromise;
+  const registry = mergedRegistry(ports, authored);
   const implemented = registry.filter(isImplemented).length;
   const todo = registry.length - implemented;
   const readme = read(README);
@@ -107,11 +112,12 @@ test('the README\'s rule counts are the live registry\'s', async () => {
   assert.ok(readme.includes('TODO (no matcher yet)') || todo === 0,
     'the README must say what the TODO marker is, so the number is not magic (or state 0 explicitly)');
 
-  console.log(`README counts match the registry: ${registry.length} rules, ${implemented} implemented (${forkRules.length} forked + ${implemented - forkRules.length} ports), ${todo} registered TODO`);
+  console.log(`README counts match the registry: ${registry.length} rules, ${implemented} implemented (${forkRules.length} forked + ${implemented - forkRules.length - authored.length} ports + ${authored.length} authored), ${todo} registered TODO`);
 });
 
 test('the README names exactly the implemented ports, and no unimplemented spec id', async () => {
   const ports = await portsPromise;
+  const authored = await authoredPromise;
   const implementedPorts = ports.filter((port) => isImplemented(port) && typeof port.implemented !== 'string');
   const stubIds = ports.filter((port) => !isImplemented(port)).map((port) => port.id);
   const coveredIds = ports.filter((port) => typeof port.implemented === 'string').map((port) => port.id);
@@ -132,8 +138,15 @@ test('the README names exactly the implemented ports, and no unimplemented spec 
   for (const id of coveredIds) {
     assert.ok(readme.includes(id), `the README must name the covered-by id ${id} and say the fork implements it`);
   }
+  // The authored rules (Task V3-8) are implemented rules too, so the README names
+  // them by id for the same reason it names a port: a reader cannot tell what is
+  // done without it.
+  for (const rule of authored) {
+    assert.ok(readme.includes(`\`${rule.id}\``),
+      `the README must name the authored rule ${rule.id}: it is implemented, so it belongs in the inventory`);
+  }
 
-  console.log(`README names all ${implementedPorts.length} implemented ports and the ${coveredIds.length} covered-by id(s); it names none of the ${stubIds.length} TODO ids`);
+  console.log(`README names all ${implementedPorts.length} implemented ports, the ${coveredIds.length} covered-by id(s) and the ${authored.length} authored rules; it names none of the ${stubIds.length} TODO ids`);
 });
 
 // ---------- 2. the ports cite their spec source ----------

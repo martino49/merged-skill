@@ -1,0 +1,31 @@
+const FAILED_MESSAGE = "We could not load your zones. Check the connection and try again.";
+
+export function isMissing(response) {
+  return response.status === 404;
+}
+
+export default function ZoneList({ zones, status, onRetry }) {
+  if (status === "failed") {
+    return (
+      <div className="rounded-lg border border-zinc-200 p-4">
+        <p className="text-sm text-zinc-800">{FAILED_MESSAGE}</p>
+        <button type="button" onClick={onRetry} className="mt-2 rounded-md border border-zinc-200 px-2 py-1 text-sm">
+          Try again
+        </button>
+      </div>
+    );
+  }
+  if (status === "missing") {
+    return <p className="text-sm text-zinc-800">No zones match that filter.</p>;
+  }
+  if (!zones.length) {
+    return <p className="text-sm text-zinc-800">No zones yet.</p>;
+  }
+  return (
+    <ul className="space-y-2">
+      {zones.map((zone) => (
+        <li key={zone.id} className="text-sm text-zinc-800">{zone.name}</li>
+      ))}
+    </ul>
+  );
+}

@@ -136,9 +136,10 @@ usual spelling), one bullet per line:
 
 A waiver is `- <rule-id>: <reason>`:
 
-- `<rule-id>` must be a rule the detector knows - the 45 forked rules plus the
-  implemented impeccable ports. `tastecheck list-rules` prints every fork id,
-  and `tastecheck list-rules --all` the ported ones too. A waiver naming an id that
+- `<rule-id>` must be a rule the detector knows - the 45 forked rules, the
+  implemented impeccable ports, and the four rules authored from the upstream
+  documentation. `tastecheck list-rules` prints every fork id,
+  and `tastecheck list-rules --all` the ports and the authored ones too. A waiver naming an id that
   is not in that registry is an error that names the id, because a typo'd waiver
   that silently applies to nothing is a waived rule that keeps firing with
   everyone believing it was waived. An impeccable spec id that is still a

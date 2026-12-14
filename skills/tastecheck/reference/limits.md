@@ -18,7 +18,7 @@ A registered TODO is a gap with a name, not a finding. It never fires, so a clea
 
 ## Where the registry stands
 
-`node <skill-dir>/scripts/cli.js list-rules --all` prints the whole registry, one row per rule: the 45 rules forked from unslop-anything and the 60 impeccable ports implemented in place, each with its family, severity, platforms and fix. There are no remaining unimplemented stubs. `--json` gives the same in machine-readable form.
+`node <skill-dir>/scripts/cli.js list-rules --all` prints the whole registry, one row per rule: the 45 rules forked from unslop-anything, the 60 impeccable ports implemented in place, and the 4 rules this repository authored from the vendored upstream documentation (`hover-reveal`, `unnamed-control`, `kit-default-token`, `error-code-in-copy`) - 109 rules in all, each with its family, severity, platforms and fix. There are no remaining unimplemented stubs. `--json` gives the same in machine-readable form.
 
 The impeccable engine this port came from carried 62 rules, including ones that need a browser to execute. Ours runs the full set. Every one of those 62 ids is registered so a report can name one honestly. `node <skill-dir>/scripts/cli.js list-rules --all` is the live list. A port that does fire is an approximation: it matches the source shapes that produce the tell (a hex pair that will render low-contrast, a fixed pixel size, a tracked uppercase label a reader would call an eyebrow, a printed em-dash density), and the rendered page stays the authority.
 
@@ -40,6 +40,7 @@ Batch 5 (the four design-system token checks) states its own limits the same way
 
 The detector skips build output, dependency folders, test and story files, and files over 1,000,000 characters, so a clean run is not a clean repo.
 
+
 ## What the agent does instead: the rendered pass
 
 Computed-style questions are answered by looking at the running product. When the run can reach a browser or a device, capture the screenshots, then check them by eye and with the values the browser itself reports:
@@ -57,3 +58,12 @@ After a treatment this pass is the verification: re-render every changed screen 
 - Judge taste. Whether the result is beautiful, or right for this product, is the agent's call and the user's. The registry names tells; it has no opinion.
 
 The rest of the rules are the ones that do not bend, in [../SKILL.md](../SKILL.md).
+## The authored batch (Task V3-8): what its four rules do not read
+
+Both upstreams' rule inventories are fully ported, so the first evidence-ranked batch mined the vendored upstream *documentation* instead and wrote four rules for the complaint classes the measured ranking showed firing most with no rule behind them. Their limits are worth stating plainly, the way each porting batch states its own:
+
+- `hover-reveal` reads utility classes (`hover:`, `group-hover:`, `peer-hover:` against a hidden-at-rest state) and CSS `:hover` rules that paint a visible state over a hidden one. A hover style with no hidden state (a card that lifts, an opacity that rises from .6) is not a reveal and stays quiet, and a reveal with a focus counterpart anywhere for the same subject is carved out. It does not read a hover reveal written as a JS expression (`onMouseEnter` setting state), because that is a runtime read: the rendered page is the authority for it.
+- `unnamed-control` reads `<button>` and `<a href>` elements and names them off `aria-label`, `aria-labelledby`, `title`, `sr-only` text, a child `img`'s `alt` or a labelled `svg`. A control whose label rides in something this read cannot render stays quiet by design: a tag whose props are spread may take its name from the spread, an expression child that renders a value (`{z.name}`, `{label}`) is read as the label, and so is a server template's output tag (`<%= ... %>` in EJS, `{{ ... }}` in Vue and Angular). A sidebar link whose label comes from a role check is a named link, not an icon-only one, and this is a source read. The under-read is deliberate: charging a named control is worse than missing an unnamed one. It reads HTML-shaped controls only, so a React Native `TouchableOpacity`, a Compose `IconButton` or a Flutter `IconButton` is outside it.
+- `kit-default-token` reads the component kit's own default token, text-muted-foreground, in a class list. A project's named secondary role (text-slate-500, text-ink-60, text-secondary after a rename) is that project's decision and is not charged, and a stylesheet that renames the token to something else is not read at all. It charges the default class, not a rendered color: whether the gray actually reads as washed out is a contrast question the probe answers.
+- `error-code-in-copy` reads quoted strings and JSX text nodes, so a code in an identifier, a URL path, a version literal or a numeric `status` assignment is not charged, and the developer surfaces (a `console` call, a thrown `Error`'s argument) are carved out. It reads the copy that ships in source: a message assembled at runtime, or one that arrives from a server the source never names, is not in the file and is not counted.
+

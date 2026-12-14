@@ -243,19 +243,22 @@ test('total registered = the fork plus every port id the fork does not already i
 });
 
 test('list-rules --all shows every unimplemented stub with a TODO marker; the default surface is unchanged', async () => {
-  const { impeccablePorts, impeccableStubs } = await portsPromise;
+  const { impeccablePorts, impeccableStubs, authoredRules } = await portsPromise;
   const stubs = impeccableStubs;
   const withPorts = spawnSync(process.execPath, [LIST_RULES_SCRIPT, '--all'], { cwd: REPO_ROOT, encoding: 'utf8' });
   assert.equal(withPorts.status, 0, `list-rules --all exited ${withPorts.status}: ${withPorts.stderr}`);
   const counts = registryCounts(withPorts.stdout);
   // Ports Task 6 implements in place count as implemented rather than TODO, so
-  // both numbers are derived from the registry instead of assumed.
+  // both numbers are derived from the registry instead of assumed. The authored
+  // rules (Task V3-8) ride behind the same --all surface, implemented by
+  // definition, so they add to both totals.
   const forkIds = new Set(forkRules.map((rule) => rule.id));
   const ports = impeccablePorts.filter((port) => !forkIds.has(port.id));
   const livePorts = ports.filter((port) => isImplemented(port));
-  const merged = [...forkRules, ...ports];
+  const merged = [...forkRules, ...ports, ...authoredRules];
   assert.equal(counts.total, merged.length, `list-rules --all printed ${counts.total} rules, the merged registry holds ${merged.length}`);
-  assert.equal(counts.implemented, forkRules.length + livePorts.length, `list-rules --all printed ${counts.implemented} implemented rules, expected ${forkRules.length + livePorts.length}`);
+  assert.equal(counts.implemented, forkRules.length + livePorts.length + authoredRules.length,
+    `list-rules --all printed ${counts.implemented} implemented rules, expected ${forkRules.length + livePorts.length + authoredRules.length}`);
   assert.equal(counts.todo, stubs.length, `list-rules --all printed ${counts.todo} TODO rules`);
   for (const stub of stubs) {
     const row = registryRow(withPorts.stdout, stub.id);
