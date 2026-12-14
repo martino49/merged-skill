@@ -30,7 +30,7 @@ const PROBE_FILE = path.join(ENGINE_DIR, 'probe.js');
 const FIXTURES = path.join(__dirname, 'fixtures', 'probe');
 const PROBE_SOURCE = fs.readFileSync(PROBE_FILE, 'utf8');
 
-const { buildSlopDom, buildCleanDom, snapshot, SLOP_OPTIONS, CLEAN_OPTIONS } = require('./dom-shim.js');
+const { buildSlopDom, buildCleanDom, snapshot, createShimDocument, el, R, SLOP_OPTIONS, CLEAN_OPTIONS } = require('./dom-shim.js');
 
 // Module mode: require the probe the way any Node consumer does.
 const probe = require(PROBE_FILE);
@@ -164,4 +164,37 @@ test('the options the port kept are honored: minTarget and root', () => {
   assert.equal(scoped.controls, 0, `root "h1" still saw controls: ${scoped.controls}`);
   assert.equal(scoped.pageOverflow, pinned('slop').pageOverflow, 'root changed the document-level overflow read');
   console.log('minTarget 40 flags the 24px link; root "h1" scopes the slop run to 0 controls');
+});
+
+test('the vocab option survives the straggler walker: a project word the probe\'s own regex misses is still flagged', () => {
+  // Task V3-5b: the straggler walker declared `var words` inside probe() and
+  // clobbered the binding the vocab option fills (var hoists to function
+  // scope, and the straggler walker runs before the text walker). A DOM whose
+  // straggler really runs - a paragraph ending in one short word - plus a
+  // text node carrying a vocab term the VOCAB regex does not know ("dashboard",
+  // a plain project word) proves which binding the text walker reads: with the
+  // bug the term is invisible and the straggler's own prose is flagged
+  // instead; with the fix the term rides in copy and the prose stays clean.
+  const build = () => {
+    const shim = createShimDocument({ width: 1280, height: 800 });
+    shim.document.body.append(
+      el("h1", { text: "Account overview", rect: R(32, 24, 400, 40), style: { fontSize: "32px" } }),
+      // Three lines tall, ending in one short word: the straggler walker runs
+      // over it, and its word list is what the buggy binding ends up holding.
+      el("p", { text: "Zebras quietly juggle oversized contraptions then stop ok", rect: R(32, 96, 400, 72), style: { fontSize: "16px", lineHeight: "24px" } }),
+      // Outside the straggler walker's block-level whitelist, so this text node
+      // cannot re-clobber the binding after the straggler has run.
+      el("main", { rect: R(32, 200, 400, 48) },
+        el("p", { text: "Dashboard widgets show monthly totals.", rect: R(32, 208, 380, 24) })),
+    );
+    return shim;
+  };
+  const { result } = runOn(build, { vocab: ["dashboard"] });
+  assert.ok(result.stragglers.length,
+    'the straggler detector did not run: without it the shadowing walker does not run either, and this test proves nothing');
+  assert.ok(result.copy.some((entry) => entry.includes("Dashboard")),
+    `the vocab term is invisible in copy - the straggler walker ate the vocab option: ${JSON.stringify(result.copy)}`);
+  assert.ok(!result.copy.some((entry) => entry.includes("Zebras")),
+    'ordinary prose flagged as project vocabulary - the clobbered word list is still being read');
+  console.log(`vocab "dashboard" rides in copy (${result.copy.length} entr${result.copy.length === 1 ? 'y' : 'ies'}) while the straggler paragraph stays clean`);
 });

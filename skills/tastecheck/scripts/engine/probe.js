@@ -163,10 +163,10 @@
       if (numLines < 2) continue; // Need at least 2 lines to have a "last line"
       // Get last line approximate width by measuring the last words
       // Simplified: check if text ends with a short word (single word on last line)
-      var words = t3.split(/\s+/).filter(Boolean);
-      if (words.length < 2) continue;
-      var lastWord = words[words.length - 1];
-      var secondLastWord = words[words.length - 2];
+      var lastLineWords = t3.split(/\s+/).filter(Boolean);
+      if (lastLineWords.length < 2) continue;
+      var lastWord = lastLineWords[lastLineWords.length - 1];
+      var secondLastWord = lastLineWords[lastLineWords.length - 2];
       // Heuristic: if last word is short (< 8 chars) and second-last is longer, likely a straggler
       if (lastWord.length <= 8 && secondLastWord.length > lastWord.length) {
         // More precise: estimate last line width

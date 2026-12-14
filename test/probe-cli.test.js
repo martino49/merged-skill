@@ -115,8 +115,11 @@ const BROWSER_DEPENDENT_FIRED_IDS = [
 ];
 
 // All expected finding ids for a slop probe run: probe:* findings (varies) + 18 browser-dependent registry rules.
-// Note: cramped-padding fires 4 times, straggler fires 1 time, probe:vocab-in-copy fires 8 times.
-// Total browser-dependent findings: 16. Total probe:* findings: 22. Total: 38.
+// Note: cramped-padding fires 4 times, straggler fires 1 time, probe:vocab-in-copy fires 2 times.
+// Since Task V3-5b the fixture's copy carries two entries - the probe's own TODO
+// line and the vocab option's "seamless" line - where the clobbered binding used
+// to leave eight.
+// Total browser-dependent findings: 16. Total probe:* findings: 16. Total: 32.
 const ALL_SLOP_FIRED_IDS = [...SLOP_FIRED_IDS, ...BROWSER_DEPENDENT_FIRED_IDS].sort();
 
 // ---------- 1. the probe command ----------
@@ -154,8 +157,8 @@ test('a probe-only slop run exits 2 with browser-sourced findings (--json)', () 
   assert.equal(result.probeFile, SLOP_RUN);
   assert.equal(result.filesScanned, 0, 'a probe-only run reads no source');
   assert.equal(result.unreadable.length, 0);
-  // 22 probe:* findings (probe:vocab-in-copy fires 8 times) + 16 browser-dependent registry rule findings (cramped-padding fires 4 times, straggler fires 1) = 38 total.
-  assert.equal(result.findings.length, 38, `expected 38 findings (22 probe:* + 16 browser-dependent), got ${result.findings.length}`);
+  // 16 probe:* findings (probe:vocab-in-copy fires 2 times) + 16 browser-dependent registry rule findings (cramped-padding fires 4 times, straggler fires 1) = 32 total.
+  assert.equal(result.findings.length, 32, `expected 32 findings (16 probe:* + 16 browser-dependent), got ${result.findings.length}`);
   for (const finding of result.findings) {
     // Probe-sourced findings have probe:* ids; browser-dependent registry rules have their own ids.
     const isProbeId = finding.rule.startsWith('probe:');
@@ -196,8 +199,8 @@ test('SARIF marks probe findings browser-sourced and declares their ids in the d
     assert.equal(sarif.version, '2.1.0');
     const [invocation] = sarif.runs[0].invocations;
     assert.equal(invocation.executionSuccessful, true, 'a findings run is a successful invocation, like a code scan with findings');
-    // 22 probe:* findings (probe:vocab-in-copy fires 8 times) + 16 browser-dependent registry rule findings (cramped-padding fires 4 times, straggler fires 1) = 38 total.
-    assert.equal(sarif.runs[0].results.length, 38);
+    // 16 probe:* findings (probe:vocab-in-copy fires 2 times) + 16 browser-dependent registry rule findings (cramped-padding fires 4 times, straggler fires 1) = 32 total.
+    assert.equal(sarif.runs[0].results.length, 32);
     for (const result of sarif.runs[0].results) {
       assert.equal(result.properties.source, 'browser', `${result.ruleId}: the log must mark it browser-sourced`);
       assert.deepEqual(result.properties.viewport, [1280, 800]);
@@ -233,13 +236,13 @@ test('a merged run carries code findings and probe findings in one result', () =
   const codeFindings = result.findings.filter((finding) => finding.source === undefined);
   const probeFindings = result.findings.filter((finding) => finding.source === 'browser');
   assert.ok(codeFindings.length > 0, 'the code scan found nothing: the fixture is a slop fixture');
-  // 22 probe:* + 16 browser-dependent registry rule findings (cramped-padding fires 4 times, straggler fires 1) = 38 probe-sourced findings.
-  assert.equal(codeFindings.length, result.findings.length - 38, 'the probe contributed exactly its 38 findings');
+  // 16 probe:* + 16 browser-dependent registry rule findings (cramped-padding fires 4 times, straggler fires 1) = 32 probe-sourced findings.
+  assert.equal(codeFindings.length, result.findings.length - 32, 'the probe contributed exactly its 32 findings');
   for (const finding of codeFindings) {
     assert.equal(finding.viewport, undefined, 'a code finding cites no viewport');
     assert.doesNotMatch(finding.rule, /^probe:/);
   }
-  assert.equal(probeFindings.length, 38);
+  assert.equal(probeFindings.length, 32);
   // One exit code covers both kinds, through the same severity test.
   assert.ok(result.findings.some((finding) => finding.rule === 'all-caps-body'));
   assert.ok(result.findings.some((finding) => finding.rule === 'probe:unnamed-control'));
