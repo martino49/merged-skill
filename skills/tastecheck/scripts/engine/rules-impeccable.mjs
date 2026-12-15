@@ -727,7 +727,7 @@ export const impeccablePorts = [
     severity: "noticeable",
     platforms: ["web"],
     stacks: ["js","web"],
-    message: "Text is too close to the edge of its container (less than 8px from a visible boundary).",
+    message: "Text is too close to the edge of its container, or overflows it: a gap under 8px from a visible boundary, or a negative one.",
     fix: "Add at least 8px (ideally 12–16px) of padding inside bordered, outlined, or colored containers.",
     browserDependent: true,
     match: crampedPaddingMatch,
@@ -3815,6 +3815,10 @@ function scriptErrorMatch(probeResult, probeFile) {
 }
 
 // cramped-padding: probe crampedPadding entries
+// A negative gap is overflow, not closeness: the text box runs past the
+// container's border box rather than sitting near it. The probe's own check
+// (`minGap < 8`) covers both, so the message names the overflow case beside the
+// crowded one (Task V4-11) - a string change, no logic.
 function crampedPaddingMatch(probeResult, probeFile) {
   const findings = [];
   for (const entry of probeResult.crampedPadding) {
@@ -3825,7 +3829,7 @@ function crampedPaddingMatch(probeResult, probeFile) {
       probeFile,
       probeResult.viewport,
       entry,
-      "Text is too close to the edge of its container (less than 8px from a visible boundary).",
+      "Text is too close to the edge of its container, or overflows it: a gap under 8px from a visible boundary, or a negative one.",
       "Add at least 8px (ideally 12–16px) of padding inside bordered, outlined, or colored containers."
     ));
   }
@@ -3834,6 +3838,13 @@ function crampedPaddingMatch(probeResult, probeFile) {
 
 // body-text-viewport-edge: probe overflowOffenders + pageOverflow
 // Fires once per page if any body text touches viewport edge
+// Priority (Task V4-11, recorded in reference/limits.md): the overflowOffenders
+// branch charges ANY overflow offender that reaches the viewport edge, once per
+// page - a page-level finding about the layout, not one charge per body-text
+// element. The probe names the widest offender, and narrowing that to
+// body-text-shaped elements would need rendered-shape knowledge a source read
+// does not have, so the page-level framing is the honest one and the narrowing
+// was considered and rejected for V4.
 function bodyTextViewportEdgeMatch(probeResult, probeFile) {
   const findings = [];
   const viewportWidth = probeResult.viewport[0];
@@ -3903,6 +3914,9 @@ function justifiedTextMatch(probeResult, probeFile) {
 
 // text-overflow: probe clipped + overflowOffenders
 // Fires once per page if any content overflows its container
+// Priority: `clipped` is reported before `overflowOffenders` when a page carries
+// both, so a page whose content is genuinely cut off names the clipping rather
+// than the spill (Task V4-11, recorded in reference/limits.md).
 function textOverflowMatch(probeResult, probeFile) {
   const findings = [];
   if (probeResult.clipped.length > 0) {

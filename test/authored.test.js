@@ -48,10 +48,10 @@ const authoredPromise = require('node:url').pathToFileURL(AUTHED_MODULE).href;
 // docs/verification/complaint-frequency.md, so the ranking they were picked from
 // travels with the test that proves them.
 const AUTHORED = [
-  { id: 'hover-reveal', class: 'hover-only', rank: 2 },
-  { id: 'unnamed-control', class: 'placeholder-label', rank: 3 },
-  { id: 'kit-default-token', class: 'ai-color-palette', rank: 5 },
-  { id: 'error-code-in-copy', class: 'oops-error', rank: 5 },
+  { id: 'hover-reveal', class: 'hover-only' },
+  { id: 'unnamed-control', class: 'placeholder-label' },
+  { id: 'kit-default-token', class: 'ai-color-palette' },
+  { id: 'error-code-in-copy', class: 'oops-error' },
 ];
 
 // Every native fixture directory. clean-web is the vendor's *web* fixture set,
@@ -72,6 +72,25 @@ const VENDOR_SLOP_WEB = /(^|[\\/])slop[\\/]web([\\/]|$)/;
 
 function fixture(id, kind) {
   return path.join(WEB_FIXTURES, kind, `${id}-${kind}.tsx`);
+}
+
+// The committed complaint-frequency ranking, read out of the doc itself rather
+// than pinned here as a number. The pinned ranks this file used to carry went
+// stale the moment the ranking was re-sorted (it pinned `hover-only` at #2 while
+// the doc had it at #7, and nothing failed): a number copied into a test is a
+// number nobody re-checks. Reading the doc on every run keeps it honest for
+// free - a re-sort that moves a class moves the assertion with it, and a class
+// that drops out of the ranking (no rule firing at all, or the row going away)
+// fails the test by name instead of silently reading as rank 0.
+const COMPLAINT_DOC = path.join(REPO_ROOT, 'docs', 'verification', 'complaint-frequency.md');
+
+function rankedComplaints() {
+  const ranked = new Map();
+  for (const line of fs.readFileSync(COMPLAINT_DOC, 'utf8').split(/\r?\n/)) {
+    const row = /^\|\s*(\d+)\s*\|\s*([a-z0-9][a-z0-9:-]*)\s*\|\s*(\d+)\s*\|/.exec(line);
+    if (row) ranked.set(row[2], { rank: Number(row[1]), findings: Number(row[3]) });
+  }
+  return ranked;
 }
 
 function scanDir(dir, extraArgs = []) {
@@ -398,6 +417,17 @@ test('the authored rules are marked authored and cite the upstream they were min
         `${rule.id}: ${file}:${line} does not carry the words it is cited for: "${quote}" (that line reads "${String(text).trim().slice(0, 120)}")`);
       console.log(`${rule.id}: ${file}:${line} carries its quote "${quote.slice(0, 60)}"`);
     }
+  }
+  // The evidence ranking each rule was picked from, read from the committed doc:
+  // the class each one targets is ranked there, so the choice stays checkable
+  // against the corpus that motivated it.
+  const ranked = rankedComplaints();
+  assert.ok(ranked.size > 0, `the ranked rules table in ${COMPLAINT_DOC} parsed to nothing`);
+  for (const { id, class: complaint } of AUTHORED) {
+    const entry = ranked.get(complaint);
+    assert.ok(entry,
+      `${id}: its complaint class ${complaint} carries no row in the ranked table of ${COMPLAINT_DOC}: the ranking that picked this rule no longer names it`);
+    console.log(`${id}: its complaint class ${complaint} ranks #${entry.rank} of ${ranked.size}, ${entry.findings} finding(s) in the measured corpus`);
   }
 });
 

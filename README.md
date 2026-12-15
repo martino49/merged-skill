@@ -73,7 +73,7 @@ All 62 spec ids are now implemented; there are no remaining TODO stubs. That cou
 node --test test/
 ```
 
-The suite covers the engine's fork parity against the vendored upstream, the ported rules and their fixtures, the registry invariants, the record and the hook, the CLI and CI contract, the installed copy's byte-for-byte parity with `skills/tastecheck/`, and the consistency of this README and ATTRIBUTIONS.md against the live registry. `vendor/` is read-only: the tests only ever read it.
+The suite covers the engine's fork parity against the vendored upstream, the ported rules and their fixtures, the registry invariants, the record and the hook, the CLI and CI contract, the installed copy's parity with `skills/tastecheck/` - the same text once line endings are normalized, and byte-identical wherever both sides already carry the same endings - and the consistency of this README and ATTRIBUTIONS.md against the live registry. `vendor/` is read-only: the tests only ever read it.
 
 ## Maintaining
 

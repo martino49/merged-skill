@@ -24,7 +24,7 @@ because a path naming a directory one machine happens to hold says nothing about
 
 | input | kind | files scanned | findings | what it is |
 | --------------------------------------- | ----- | ------------- | -------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| test/fixtures/web                       | path  | 97            | 91       | the repo's own web fixtures (slop, clean, universal)                                                                                                                                   |
+| test/fixtures/web                       | path  | 97            | 93       | the repo's own web fixtures (slop, clean, universal)                                                                                                                                   |
 | vendor/unslop/skills/unslop-anything    | path  | 4             | 24       | upstream unslop's own skill source: its detector script                                                                                                                                |
 | C:\Users\ADMIN\Documents\campus-website | path  | 9             | 19       | a real local project: a small static school site (9 source files)                                                                                                                      |
 | C:\Users\ADMIN\Documents\POS-System     | path  | 60            | 32       | a real local project: a point-of-sale app (60 source files)                                                                                                                            |
@@ -55,18 +55,18 @@ because a path naming a directory one machine happens to hold says nothing about
 | 17  | gradient-text                | 13       | noticeable | 3      |
 | 18  | overused-font                | 12       | minor      | 3      |
 | 19  | template-punctuation         | 11       | minor      | 3      |
-| 20  | bounce-easing                | 10       | minor      | 3      |
-| 21  | default-font                 | 10       | minor      | 3      |
-| 22  | gpt-thin-border-wide-shadow  | 10       | minor      | 2      |
-| 23  | oops-error                   | 9        | noticeable | 3      |
-| 24  | unnamed-control              | 9        | noticeable | 2      |
+| 20  | unnamed-control              | 10       | noticeable | 2      |
+| 21  | bounce-easing                | 10       | minor      | 3      |
+| 22  | default-font                 | 10       | minor      | 3      |
+| 23  | gpt-thin-border-wide-shadow  | 10       | minor      | 2      |
+| 24  | oops-error                   | 9        | noticeable | 3      |
 | 25  | dark-glow                    | 9        | minor      | 3      |
 | 26  | ai-color-palette             | 7        | noticeable | 2      |
 | 27  | nested-cards                 | 7        | noticeable | 2      |
-| 28  | extreme-negative-tracking    | 5        | noticeable | 2      |
-| 29  | buried-raster                | 4        | noticeable | 2      |
-| 30  | cramped-padding              | 4        | noticeable | 1      |
-| 31  | error-code-in-copy           | 4        | noticeable | 3      |
+| 28  | error-code-in-copy           | 5        | noticeable | 3      |
+| 29  | extreme-negative-tracking    | 5        | noticeable | 2      |
+| 30  | buried-raster                | 4        | noticeable | 2      |
+| 31  | cramped-padding              | 4        | noticeable | 1      |
 | 32  | aphoristic-cadence           | 4        | minor      | 1      |
 | 33  | welcome-back                 | 4        | minor      | 1      |
 | 34  | gray-on-color                | 3        | noticeable | 2      |
@@ -145,7 +145,7 @@ because a path naming a directory one machine happens to hold says nothing about
 | 107 | repeating-stripes-gradient   | 1        | minor      | 1      |
 | 108 | straggler                    | 1        | minor      | 1      |
 
-Totals: 108 distinct rule(s), 1746 finding(s), 786 file(s) scanned.
+Totals: 108 distinct rule(s), 1748 finding(s), 786 file(s) scanned.
 
 ## What this does not measure
 
