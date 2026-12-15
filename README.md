@@ -75,6 +75,10 @@ node --test test/
 
 The suite covers the engine's fork parity against the vendored upstream, the ported rules and their fixtures, the registry invariants, the record and the hook, the CLI and CI contract, the installed copy's byte-for-byte parity with `skills/tastecheck/`, and the consistency of this README and ATTRIBUTIONS.md against the live registry. `vendor/` is read-only: the tests only ever read it.
 
+## Maintaining
+
+For whoever maintains the repository: every gate and maintainer command is written down in [CONTRIBUTING.md](CONTRIBUTING.md), with its exact command and its expected output - setup, the two gates, the opt-in browser validation, the complaint-frequency corpus, and the release path. A green run there is `npm test` and `npm run test:baseline`, both zero dependencies, both run before the commands that name them were written down.
+
 ## Repository layout
 
 - `skills/tastecheck/`: the skill itself, `SKILL.md` plus `reference/` docs and `scripts/` (the front door `cli.js`, the engine under `scripts/engine/`, the edit hook `hook.js`), with `LICENSE` and `ATTRIBUTIONS.md` so a copy of the folder carries the attribution.
