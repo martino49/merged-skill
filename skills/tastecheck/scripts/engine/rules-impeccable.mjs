@@ -3527,6 +3527,8 @@ function hoverRevealMatch({ code }) {
 // sr-only text, no alt on a child image, no labelled svg. An aria-hidden icon
 // inside is the tell itself, not a carve-out. A tag whose props are spread may
 // take its name from the spread, so it is left to the reviewer.
+// Task V4-10: a control whose children are all component references is left
+// quiet too - its name rides in a component subtree this file does not show.
 const AUTH_NAME_ATTR = /(?:^|\s)(?:aria-label|aria-labelledby|aria-hidden|title)\s*=/i;
 const AUTH_PROP_SPREAD = /\{\s*\.\.\./;
 const AUTH_HREF_ATTR = /(?:^|\s)href\s*=/i;
@@ -3534,6 +3536,10 @@ const AUTH_IMG_WITH_ALT = /<img\b[^>]*\balt\s*=\s*(?:"[^"]+"|'[^']+')/i;
 const AUTH_SVG_NAMED = /<svg\b[^>]*(?:aria-label\s*=|role\s*=\s*["']img["'])/i;
 const AUTH_SR_ONLY = /\bsr-only\b/;
 const AUTH_VOID_OR_SELF_CLOSING = /\/>$/;
+// A component reference: a PascalCase tag name, the shape a component library's
+// icon or wrapper is written as. A lowercase tag name is a host element, never
+// a component reference, which is what keeps this read from widening.
+const AUTH_COMPONENT_REF = /^[A-Z]/;
 
 function unnamedControlMatch({ code }) {
   const hits = [];
@@ -3558,6 +3564,16 @@ function unnamedControlMatch({ code }) {
     if (AUTH_SR_ONLY.test(inner)) continue;
     if (AUTH_IMG_WITH_ALT.test(inner)) continue;
     if (AUTH_SVG_NAMED.test(inner)) continue;
+    // Task V4-10 carve-out: a control whose children are ALL component
+    // references (`<TrashIcon />`) carries no readable name in this file - the
+    // label rides in the component's own subtree, which a read of this file
+    // cannot render, the same under-read limits.md records for a spread prop
+    // and for an expression label. Charging a named control is worse than
+    // missing an unnamed one. A lowercase tag (`svg`, `span`, `img`) is a host
+    // element, not a component reference, so an icon-only control that only
+    // names host elements is still charged.
+    const innerTags = [...inner.matchAll(/<([A-Za-z][\w.:-]*)/g)].map((m) => m[1]);
+    if (innerTags.length > 0 && innerTags.every((name) => AUTH_COMPONENT_REF.test(name))) continue;
     hits.push(tag.index);
   }
   return hits;
@@ -3582,9 +3598,34 @@ function kitDefaultTokenMatch({ code }) {
 // an identifier, a URL path, a version literal or a numeric status assignment is
 // not charged, and the developer surfaces (a console call, a thrown Error's
 // argument) are carved out: a code kept in the log is doing its job.
+// Task V4-10: a run whose nearest text ancestor is a code block is carved out
+// too - a code printed in a code block is documentation of the code, not copy
+// shown to a user.
 const AUTH_STATUS_CODE = /(?<![\w.\/-])(?:4\d\d|5\d\d)(?![\w.\-])/;
 const AUTH_ERROR_WORD = /(?<![\w-])(?:error|errors|failed|failure|not found|forbidden|unauthorized|unavailable|denied|timeout|timed out|bad request|too many requests|service unavailable|gateway|internal server)(?![\w-])/i;
 const AUTH_DEVELOPER_SURFACE = /(?:(?:console|logger|log|syslog|sentry|bugsnag|datadog)\s*\.\s*[\w$]+\s*\(|(?:throw\s+new\s+)?[\w$]*Error\s*\(|(?:status|statusCode|code|httpStatus|response\.status)\s*[:=])\s*$/i;
+// A code block's own element names, and HTML's void elements - which never
+// close, so a walk over the file's tags must not push them: an `img` inside a
+// code block would otherwise read as that block's nearest open element.
+const AUTH_CODE_BLOCK = new Set(['pre', 'code']);
+const AUTH_VOID_TAGS = new Set(['area', 'base', 'br', 'col', 'embed', 'hr', 'img', 'input', 'link', 'meta', 'source', 'track', 'wbr']);
+
+// The nearest still-open element before `index`, walking every tag before it.
+// A close tag that matches an open one deeper in the stack closes everything
+// above it as well, so unmatched markup cannot shadow the answer.
+function authNearestOpenElement(text, index) {
+  const stack = [];
+  for (const m of text.slice(0, index).matchAll(/<(\/?)([A-Za-z][\w:.-]*)[^>]*>/g)) {
+    const name = m[2].toLowerCase();
+    if (m[1] === '/') {
+      const at = stack.lastIndexOf(name);
+      if (at !== -1) stack.length = at;
+    } else if (!/\/>$/.test(m[0]) && !AUTH_VOID_TAGS.has(name)) {
+      stack.push(name);
+    }
+  }
+  return stack.length > 0 ? stack[stack.length - 1] : null;
+}
 
 function errorCodeInCopyMatch({ code }) {
   const runs = [];
@@ -3599,6 +3640,9 @@ function errorCodeInCopyMatch({ code }) {
     if (!AUTH_ERROR_WORD.test(run.value)) continue;
     const before = code.slice(Math.max(0, run.index - 80), run.index);
     if (AUTH_DEVELOPER_SURFACE.test(before)) continue;
+    // Task V4-10 carve-out: a code block prints its codes for a reader who
+    // asked for them, so the run is not copy a user is shown.
+    if (AUTH_CODE_BLOCK.has(authNearestOpenElement(code, run.index))) continue;
     hits.push(run.index);
   }
   return hits;

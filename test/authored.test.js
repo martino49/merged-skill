@@ -204,6 +204,62 @@ test('unnamed-control stays silent on the clean-web DOM: the interpolation-label
   console.log(`clean-web/Page.tsx:11 ({z.name} label): silent, and no authored rule fires on the clean-web DOM (exit ${status})`);
 });
 
+// Task V4-10: the two carve-outs, pinned as pairs. Each side of a pair is a
+// real direction of the same rule, and neither half is decorative: the clean
+// fixture holds the shape the carve-out reads (a control whose children are all
+// component references, so its label lives in a component subtree this file
+// never shows; a code-shaped text run whose nearest text ancestor is a code
+// block), and the slop fixture holds the boundary that must still be charged
+// (a component child beside a lowercase icon; a code-shaped run in copy after a
+// code block has closed). The preconditions below keep both halves in the
+// fixtures: an edit that dropped a shape would make this test hollow rather
+// than red, and a carve-out widened to swallow the slop half fails it by line.
+test('the two V4-10 carve-outs are load-bearing: their clean halves silent, their slop halves charged', async () => {
+  const control = {
+    clean: fixture('unnamed-control', 'clean'),
+    slop: fixture('unnamed-control', 'slop'),
+  };
+  const codeRun = {
+    clean: fixture('error-code-in-copy', 'clean'),
+    slop: fixture('error-code-in-copy', 'slop'),
+  };
+
+  // Preconditions: the shapes the carve-outs read are still in the fixtures.
+  assert.match(fs.readFileSync(control.clean, 'utf8'), /<button[^>]*>\s*<TrashIcon \/>/,
+    'unnamed-control-clean.tsx must still hold the component-child control the carve-out reads');
+  const controlSlopLines = fs.readFileSync(control.slop, 'utf8').split(/\r?\n/);
+  const controlBoundary = controlSlopLines.findIndex((line) => /<button[^>]*onClick=\{onRemove\}>/.test(line));
+  assert.ok(controlBoundary >= 0,
+    'unnamed-control-slop.tsx must still hold the component-child control that keeps its lowercase icon');
+  assert.match(controlSlopLines[controlBoundary + 1], /<TrashIcon \/>/,
+    'that control must still open on the component child the carve-out reads');
+  assert.match(fs.readFileSync(codeRun.clean, 'utf8'), /<pre[^>]*><code>[^<]*(?:4|5)\d\d/,
+    'error-code-in-copy-clean.tsx must still hold the code block the carve-out reads');
+  const codeSlopLines = fs.readFileSync(codeRun.slop, 'utf8').split(/\r?\n/);
+  const codeBlockLine = codeSlopLines.findIndex((line) => line.includes('<pre'));
+  const copyLine = codeSlopLines.findIndex((line, at) => at > codeBlockLine && /<p[^>]*>[^<]*(?:4|5)\d\d/.test(line));
+  assert.ok(codeBlockLine >= 0 && copyLine > codeBlockLine,
+    'error-code-in-copy-slop.tsx must still hold the code block and the charged copy after it');
+
+  // The clean halves: whole-file silence, for every rule, exit 0.
+  for (const file of [control.clean, codeRun.clean]) {
+    const { status, result } = scanDir(file);
+    assert.equal(status, 0, `exit ${status} on ${path.basename(file)}, expected 0`);
+    assert.deepEqual(idsOn(result), [], `${path.basename(file)} fired ${idsOn(result).join(', ')}`);
+  }
+
+  // The slop halves: the boundary line is charged, the carved one is not.
+  const controlHits = findByRule(scanDir(control.slop).result, 'unnamed-control');
+  assert.ok(controlHits.some((hit) => hit.line === controlBoundary + 1),
+    `unnamed-control: the component-child control beside a lowercase icon at ${path.basename(control.slop)}:${controlBoundary + 1} is not charged - the carve-out swallowed it`);
+  const codeHits = findByRule(scanDir(codeRun.slop).result, 'error-code-in-copy');
+  assert.ok(codeHits.some((hit) => hit.line === copyLine + 1),
+    `error-code-in-copy: the code-shaped copy at ${path.basename(codeRun.slop)}:${copyLine + 1}, after the code block closed, is not charged`);
+  assert.ok(!codeHits.some((hit) => hit.line === codeBlockLine + 1),
+    `error-code-in-copy: the run inside the code block at ${path.basename(codeRun.slop)}:${codeBlockLine + 1} is charged - the carve-out did not cover it`);
+  console.log(`V4-10 carve-outs: clean halves silent; slop halves charged (unnamed-control ${path.basename(control.slop)}:${controlBoundary + 1}, error-code-in-copy ${path.basename(codeRun.slop)}:${copyLine + 1})`);
+});
+
 test('no authored rule fires on any native fixture, gate lifted: only the matchers stand between', async () => {
   // The same native sources through scanSource with kind "unknown": the platform
   // gate allows every rule, the stacks filter still applies (a rule that reads

@@ -12,6 +12,8 @@ export default function ZoneList({ zones, status, onRetry }) {
         <button type="button" onClick={onRetry} className="mt-2 rounded-md border border-zinc-200 px-2 py-1 text-sm">
           Try again
         </button>
+        <pre className="mt-2 overflow-x-auto rounded-md border border-zinc-200 bg-zinc-50 p-2 text-xs text-zinc-600"><code>Error 500: internal server error</code></pre>
+        <p className="mt-2 text-sm text-zinc-800">Error 500: the zone list could not be loaded</p>
       </div>
     );
   }

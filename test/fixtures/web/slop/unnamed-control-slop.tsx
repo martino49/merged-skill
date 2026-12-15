@@ -1,4 +1,4 @@
-export default function NoticeBanner({ notice, onDismiss }) {
+export default function NoticeBanner({ notice, onDismiss, onRemove }) {
   return (
     <div className="flex items-center justify-between gap-3 rounded-lg bg-zinc-100 px-4 py-3">
       <p className="text-sm text-zinc-800">{notice}</p>
@@ -13,6 +13,12 @@ export default function NoticeBanner({ notice, onDismiss }) {
           <path d="M8 1v2M8 13v2M1 8h2M13 8h2" />
         </svg>
       </a>
+      <button type="button" onClick={onRemove}>
+        <TrashIcon />
+        <svg className="h-4 w-4" viewBox="0 0 16 16" aria-hidden="true">
+          <path d="M3 8h10" />
+        </svg>
+      </button>
     </div>
   );
 }
