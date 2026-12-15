@@ -54,6 +54,7 @@ const SEVERITY_RANK = { critical: 0, noticeable: 1, minor: 2 };
 // The doc's honest limits, written once here so every regeneration carries
 // them. They are about what a corpus is, not about one run of it.
 const LIMITS = [
+  '**A zero means "did not fire here", never "not a real complaint".** Every zero in the ranking is a statement about this corpus and the rules in this build - a rule that does not exist yet, or a complaint no current rule can see, reads exactly like a clean one.',
   'This is a frequency count of what the **current** detector reports, not of what is wrong with the code. A rule that does not exist yet cannot fire: a silent gap reads as a zero.',
   'Counts are findings (occurrences), not files. One rule firing 40 times in one file counts 40; the per-input table is where a single-file pile-up becomes visible.',
   'The corpus is not a sample of the web. It is one repo\'s fixtures, one vendored skill, and a few of one machine\'s own projects - so it measures those directories, and says nothing about anyone else\'s code.',
@@ -238,6 +239,17 @@ line('');
 
 // --- the doc -------------------------------------------------------------
 
+// The emitted command is read by a human who pastes it back into a shell,
+// so every argument carrying a space is double-quoted. An unquoted
+// `--note path = some text` arrives at the shell split across its spaces and
+// the script refuses it (exit 1: `--note needs "<path> = text" with an "=" in
+// it`), which made the doc's own regeneration command unrunnable as printed.
+// Double quotes are the one form both pwsh and bash agree on, and a path with
+// no space stays bare so the line stays readable.
+function quoteArg(arg) {
+  return arg.includes(' ') ? `"${arg}"` : arg;
+}
+
 function markdownTable(rows) {
   const head = rows[0];
   const widths = head.map((_, col) => Math.max(...rows.map((row) => String(row[col]).length)));
@@ -266,6 +278,7 @@ if (outPath) {
     `What the detector currently complains about, and how often, measured over ${inputs.length} input(s) on ${date}.`,
     'This is the ranking V3-8 and the rest of the growth queue are picked from: a rule that fires',
     'here has a number, and a rule that never fires has a zero.',
+    '**A zero below means "did not fire here" - it is never a claim that the complaint is not real.**',
     '',
     '## How this was produced',
     '',
@@ -275,7 +288,7 @@ if (outPath) {
       ...probes.flatMap((p) => ['--probe', p]),
       ...[...notes].flatMap(([key, text]) => ['--note', `${key} = ${text}`]),
       '--out', outPath,
-    ].join(' ')}`,
+    ].map(quoteArg).join(' ')}`,
     '```',
     '',
     '`scripts/corpus.mjs` runs `tastecheck detect --json` over each path and folds each',
