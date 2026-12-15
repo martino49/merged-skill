@@ -159,7 +159,19 @@ const scratchRelease = () => {
   // scratch repo starts from the fixture as its committed state - exactly the
   // clean-tree preflight a real run demands.
   fs.writeFileSync(path.join(scratchDir, 'CHANGELOG.md'), SCRATCH_CHANGELOG);
-  for (const args of [['init', '-q'], ['add', '-A'], ['commit', '-q', '-m', 'seed']]) {
+  // The scratch repo carries its OWN identity, set locally on the throwaway
+  // clone - never --global, never the real repo. A rehearsal must not depend
+  // on the machine's git config: CI runners (GitHub's included) configure no
+  // author identity, so without this the seed commit dies with "Author
+  // identity unknown" (exit 128). The local config also covers the release
+  // commit and the annotated tag the real script writes into this repo.
+  for (const args of [
+    ['init', '-q'],
+    ['config', 'user.name', 'tastecheck scratch rehearsal'],
+    ['config', 'user.email', 'rehearsal@example.invalid'],
+    ['add', '-A'],
+    ['commit', '-q', '-m', 'seed'],
+  ]) {
     const run = gitIn(scratchDir, args);
     assert.equal(run.status, 0, `scratch git ${args[0]} failed: ${run.stderr}`);
   }
