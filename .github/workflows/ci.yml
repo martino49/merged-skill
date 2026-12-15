@@ -1,6 +1,7 @@
 name: ci
 
-on:
+# Quoted because YAML 1.1 parsers read a bare `on:` as the boolean true.
+"on":
   push:
   pull_request:
 
@@ -13,7 +14,7 @@ jobs:
   zero-dep:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       # Node is pinned here, and the pin does not weaken the proof above:
       # setup-node with no `cache:` provisions the node binary and installs
       # nothing, so this job still holds no install step and the no-install
@@ -28,7 +29,7 @@ jobs:
       # this pin keeps `npm test` (which npm cannot be told to name files) on
       # one of the versions that does. Verified on 18.20.8 / 20.20.2 / 22.24.0 /
       # 24.24.0 / 26.13.1: the directory form fails on 22 and 24 only.
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v5
         with:
           node-version: 20
       # Plain `npm test` exits 0 today: task v3-3 fixed the two failures that
@@ -53,8 +54,8 @@ jobs:
         node-version: [18, 20, 22]
         os: [ubuntu-latest, windows-latest]
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
         with:
           node-version: ${{ matrix.node-version }}
       # Windows parity: identical steps on both OSes. Every run line is a
@@ -69,6 +70,6 @@ jobs:
   sarif-smoke:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - run: |
           node skills/tastecheck/scripts/cli.js detect test/fixtures/web/slop --sarif | node -e "let s='';process.stdin.on('data',(c)=>s+=c);process.stdin.on('end',()=>{const d=JSON.parse(s);const n=d&&d.runs&&d.runs[0]&&Array.isArray(d.runs[0].results)?d.runs[0].results.length:-1;if(n<1){console.error('sarif-smoke: runs[0].results missing or empty');process.exit(1)}console.log('sarif-smoke: ok ('+n+' results in runs[0].results)')})"
