@@ -20,6 +20,18 @@
 // the deliberate behaviour change). The vendored engine stays the untouched
 // oracle for the fork's own 45 rules; the ported rules carry their own per-rule
 // evidence in test/ports.test.js.
+//
+// Ruling (Task V4-4, controller): the fork is independently released.
+// scripts/release.mjs bumps the fork's own PACKAGE_VERSION literal beside
+// package.json's version and SKILL.md's frontmatter line - the skill folder
+// travels without the root package.json, so the engine keeps its own copy,
+// pinned to package.json by cli-contract.test.js - while vendor/ is never
+// modified and stays frozen at its own version. The smoke test below therefore
+// compares the SHAPE of both --version prints, each semver, not their equality:
+// the two engines printed the same number before V4-4 only because the
+// vendored engine and the repo happened to sit on the same version. The other
+// smoke assertions (both run as a CLI, findings parity per fixture row) are
+// untouched.
 
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
@@ -34,6 +46,10 @@ const FIXTURES_DIR = path.join(REPO_ROOT, 'vendor', 'unslop', 'test', 'fixtures'
 // The ported fixtures live outside vendor/: one pair per implemented port, plus
 // the react-native-web project that keeps the universal kind honest.
 const WEB_FIXTURES_DIR = path.join(REPO_ROOT, 'test', 'fixtures', 'web');
+// The version shape both engines must print: three numeric components with an
+// optional prerelease and build. Equality is deliberately NOT required - see
+// the Task V4-4 ruling at the top of this file.
+const SEMVER_SHAPE = /^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?$/;
 
 // The 45 fork-original rule ids: the oracle comparison covers exactly these.
 const FORK_RULE_IDS = new Set(require(FORK_SCRIPT).rules.map((rule) => rule.id));
@@ -129,6 +145,10 @@ const scopedExit = (records) => (records.length ? 2 : 0);
 
 if (require.main === module) {
   test('the forked engine runs as a CLI (smoke)', () => {
+    // The Task V4-4 re-scope (see the ruling at the top of this file): the fork
+    // prints its own PACKAGE_VERSION, bumped by the release beside package.json
+    // and SKILL.md; vendor/ is frozen at its own. So both prints must be
+    // semver-shaped, and they need not - after a release, must not - be equal.
     const version = (script) => spawnSync(process.execPath, [script, '--version'], {
       cwd: REPO_ROOT,
       encoding: 'utf8',
@@ -137,8 +157,9 @@ if (require.main === module) {
     const fork = version(FORK_SCRIPT);
     assert.equal(fork.status, 0, `fork --version exited ${fork.status}: ${fork.stderr}`);
     assert.equal(vendored.status, 0, `vendored --version exited ${vendored.status}: ${vendored.stderr}`);
-    assert.equal(fork.stdout.trim(), vendored.stdout.trim());
-    console.log(`engine --version ${fork.stdout.trim()} on both CLIs`);
+    assert.match(fork.stdout.trim(), SEMVER_SHAPE, `the fork does not print a semver version: ${fork.stdout}`);
+    assert.match(vendored.stdout.trim(), SEMVER_SHAPE, `the vendored engine does not print a semver version: ${vendored.stdout}`);
+    console.log(`engine --version: fork ${fork.stdout.trim()}, vendored ${vendored.stdout.trim()} - both semver, independently released`);
   });
 
   for (const dir of [...fixtureDirs(FIXTURES_DIR), ...fixtureDirs(WEB_FIXTURES_DIR)]) {

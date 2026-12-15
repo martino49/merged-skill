@@ -11,10 +11,17 @@
 //   node scripts/release.mjs --patch | --minor | --major   # bump and release
 //   node scripts/release.mjs --to 4.0.0-rc.1 --summary "the line for the changelog"
 //
-// A real run: rewrites package.json's version, prepends a CHANGELOG.md entry
-// (`## [<version>] - <date>` plus one summary line) directly above the
-// `## [Unreleased]` heading, commits both files, and writes the annotated tag
-// v<version>. Dry-run prints every planned action and touches nothing.
+// A real run: rewrites the version in all THREE places the skill ships it -
+// package.json, SKILL.md's frontmatter `version:` line (the distributed skill's
+// own metadata), and the forked engine's PACKAGE_VERSION literal at
+// detect.js (the skill folder travels without the root package.json, so the
+// engine keeps its own copy; cli-contract.test.js pins it to package.json) -
+// folds the `## [Unreleased]` bullets into a new `## [<version>] - <date>`
+// CHANGELOG.md section prepended directly above the `## [Unreleased]` heading
+// (Keep a Changelog: once tagged, the bullets belong to the released section,
+// and the heading stays behind, empty), commits all four files, and writes the
+// annotated tag v<version>. Dry-run prints every planned action and touches
+// nothing.
 //
 // Refusals - each prints its reason and exits 1, having changed nothing:
 //   --help                             -> usage, exit 0 (the only non-failure)
@@ -56,8 +63,16 @@ import { fileURLToPath } from 'node:url';
 const REPO_ROOT = path.resolve(fileURLToPath(new URL('.', import.meta.url)), '..');
 const PACKAGE_JSON = path.join(REPO_ROOT, 'package.json');
 const CHANGELOG = path.join(REPO_ROOT, 'CHANGELOG.md');
+// The other two places the released version must be written, both inside the
+// distributed skill folder: the frontmatter line a host reads, and the engine's
+// own copy printed by --version.
+const SKILL_MD = path.join(REPO_ROOT, 'skills', 'tastecheck', 'SKILL.md');
+const DETECT_JS = path.join(REPO_ROOT, 'skills', 'tastecheck', 'scripts', 'engine', 'detect.js');
 const UNRELEASED_HEADING = '## [Unreleased]';
 const DIRTY_LIMIT = 10;
+// The four files the release commit contains, relative to the repo root, as
+// `git add --` names them.
+const RELEASE_PATHS = ['package.json', 'CHANGELOG.md', 'skills/tastecheck/SKILL.md', 'skills/tastecheck/scripts/engine/detect.js'];
 // The semver.org grammar, verbatim: three numeric components without leading
 // zeros, then optional prerelease and build metadata.
 const SEMVER = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-((?:0|[1-9]\d*|\d*[a-zA-Z-][0-9a-zA-Z-]*)(?:\.(?:0|[1-9]\d*|\d*[a-zA-Z-][0-9a-zA-Z-]*))*))?(?:\+([0-9a-zA-Z-]+(?:\.[0-9a-zA-Z-]+)*))?$/;
@@ -84,6 +99,10 @@ function git(args) {
   const run = spawnSync('git', args, { cwd: REPO_ROOT, encoding: 'utf8' });
   if (run.error) fail(`could not run git (${run.error.message})`);
   return run;
+}
+
+function relFromRoot(file) {
+  return path.relative(REPO_ROOT, file).split(path.sep).join('/');
 }
 
 function readPackage() {
@@ -190,18 +209,64 @@ if (!changelog.includes(UNRELEASED_HEADING)) {
   fail(`CHANGELOG.md has no "${UNRELEASED_HEADING}" heading to prepend the entry above`);
 }
 
+// The other two version sites are checked here, beside the changelog marker: a
+// release that cannot write every place the version lives must refuse before
+// it writes any of them, or it leaves a half-released tree behind.
+let skillText;
+try {
+  skillText = fs.readFileSync(SKILL_MD, 'utf8');
+} catch (err) {
+  fail(`could not read ${relFromRoot(SKILL_MD)} (${err.message})`);
+}
+if (!/^version: [^\r\n]*$/m.test(skillText)) {
+  fail(`${relFromRoot(SKILL_MD)} has no frontmatter "version:" line to rewrite`);
+}
+let detectText;
+try {
+  detectText = fs.readFileSync(DETECT_JS, 'utf8');
+} catch (err) {
+  fail(`could not read ${relFromRoot(DETECT_JS)} (${err.message})`);
+}
+if (!/const PACKAGE_VERSION = "[^"]*";/.test(detectText)) {
+  fail(`${relFromRoot(DETECT_JS)} has no PACKAGE_VERSION literal to rewrite`);
+}
+
 // --- the plan ------------------------------------------------------------
 
 const date = new Date().toISOString().slice(0, 10);
 const line = summary || `Version ${target}.`;
 
+// Keep a Changelog: the bullets under `## [Unreleased]` move INTO the released
+// section, so the heading stays behind empty rather than stranding them. The
+// section below the heading (the previous releases, if any) is left untouched.
+const foldChangelog = () => {
+  const at = changelog.indexOf(UNRELEASED_HEADING);
+  const headingEnd = changelog.indexOf('\n', at) + 1;
+  const rest = changelog.slice(headingEnd);
+  const below = /\n#{1,6} /.exec(rest);
+  const body = below ? rest.slice(0, below.index) : rest;
+  const tail = below ? rest.slice(below.index + 1) : '';
+  const bullets = body
+    .split(/\r?\n/)
+    .map((row) => row.trimEnd())
+    .filter((row) => row.startsWith('- '));
+  const entry = `## [${target}] - ${date}\n\n- ${line}\n${bullets.map((bullet) => `${bullet}\n`).join('')}`;
+  return { bullets, text: `${changelog.slice(0, at)}${entry}\n${UNRELEASED_HEADING}\n\n${tail}` };
+};
+
+const fold = foldChangelog();
+
 console.log(`plan for ${target}${dryRun ? ' (dry run - nothing below has happened)' : ''}:`);
 console.log(`  1. package.json: version ${current} -> ${target}`);
-console.log(`  2. CHANGELOG.md: prepend directly above ${UNRELEASED_HEADING}`);
+console.log(`  2. skills/tastecheck/SKILL.md: version ${current} -> ${target}`);
+console.log(`  3. skills/tastecheck/scripts/engine/detect.js: PACKAGE_VERSION "${current}" -> "${target}"`);
+console.log(`  4. CHANGELOG.md: fold the ${UNRELEASED_HEADING} bullets (${fold.bullets.length}) into the new section, prepended directly above ${UNRELEASED_HEADING}`);
 console.log(`     ## [${target}] - ${date}`);
 console.log(`     - ${line}`);
-console.log(`  3. commit: release: ${target} (package.json, CHANGELOG.md)`);
-console.log(`  4. tag: ${tagName} annotated, message "${target}"`);
+for (const bullet of fold.bullets) console.log(`     ${bullet}`);
+console.log(`     ## [Unreleased] holds no bullet after the fold`);
+console.log(`  5. commit: release: ${target} (${RELEASE_PATHS.join(', ')})`);
+console.log(`  6. tag: ${tagName} annotated, message "${target}"`);
 
 if (dryRun) {
   console.log('dry run: nothing was written, committed or tagged; re-run without --dry-run to perform these steps');
@@ -210,8 +275,8 @@ if (dryRun) {
 
 // --- real run ------------------------------------------------------------
 
-// Untracked files are deliberately not counted: `git add -- package.json
-// CHANGELOG.md` cannot pick them up, so they cannot dirty the release commit.
+// Untracked files are deliberately not counted: `git add -- <the release
+// paths>` cannot pick them up, so they cannot dirty the release commit.
 // What matters is tracked work in flight - a release should start from a tree
 // whose committed state is what the release claims to be.
 const status = git(['status', '--porcelain', '--untracked-files=no']);
@@ -232,16 +297,28 @@ try {
   fail(`could not write package.json (${err.message})`);
 }
 
-const at = changelog.indexOf(UNRELEASED_HEADING);
-const entry = `## [${target}] - ${date}\n\n- ${line}\n`;
+// The other two version sites: a targeted rewrite that leaves the rest of each
+// file byte-identical, so the release diff is the version line alone here too.
+for (const [file, text, next] of [
+  [SKILL_MD, skillText, skillText.replace(/^version: [^\r\n]*$/m, `version: ${target}`)],
+  [DETECT_JS, detectText, detectText.replace(/const PACKAGE_VERSION = "[^"]*";/, `const PACKAGE_VERSION = "${target}";`)],
+]) {
+  if (next === text) fail(`could not rewrite the version in ${relFromRoot(file)} - the edit matched nothing`);
+  try {
+    fs.writeFileSync(file, next);
+  } catch (err) {
+    fail(`could not write ${relFromRoot(file)} (${err.message})`);
+  }
+}
+
 try {
-  fs.writeFileSync(CHANGELOG, `${changelog.slice(0, at)}${entry}\n${changelog.slice(at)}`);
+  fs.writeFileSync(CHANGELOG, fold.text);
 } catch (err) {
   fail(`could not write CHANGELOG.md (${err.message})`);
 }
 
 for (const [label, args] of [
-  ['add', ['add', '--', 'package.json', 'CHANGELOG.md']],
+  ['add', ['add', '--', ...RELEASE_PATHS]],
   ['commit', ['commit', '-m', `release: ${target}`]],
   ['tag', ['tag', '-a', tagName, '-m', target]],
 ]) {
