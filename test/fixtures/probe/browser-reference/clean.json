@@ -1,0 +1,44 @@
+{
+  "viewport": [
+    1280,
+    800
+  ],
+  "controls": 9,
+  "noName": [],
+  "small": [],
+  "positiveTabindex": 0,
+  "imgNoAlt": 0,
+  "h1": 1,
+  "dupNames": [],
+  "clickableNonControls": [],
+  "clipped": [],
+  "pageOverflow": 0,
+  "overflowOffenders": [],
+  "meaningAlone": [],
+  "tooltips": {
+    "total": 1,
+    "onControl": 1,
+    "insideControl": 0
+  },
+  "justifiedText": [],
+  "tightLeading": [],
+  "crampedPadding": [],
+  "lineLengths": [],
+  "stragglers": [],
+  "unbalancedHeadings": [],
+  "headingRhythm": [],
+  "edgeFlushCards": [],
+  "columnOverflows": [],
+  "scriptErrors": [],
+  "sizes": {
+    "16": 5,
+    "32": 1,
+    "13.3333": 3
+  },
+  "smallText": 0,
+  "contrastFailTotal": 0,
+  "contrastFails": [],
+  "contrastUnchecked": 0,
+  "copy": [],
+  "questionsInCopy": []
+}

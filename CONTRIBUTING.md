@@ -11,7 +11,7 @@ node --version
 npm test
 ```
 
-`npm test` runs `node --test test/` with no install. It covers the fork parity against `vendor/` (read-only: the tests only ever read it), the ported and authored rules, the registry invariants, the record and the hook, the CLI contract, the installed copy's parity with `skills/tastecheck/`, and the consistency of README.md and ATTRIBUTIONS.md against the live registry. A green run ends `ℹ tests 166 / ℹ pass 166 / ℹ fail 0` — the spec reporter, Node's default (166 tests on Node 26 at the time of writing). The TAP form `# pass N / # fail 0` is not this gate's tail: it belongs to `npm run test:baseline` below, which forces `--test-reporter=tap`.
+`npm test` runs `node --test test/` with no install. It covers the fork parity against `vendor/` (read-only: the tests only ever read it), the ported and authored rules, the registry invariants, the record and the hook, the CLI contract, the installed copy's parity with `skills/tastecheck/`, and the consistency of README.md and ATTRIBUTIONS.md against the live registry. A green run ends `ℹ tests 167 / ℹ pass 167 / ℹ fail 0` — the spec reporter, Node's default (167 tests on Node 26 at the time of writing). The TAP form `# pass N / # fail 0` is not this gate's tail: it belongs to `npm run test:baseline` below, which forces `--test-reporter=tap`.
 
 ## The gates
 
@@ -20,7 +20,7 @@ npm test
 npm run test:baseline
 ```
 
-`npm run test:baseline` runs `node scripts/check-baseline.mjs`, which re-runs the suite through the same runner but names every test file explicitly instead of handing it a directory — the same detail that makes this gate version-proof where `npm test` is not (see Setup) — and then compares the failure set **by name** against `test/known-failures.txt`. A green run ends `1..168 / # pass 168 / # fail 0` then `baseline: 0 known failure(s), 0 new` (168 tests, since it also counts the two helper modules the directory run does not). What it proves: a new failure can never hide behind an old one (two failures pass only when they are the same two names), a pinned failure that now passes is reported as stale, and a run cut short is refused rather than read as a green prefix. Green both lines before you push.
+`npm run test:baseline` runs `node scripts/check-baseline.mjs`, which re-runs the suite through the same runner but names every test file explicitly instead of handing it a directory — the same detail that makes this gate version-proof where `npm test` is not (see Setup) — and then compares the failure set **by name** against `test/known-failures.txt`. A green run ends `1..169 / # pass 169 / # fail 0` then `baseline: 0 known failure(s), 0 new` (169 tests, since it also counts the two helper modules the directory run does not). What it proves: a new failure can never hide behind an old one (two failures pass only when they are the same two names), a pinned failure that now passes is reported as stale, and a run cut short is refused rather than read as a green prefix. Green both lines before you push.
 
 ## Browser validation
 

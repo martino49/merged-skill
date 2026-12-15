@@ -492,6 +492,87 @@ test('the browser-validation reference names every skip path the runner can take
   console.log(`reference/browser-validation.md names all ${messages.size} skip paths of test/browser-validation.mjs, the opt-in switch, --refresh and the reference directory`);
 });
 
+// ---------- 5b. the committed captures, and the CI job that keeps them honest ----------
+
+// Task V4-8 committed the two reference captures and flipped the doc's status
+// section from "not committed" to the committed state. Both halves are claims a
+// reader trusts and a test can check, so both are checked here rather than
+// left to prose: the captures exist and parse (they are data the gate compares
+// against, and a truncated or half-written one would read as a shape change),
+// and the doc names the pair that produced them - read out of the workflow, so
+// a playwright version bumped on either side that forgets the other fails here
+// instead of shipping a doc that names a version nobody installs.
+const CI_FILE = path.join(REPO_ROOT, '.github', 'workflows', 'ci.yml');
+const CAPTURE_FILES = ['slop', 'clean'].map((name) =>
+  path.join(REPO_ROOT, 'test', 'fixtures', 'probe', 'browser-reference', `${name}.json`));
+
+// The jobs of ci.yml, each with the text between its own name and the next
+// job's name, so "the zero-dep job has no install step" and "the
+// browser-validation job installs playwright" are statements about a block
+// rather than about the whole file.
+const ciJobs = (ci) => {
+  const jobs = new Map();
+  const heads = [...ci.matchAll(/^ {2}([a-z][\w-]*):$/gm)].map((m) => ({ name: m[1], at: m.index }));
+  heads.forEach((head, index) => {
+    const end = index + 1 < heads.length ? heads[index + 1].at : ci.length;
+    jobs.set(head.name, ci.slice(head.at, end));
+  });
+  return jobs;
+};
+
+test('the browser-validation references are committed, and the doc and the CI job name the same playwright version', () => {
+  const doc = read(BROWSER_VALIDATION_DOC);
+  const ci = read(CI_FILE);
+
+  // The captures: present, parseable, and one probe result each - a capture
+  // that came back truncated or as an error page would have fewer keys, which
+  // is exactly the failure this catches.
+  for (const file of CAPTURE_FILES) {
+    assert.ok(fs.existsSync(file), `the committed browser reference ${file} must exist: the gate compares every capture against it`);
+    const capture = JSON.parse(read(file));
+    assert.ok(capture && typeof capture === 'object' && !Array.isArray(capture), `${file} must hold one probe result object`);
+    assert.ok(Object.keys(capture).length > 20, `${file} must hold a full probe result, found only ${Object.keys(capture).length} key(s)`);
+  }
+
+  // The doc's status section now has to describe the committed state, not the
+  // missing one: the claim that made the uncommitted state honest is the claim
+  // that became false.
+  assert.equal(/not committed/.test(doc), false,
+    'reference/browser-validation.md still says the references are not committed, but they are committed and compared against');
+
+  // The version pair, read out of the workflow: the job pins the playwright
+  // that produced the captures, and the doc names the same one and the
+  // chromium revision it drives.
+  const jobs = ciJobs(ci);
+  const browserJob = jobs.get('browser-validation');
+  assert.ok(browserJob, '.github/workflows/ci.yml must carry the browser-validation job that runs the comparison');
+  assert.ok(browserJob.includes('TASTECHECK_BROWSER') && browserJob.includes('node test/browser-validation.mjs'),
+    'the browser-validation job must run test/browser-validation.mjs with TASTECHECK_BROWSER set, or it proves nothing');
+  const pinned = /npm i -D playwright@(\d+\.\d+\.\d+)/.exec(browserJob);
+  assert.ok(pinned, `the browser-validation job must pin the playwright version that captured the references, got: ${browserJob.split('\n').filter((l) => l.includes('playwright@')).join(' | ')}`);
+  assert.ok(doc.includes(`playwright ${pinned[1]}`) || doc.includes(`playwright@${pinned[1]}`),
+    `reference/browser-validation.md must name the playwright version the CI job installs (${pinned[1]}): the comparison only means anything against the pair that captured the references`);
+  const revision = /chromium[^\n]{0,32}(\d{4})/.exec(doc);
+  assert.ok(revision,
+    'reference/browser-validation.md must name the chromium revision that produced the captures, so a reader knows which browser to re-capture with');
+
+  // And the doc names the job that runs it.
+  assert.ok(doc.includes('browser-validation'),
+    'reference/browser-validation.md must name the browser-validation CI job that keeps the captures honest on every push');
+
+  // The structural zero-dep proof is unchanged by the new job: the zero-dep job
+  // and the matrix jobs hold no install step, so a runtime dependency anywhere
+  // in the repo still fails before the suite starts.
+  for (const name of ['zero-dep', 'matrix']) {
+    const job = jobs.get(name);
+    assert.ok(job, `.github/workflows/ci.yml must still carry the ${name} job`);
+    assert.equal(/npm (i|ci|install)\b/.test(job), false,
+      `the ${name} job must stay install-free: it is the structural proof that the repo has no dependency, and an install step there would hide one`);
+  }
+
+  console.log(`the browser references are committed and the doc names the CI job's pinned pair (playwright ${pinned[1]}, chromium ${revision[1]}); the zero-dep and matrix jobs carry no install step`);
+});
+
 // ---------- 6. the unimplemented inventory: code-level vs browser-dependent ----------
 
 // Task V2-2: the rule inventory, codified. Every unimplemented stub is classified

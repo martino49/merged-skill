@@ -8,7 +8,9 @@ name: ci
 jobs:
   # Zero-dependency proof. Checkout, then run the suite IMMEDIATELY: no
   # package-manager install step of any kind stands between checkout and the
-  # run (no install step exists anywhere in this workflow), so if the repo ever
+  # run (no install step exists in THIS job - the browser-validation job at the
+  # bottom is the workflow's one exception, and it installs playwright into its
+  # own workspace only, never into the repo's manifest), so if the repo ever
   # grows a runtime dependency this job fails before the suite starts instead
   # of silently hiding an install.
   zero-dep:
@@ -73,3 +75,51 @@ jobs:
       - uses: actions/checkout@v5
       - run: |
           node skills/tastecheck/scripts/cli.js detect test/fixtures/web/slop --sarif | node -e "let s='';process.stdin.on('data',(c)=>s+=c);process.stdin.on('end',()=>{const d=JSON.parse(s);const n=d&&d.runs&&d.runs[0]&&Array.isArray(d.runs[0].results)?d.runs[0].results.length:-1;if(n<1){console.error('sarif-smoke: runs[0].results missing or empty');process.exit(1)}console.log('sarif-smoke: ok ('+n+' results in runs[0].results)')})"
+
+  # The opt-in browser validation (Task V4-8): the one job in this workflow with
+  # an install step, and the reason the zero-dep job above has none. The
+  # references in test/fixtures/probe/browser-reference/ were captured with
+  # playwright 1.65.1 driving chromium revision 1255, and comparing against
+  # them means anything only against that same pair - so the version is pinned
+  # here, and the job's chromium is the revision that version installs.
+  #
+  # Everything else is unchanged by this job's existence: `npm i -D` writes to
+  # this job's workspace, never to the repo's manifest, so the zero-dep proof
+  # (checkout then `npm test`, with no install step in front of it) and the
+  # matrix jobs stay exactly as install-free as they were. `npm test` does not
+  # run this comparison either - it is opt-in, and this job is where it is
+  # opted into.
+  browser-validation:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      # The same node pin as the zero-dep job: not because `npm test` runs here
+      # (it does not), but because one node version for the whole workflow is
+      # one less difference to explain.
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 20
+      # Dev-time only, and it never reaches package.json: the flag stops the
+      # postinstall browser download, so the browser comes from the next step
+      # and a failure there is visible instead of surfacing as a half-provisioned
+      # module. The pair (1.65.1, chromium-1255) is the pair that captured the
+      # committed references; a different version can ship a different chromium
+      # revision, and a different browser measures a different number.
+      - name: install playwright (dev-time only, never a dependency)
+        run: npm i -D playwright@1.65.1 --ignore-scripts --no-audit --no-fund || echo "browser-validation: the playwright install failed; the comparison below takes its named skip"
+      # The chromium the captures were taken with. `--with-deps` puts the system
+      # libraries in place, so a refusal to launch would be a divergence a
+      # person reads rather than the runner's clean skip.
+      - name: install the chromium the captures were taken with
+        run: npx playwright install --with-deps chromium || echo "browser-validation: the chromium download failed; the comparison below takes its named skip"
+      # The runner's skip contract is what keeps this job green when either step
+      # above failed: playwright unresolvable prints `browser validation skipped
+      # (playwright not installed)` and exits 0, and a chromium who will not
+      # launch prints `browser validation skipped (playwright browser not
+      # available)` and exits 0. Those two steps therefore announce a failure
+      # instead of failing the job, and this step is the only one that can: it
+      # exits 1 on a key that no longer agrees with its committed reference.
+      - name: compare the browser captures against the committed references
+        env:
+          TASTECHECK_BROWSER: '1'
+        run: node test/browser-validation.mjs

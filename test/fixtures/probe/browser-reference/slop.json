@@ -1,0 +1,84 @@
+{
+  "viewport": [
+    1280,
+    800
+  ],
+  "controls": 6,
+  "noName": [
+    "<button class=\"icon\"></button>"
+  ],
+  "small": [
+    "Go 20x20"
+  ],
+  "positiveTabindex": 1,
+  "imgNoAlt": 1,
+  "h1": 1,
+  "dupNames": [
+    "BUTTON:Learn more x2"
+  ],
+  "clickableNonControls": [
+    "div.card"
+  ],
+  "clipped": [
+    "The quick brown fox jumps over the lazy "
+  ],
+  "pageOverflow": 120,
+  "overflowOffenders": [
+    "div.wide right=1400 static in-scroller?",
+    "p.body-text right=1400 static in-scroller?"
+  ],
+  "meaningAlone": [
+    "div.legend-strip"
+  ],
+  "tooltips": {
+    "total": 2,
+    "onControl": 1,
+    "insideControl": 0
+  },
+  "justifiedText": [
+    "p.justified This paragraph is justified and runs long enough to trigger "
+  ],
+  "tightLeading": [
+    "p.tight lh=18px fs=16px"
+  ],
+  "crampedPadding": [
+    "div.cramped gap=0px"
+  ],
+  "lineLengths": [],
+  "stragglers": [
+    "p.tight last-word=\"lines.\" est-width=58px"
+  ],
+  "unbalancedHeadings": [],
+  "headingRhythm": [],
+  "edgeFlushCards": [],
+  "columnOverflows": [],
+  "scriptErrors": [
+    "Uncaught TypeError: Cannot read property 'foo' of undefined at app.js:42"
+  ],
+  "sizes": {
+    "10": 1,
+    "16": 12,
+    "32": 1,
+    "13.3333": 4
+  },
+  "smallText": 1,
+  "contrastFailTotal": 1,
+  "contrastFails": [
+    {
+      "n": 1,
+      "ratio": 2.96,
+      "size": 16,
+      "color": "rgb(150, 150, 150)",
+      "bg": "255,255,255,1",
+      "sample": "Subtle helper text that nobody can"
+    }
+  ],
+  "contrastUnchecked": 1,
+  "copy": [
+    "TODO: rewrite this copy before launch",
+    "This journey will feel effortless and seamless."
+  ],
+  "questionsInCopy": [
+    "Not sure what to do next?"
+  ]
+}

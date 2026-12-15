@@ -114,9 +114,12 @@ the 1400px content width - so `pageOverflow` can read 0 while
 `overflowOffenders` still names `.wide` and `p.body-text`. That is the browser
 being right and the page being unhelpful; the honest fix is to drop the style
 attribute from the page, after which the key reads 120 as the shim fixture does.
-Keys that depend on real advance widths (`stragglers`, `lineLengths`) are the
-other candidates, and a divergence there is a person's judgement, not a
-regression.
+It did not happen on the run that captured the references: the browser read 120,
+the value the shim fixture declares, so the key agrees on all three sides. The
+prediction stays in this doc because it is about browsers in general, not about
+that one. Keys that depend on real advance widths (`stragglers`,
+`lineLengths`) are the other candidates, and a divergence there is a person's
+judgement, not a regression.
 
 ## The manual route for a contributor with no Playwright
 
@@ -154,34 +157,75 @@ past that judgement.
 
 ## Where the references stand
 
-`test/fixtures/probe/browser-reference/` is **not committed**: no Playwright is
-installed on the machine this was written on, and the repo's zero-dependency
-rule forbids installing one to make a commit. Until the first
-Playwright-equipped run, the honest live behaviour is the third skip path above.
+`test/fixtures/probe/browser-reference/slop.json` and `clean.json` are
+**committed**, and they are data rather than documentation: the gate above
+compares every capture against them.
 
-The first run with Playwright writes them, in this order:
+They were captured on 2026-12-15, in the Task V4-8 run, with **playwright 1.65.1**
+driving **chromium revision 1255** - the revision `playwright@1.65.1`
+installs, which is why that exact version is pinned in the CI job below - at the
+1280x800 viewport above, through `--refresh`. Both captures passed the sanity
+gate before they were committed: the slop capture fires the same interesting
+keys the shim slop fixture fires (`noName`, `small`, `contrastFails`, `copy` and
+the rest), the clean capture fires none of them, and each was read whole rather
+than trusted - a truncated capture is a failed capture and is never committed.
 
-1. `npm i -D playwright` locally - never in the repo. `git status` must stay
-   clean of the dependency and `package.json` must keep its empty
+The capture run printed, per page,
+`browser vs shim fixture - informational: 31 key(s) agree, 0 diverge`, and the
+compare run that followed agreed with both references on all 31 keys as well.
+What diverged is **numeric only**, which is the difference the key-level
+comparison exists to absorb:
+
+| key | the shim fixture | the browser capture | why |
+| --- | --- | --- | --- |
+| `sizes` | `{"10": 1, "16": 15, "32": 1}` | also carries `"13.3333": 4` | the shim declares whole-pixel font sizes; Chrome reports a computed `13.33px` as a size bucket of its own |
+| `crampedPadding` | 4 entries, `gap=-152px` and friends | 1 entry, `div.cramped gap=0px` | a real layout engine measures where the text box actually sits, and only one of the four paragraphs sits hard against its container |
+| `overflowOffenders` | `right=1432` | `right=1400` | the fixture's declared rect against the browser's measured one |
+
+`pageOverflow` was the key this doc predicted would disagree (above), and it
+did not: the browser read 120, the value the shim fixture declares, so it agrees
+on all three sides and nothing was judged.
+
+### Re-capturing, when a probe change moves a key
+
+`--refresh` overwrites both files, and a refresh makes any divergence disappear
+by fiat - so the order below is the order the first run took, and the order any
+later one takes:
+
+1. `npm i -D playwright@<version>` locally - never in the repo. `git status`
+   must stay clean of the dependency and `package.json` must keep its empty
    dependencies.
 2. `TASTECHECK_BROWSER=1 node test/browser-validation.mjs --refresh`, then read
    the two `browser vs shim fixture - informational` blocks. They are the point
    of the harness: every key named there is a browser/shim difference a person
-   has to judge, against the predictions the V3-4 task report lists.
+   has to judge.
 3. Inspect both JSONs - the slop page must fire the keys the shim slop fixture
    fires, the clean page none - then commit the two files.
 4. Re-run without `--refresh`: it must print
    `browser validation: every capture agrees with its reference` and exit 0. A
    divergence means the pages, the browser or the probe changed since the
-   capture, and re-reading the named keys comes before refreshing, because a
-   refresh makes any divergence disappear by fiat.
+   capture, and re-reading the named keys comes before refreshing.
 
-No CI job runs this today, and none should until it is wanted: the zero-dep job
-in `.github/workflows/ci.yml` proves the suite runs with no `node_modules`
-present, which is exactly what a browser-installing job would break. The day
-one is added, it installs Playwright in that job only and runs the same
-command - never a manifest, never an install step in front of `npm test`.
+### The CI job that keeps them honest
 
-Until then, and after it, the suite does not depend on any of this: without
-references the runner prints the named skip and exits 0, and `npm test` never
-invokes it.
+`.github/workflows/ci.yml` carries a `browser-validation` job - ubuntu-only, and
+the one job in that workflow with an install step. It installs
+`playwright@1.65.1` into its own workspace (never into the repo's manifest) and
+`npx playwright install --with-deps chromium`, then runs the same command this
+doc's table names. Its two install steps are allowed to announce a failure
+rather than fail the job, because the skip contract above already exits 0 when
+either is missing: playwright unresolvable prints the second row, a chromium
+who will not launch the third, and the comparison step is the only one that can
+turn the job red. The zero-dep job and the matrix jobs stay install-free, which
+is the structural proof, and they do not run this comparison at all - `npm test`
+never invokes it.
+
+The pinned version is the one that produced the captures, and the reason is on
+the record in the plan: a different playwright can ship a different chromium
+revision, and a different browser measures a different number. The key-level
+comparison absorbs most of that noise by design; pinning keeps even that from
+being noise.
+
+Until then, and after it, the suite does not depend on any of this: without a
+browser the runner prints a named skip and exits 0, and `npm test` never invokes
+it.
