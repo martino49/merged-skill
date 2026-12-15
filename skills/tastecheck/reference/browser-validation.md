@@ -178,7 +178,8 @@ comparison exists to absorb:
 
 | key | the shim fixture | the browser capture | why |
 | --- | --- | --- | --- |
-| `sizes` | `{"10": 1, "16": 15, "32": 1}` | also carries `"13.3333": 4` | the shim declares whole-pixel font sizes; Chrome reports a computed `13.33px` as a size bucket of its own |
+| `sizes` (slop) | `{"10": 1, "16": 15, "32": 1}` | `{"10": 1, "16": 12, "32": 1, "13.3333": 4}` | the shim declares whole-pixel font sizes; Chrome's form controls carry a `13.33px` default of their own, so the page's four text-bearing buttons land in a bucket the fixture never declares (the browser also reads the misused-tooltip div's `>Settings<`, which the shim's mirror DOM omits) |
+| `sizes` (clean) | `{"16": 8, "32": 1}` | `{"16": 5, "32": 1, "13.3333": 3}` | the same control default, on a page whose CSS declares a font-size only for `body` and `h1`: four buttons, one with no text in it and three with text, so exactly the three move |
 | `crampedPadding` | 4 entries, `gap=-152px` and friends | 1 entry, `div.cramped gap=0px` | a real layout engine measures where the text box actually sits, and only one of the four paragraphs sits hard against its container |
 | `overflowOffenders` | `right=1432` | `right=1400` | the fixture's declared rect against the browser's measured one |
 
@@ -211,8 +212,10 @@ later one takes:
 `.github/workflows/ci.yml` carries a `browser-validation` job - ubuntu-only, and
 the one job in that workflow with an install step. It installs
 `playwright@1.65.1` into its own workspace (never into the repo's manifest) and
-`npx playwright install --with-deps chromium`, then runs the same command this
-doc's table names. Its two install steps are allowed to announce a failure
+`npx playwright install --with-deps chromium`, then runs
+`TASTECHECK_BROWSER=1 node test/browser-validation.mjs` - the run the table
+above names, with the variable held in the step's `env:` rather than written
+inline. Its two install steps are allowed to announce a failure
 rather than fail the job, because the skip contract above already exits 0 when
 either is missing: playwright unresolvable prints the second row, a chromium
 who will not launch the third, and the comparison step is the only one that can
@@ -226,6 +229,5 @@ revision, and a different browser measures a different number. The key-level
 comparison absorbs most of that noise by design; pinning keeps even that from
 being noise.
 
-Until then, and after it, the suite does not depend on any of this: without a
-browser the runner prints a named skip and exits 0, and `npm test` never invokes
-it.
+The suite does not depend on any of this, job or no job: without a browser the
+runner prints a named skip and exits 0, and `npm test` never invokes it.
