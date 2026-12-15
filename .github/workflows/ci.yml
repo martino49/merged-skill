@@ -106,12 +106,16 @@ jobs:
       # committed references; a different version can ship a different chromium
       # revision, and a different browser measures a different number.
       - name: install playwright (dev-time only, never a dependency)
-        run: npm i -D playwright@1.65.1 --ignore-scripts --no-audit --no-fund || echo "browser-validation: the playwright install failed; the comparison below takes its named skip"
+        # A block scalar, not a plain one: the echo carries a ": " and a quoted
+        # string, and a plain scalar with either is a workflow parse error.
+        run: |
+          npm i -D playwright@1.65.1 --ignore-scripts --no-audit --no-fund || echo "browser-validation: the playwright install failed; the comparison below takes its named skip"
       # The chromium the captures were taken with. `--with-deps` puts the system
       # libraries in place, so a refusal to launch would be a divergence a
       # person reads rather than the runner's clean skip.
       - name: install the chromium the captures were taken with
-        run: npx playwright install --with-deps chromium || echo "browser-validation: the chromium download failed; the comparison below takes its named skip"
+        run: |
+          npx playwright install --with-deps chromium || echo "browser-validation: the chromium download failed; the comparison below takes its named skip"
       # The runner's skip contract is what keeps this job green when either step
       # above failed: playwright unresolvable prints `browser validation skipped
       # (playwright not installed)` and exits 0, and a chromium who will not
