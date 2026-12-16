@@ -6,11 +6,11 @@
 // bump branch but only `target` inside the `--to` branch, so the refusal was
 // order-dependent:
 //
-//   node scripts/release.mjs --dry-run --to 4.0.0 --minor   # refuses (covered)
-//   node scripts/release.mjs --dry-run --minor --to 4.0.0   # the hole:
+//   node scripts/release.mjs --dry-run --to <target> --minor   # refuses (covered)
+//   node scripts/release.mjs --dry-run --minor --to <target>   # the hole:
 //     target is set, then the bump computation at the decision point overwrites
-//     it with the computed 3.6.0 - without --dry-run the script would have
-//     released 3.6.0 and silently discarded the version the user asked for.
+//     it with the computed bump - without --dry-run the script would have
+//     released the bump and silently discarded the version the user asked for.
 //
 // So: the two version sources must be refused together at ONE decision point,
 // in ANY order, and the refusal must not need a source that is still null.
@@ -32,7 +32,13 @@ const CURRENT = JSON.parse(fs.readFileSync(path.join(REPO_ROOT, 'package.json'),
 // named, a bug that lets the bump win would print THIS instead.
 const [maj, min] = CURRENT.replace(/[-+].*$/, '').split('.').map(Number);
 const WRONG_BUMP = `${maj}.${min + 1}.0`;
-const TARGET = '4.0.0';
+// The explicit target for the clean-plan and refusal tests, DERIVED from the
+// live version rather than pinned: it must differ from CURRENT (or the script
+// rightly refuses it as equals-current) and from every single-step bump
+// (patch/minor/major), or the test would pass for the wrong reason. Five minor
+// steps ahead satisfies both, forever, and no release will ever have created a
+// tag for it. Pinning this constant is what broke the suite on the 4.0.0 cut.
+const TARGET = `${maj}.${min + 5}.0`;
 
 const runRelease = (args) =>
   spawnSync(process.execPath, [RELEASE, ...args], { cwd: REPO_ROOT, encoding: 'utf8' });
@@ -199,7 +205,7 @@ test('a real run bumps package.json, SKILL.md and detect.js in one commit', () =
   const escaped = SCRATCH.replace(/\./g, '\\.');
   assert.match(skill, new RegExp(`^version: ${escaped}$`, 'm'),
     `SKILL.md's version line does not read ${SCRATCH}:\n${skill.split(/\r?\n/).slice(0, 5).join('\n')}`);
-  assert.doesNotMatch(skill, /^version: 3\.5\.0$/m, 'SKILL.md still names the pre-release version');
+  assert.doesNotMatch(skill, new RegExp(`^version: ${CURRENT.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`, 'm'), `SKILL.md still names the pre-release version ${CURRENT}`);
 
   const detect = fs.readFileSync(path.join(scratchDir, 'skills', 'tastecheck', 'scripts', 'engine', 'detect.js'), 'utf8');
   assert.match(detect, new RegExp(`const PACKAGE_VERSION = "${escaped}";`),

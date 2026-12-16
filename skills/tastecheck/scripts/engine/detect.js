@@ -37,7 +37,7 @@ const {
 const VERSION = 1;
 // The package version that --version prints. The skill folder ships on its own, without the root package.json, so
 // it keeps its own copy; a test checks that it matches package.json.
-const PACKAGE_VERSION = "3.5.0";
+const PACKAGE_VERSION = "4.0.0";
 
 const STACK_BY_EXT = {
   ".swift": "swift",

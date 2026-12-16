@@ -1,6 +1,6 @@
 ---
 name: tastecheck
-version: 3.5.0
+version: 4.0.0
 description: Use when an app or a site looks generic or AI-made, when a mobile app feels like a website in a phone, or when asked to review, audit, critique, check, unslop, polish, restyle, redesign, or make screens feel native or designed. The skill finds and fixes UI that looks AI-generated, vibe-coded, or template-looking in native mobile apps (SwiftUI, Jetpack Compose, Flutter, React Native) and in web apps and websites.
 argument-hint: "[critique | audit | follow-up | treat | style <name> | chart] [screens, pages, or path]"
 ---
